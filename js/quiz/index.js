@@ -37,7 +37,8 @@ import {
   getModeLabel,
   getMinWordsForMode,
   getMasteryLabelText,
-  returnToLibrary
+  returnToLibrary,
+  syncQuizViewportLock
 } from './state.js';
 
 import {
@@ -267,6 +268,7 @@ function launchPlayModeDirectly(mode, chosenIds = null) {
   playPickerConfig.mode = null;
   playPickerConfig.errorMsg = '';
   setActiveSessionCardIds(Array.isArray(chosenIds) && chosenIds.length > 0 ? [...chosenIds] : null);
+  syncQuizViewportLock(mode);
 
   if (mode === 'learn') startLearnMode();
   else if (mode === 'spell') startSpellMode();
@@ -761,6 +763,7 @@ function renderPlayWordPickerView(savedScroll = null) {
 }
 
 export function renderQuizSection() {
+  syncQuizViewportLock(currentQuizTab);
   if (playPickerConfig.mode) {
     renderPlayWordPickerView();
     return;

@@ -280,6 +280,7 @@ export function openEditEditor(card = null) {
   } else {
     setEditingCardId(null);
     setDraftImageData('');
+    setIsEditWordDropdownOpen(true);
   }
 
   setEditUnitFilter(activeUnitFolder !== 'ALL' ? activeUnitFolder : 'ALL');
@@ -290,6 +291,7 @@ export function openEditEditor(card = null) {
 }
 
 export function closeEditorForm() {
+  setIsEditZoneOpen(false);
   setEditorMode(null);
   setEditingCardId(null);
   setDraftImageData('');
@@ -480,9 +482,14 @@ function renderMainDropdownRows(items) {
           ` : ''}
           <span class="text-sm sm:text-base font-bold text-sky-200 truncate fc-math-target">${escapeHtml(it.front)}</span>
         </div>
-        <button type="button" data-row-star="${escapeHtml(it.id)}" aria-label="Gắn sao" class="w-8 h-8 rounded-full flex items-center justify-center text-base leading-none transition shrink-0 ${isStarred ? 'text-amber-300 bg-amber-300/15' : 'text-white/60 hover:text-amber-200'}">
-          ${isStarred ? '★' : '☆'}
-        </button>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-row-edit="${escapeHtml(it.id)}" title="Sửa từ này" aria-label="Sửa từ" class="w-8 h-8 rounded-full flex items-center justify-center text-xs leading-none text-sky-200/80 hover:text-amber-200 hover:bg-white/10 transition">
+            ✏️
+          </button>
+          <button type="button" data-row-star="${escapeHtml(it.id)}" aria-label="Gắn sao" class="w-8 h-8 rounded-full flex items-center justify-center text-base leading-none transition ${isStarred ? 'text-amber-300 bg-amber-300/15' : 'text-white/60 hover:text-amber-200'}">
+            ${isStarred ? '★' : '☆'}
+          </button>
+        </div>
       </div>
     `;
   }).join('');
@@ -880,7 +887,7 @@ export function renderEditZonePanel(currentCard) {
             <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-300/20 text-emerald-200 border border-emerald-200/35 text-crisp">
               ➕ Tạo từ mới
             </span>
-            <button type="button" id="fc-close-editor-form" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-xs text-white/80 flex items-center justify-center transition">✕</button>
+            <button type="button" id="fc-close-editor-form" title="Đóng khung chỉnh sửa" aria-label="Đóng" class="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-rose-500/30 text-xs font-bold text-white/85 hover:text-rose-200 flex items-center justify-center transition cursor-pointer">✕</button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -934,7 +941,7 @@ export function renderEditZonePanel(currentCard) {
             <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-300/20 text-amber-200 border border-amber-200/35 text-crisp">
               ✏️ Chế độ chỉnh sửa từ
             </span>
-            <button type="button" id="fc-close-editor-form" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-xs text-white/80 flex items-center justify-center transition">✕</button>
+            <button type="button" id="fc-close-editor-form" title="Đóng khung chỉnh sửa" aria-label="Đóng" class="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-rose-500/30 text-xs font-bold text-white/85 hover:text-rose-200 flex items-center justify-center transition cursor-pointer">✕</button>
           </div>
 
           <div class="p-3 rounded-2xl bg-slate-950/75 border border-white/15 space-y-2">
@@ -1103,6 +1110,14 @@ export function bindLibraryEvents(detailCard, list, baseList) {
       };
     });
 
+    document.querySelectorAll('[data-row-edit]').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const card = quizItems.find(it => it.id === btn.dataset.rowEdit);
+        if (card) openEditEditor(card);
+      };
+    });
+
     document.querySelectorAll('[data-row-star]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
@@ -1186,10 +1201,16 @@ export function bindLibraryEvents(detailCard, list, baseList) {
   const toggleMultiBtn = document.getElementById('fc-toggle-multiselect');
   if (toggleMultiBtn) {
     toggleMultiBtn.onclick = () => {
-      setIsMultiSelectMode(!isMultiSelectMode);
+      const nextMulti = !isMultiSelectMode;
+      setIsMultiSelectMode(nextMulti);
       setSelectedDetailCardId(null);
-      if (!isMultiSelectMode) selectedCardIds.clear();
-      else setIsMainWordDropdownOpen(true);
+      if (!nextMulti) {
+        selectedCardIds.clear();
+      } else {
+        setIsEditZoneOpen(false);
+        setEditorMode(null);
+        setIsMainWordDropdownOpen(true);
+      }
       triggerQuizRender();
     };
   }
@@ -1305,15 +1326,35 @@ export function bindLibraryEvents(detailCard, list, baseList) {
   const toggleEditBtn = document.getElementById('fc-toggle-edit-zone');
   if (toggleEditBtn) {
     toggleEditBtn.onclick = () => {
-      setIsEditZoneOpen(!isEditZoneOpen);
-      if (isEditZoneOpen) {
-        if (!editorMode) setEditorMode('create');
+      const nextOpen = !isEditZoneOpen;
+      const singleCheckedId = selectedCardIds.size === 1 ? [...selectedCardIds][0] : null;
+      const singleCheckedCard = singleCheckedId ? quizItems.find(it => it.id === singleCheckedId) : null;
+      const targetCard = detailCard || singleCheckedCard;
+
+      setIsEditZoneOpen(nextOpen);
+      if (nextOpen) {
+        setIsMultiSelectMode(false);
+        selectedCardIds.clear();
+        if (targetCard) {
+          setEditorMode('edit');
+          setEditingCardId(targetCard.id);
+          setDraftImageData(targetCard.imageUrl || '');
+          setEditUnitFilter(activeUnitFolder !== 'ALL' ? activeUnitFolder : 'ALL');
+        } else {
+          setEditorMode('create');
+          setEditingCardId(null);
+          setDraftImageData('');
+        }
+        triggerQuizRender();
+        requestAnimationFrame(() => {
+          document.getElementById('fc-inline-editor')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
       } else {
         setEditorMode(null);
         setEditingCardId(null);
         setDraftImageData('');
+        triggerQuizRender();
       }
-      triggerQuizRender();
     };
   }
 
@@ -1451,11 +1492,13 @@ export function bindLibraryEvents(detailCard, list, baseList) {
     };
   });
 
-  const closeFormBtn = document.getElementById('fc-close-editor-form');
-  if (closeFormBtn) closeFormBtn.onclick = closeEditorForm;
-
-  const cancelBtn = document.getElementById('fc-cancel-editor');
-  if (cancelBtn) cancelBtn.onclick = closeEditorForm;
+  document.querySelectorAll('#fc-close-editor-form, #fc-cancel-editor').forEach(btn => {
+    btn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeEditorForm();
+    };
+  });
 
   const syncImagePreviewInPlace = (nextImgUrl) => {
     setDraftImageData(nextImgUrl);

@@ -1,6 +1,8 @@
 // Trợ lý Gemini mini nổi góc màn hình — lưu API Key cục bộ trên trình duyệt (localStorage)
 const GEMINI_KEY_STORAGE = 'dtgetsinh_gemini_api_key_v1';
 const GEMINI_MODEL_STORAGE = 'dtgetsinh_gemini_model_v1';
+const GEMINI_AVATAR_STORAGE = 'dtgetsinh_gemini_avatar_v1';
+const DEFAULT_AVATAR_SRC = './AIassistant/ai-avatar.jpg';
 const DEFAULT_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
 
 let chatHistory = [];
@@ -24,6 +26,39 @@ function getSavedModel() {
 
 function saveModel(model) {
   try { localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch {}
+}
+
+function getSavedAvatar() {
+  try { return localStorage.getItem(GEMINI_AVATAR_STORAGE) || DEFAULT_AVATAR_SRC; } catch { return DEFAULT_AVATAR_SRC; }
+}
+
+function saveAvatar(dataUrl) {
+  try {
+    if (dataUrl) localStorage.setItem(GEMINI_AVATAR_STORAGE, dataUrl);
+    else localStorage.removeItem(GEMINI_AVATAR_STORAGE);
+  } catch {}
+}
+
+function resizeAvatarToDataURL(file, maxSize = 180) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/png', 0.9));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }
 
 // Tự động lấy ngữ cảnh đang hiển thị trên màn hình (thẻ từ vựng, câu trắc nghiệm, hoặc đoạn văn bản đang bôi đen)
@@ -158,26 +193,47 @@ function injectGeminiWidget() {
       bottom: 18px;
       z-index: 45;
       font-family: inherit;
+      touch-action: none;
     }
     #gemini-tutor-fab {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 10px 15px;
+      width: 56px;
+      height: 56px;
+      padding: 0;
       border-radius: 9999px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 10px 26px rgba(194, 65, 122, 0.25);
+      background: #ffffff;
+      border: 2.5px solid #f472b6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      box-shadow: 0 10px 26px rgba(194, 65, 122, 0.32);
       transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
     #gemini-tutor-fab:hover {
-      transform: translateY(-2px);
+      transform: scale(1.07);
+      box-shadow: 0 14px 30px rgba(194, 65, 122, 0.42);
+    }
+    #gemini-tutor-fab.is-dragging {
+      cursor: grabbing;
+      transform: scale(1.1);
+      transition: none;
+    }
+    #gemini-tutor-fab img {
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      object-fit: cover;
+      pointer-events: none;
+      user-drag: none;
+      -webkit-user-drag: none;
     }
     #gemini-tutor-panel {
       position: absolute;
       right: 0;
-      bottom: 52px;
+      bottom: 66px;
       width: 370px;
       max-width: calc(100vw - 24px);
       height: 490px;
@@ -249,7 +305,7 @@ function injectGeminiWidget() {
       <!-- Header -->
       <div class="px-4 py-3 border-b border-white/25 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2">
-          <span class="text-base">🐰</span>
+          <img id="gem-header-avatar" src="${getSavedAvatar()}" alt="Avatar" class="w-6 h-6 rounded-full object-cover border border-pink-400">
           <div>
             <p class="text-xs font-extrabold leading-tight">Trợ lý của cậu</p>
             <p id="gem-status-sub" class="text-[10px] opacity-80">Hỏi nhanh bài học & từ vựng</p>
@@ -257,12 +313,12 @@ function injectGeminiWidget() {
         </div>
         <div class="flex items-center gap-1.5">
           <button type="button" id="gem-btn-clear" class="liquid-pill px-2 py-1 rounded-lg text-[10px] font-bold" title="Xóa đoạn chat">🗑️</button>
-          <button type="button" id="gem-btn-key-toggle" class="liquid-pill px-2.5 py-1 rounded-lg text-[10px] font-bold" title="Cài đặt API Key">🔑 Key</button>
+          <button type="button" id="gem-btn-key-toggle" class="liquid-pill px-2.5 py-1 rounded-lg text-[10px] font-bold" title="Cài đặt API Key & Avatar">⚙️ Cài đặt</button>
           <button type="button" id="gem-btn-close" class="liquid-pill w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center" title="Thu gọn">✕</button>
         </div>
       </div>
 
-      <!-- Khung nhập API Key -->
+      <!-- Khung Cài đặt API Key & Đổi Avatar -->
       <div id="gem-key-drawer" class="hidden p-3 border-b border-white/25 bg-white/40 space-y-2 shrink-0">
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-extrabold">🔑 Gemini API Key (lưu trên máy bạn)</span>
@@ -279,6 +335,22 @@ function injectGeminiWidget() {
             <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Siêu nhẹ)</option>
             <option value="gemini-flash-latest">gemini-flash-latest</option>
           </select>
+        </div>
+        <div class="pt-1.5 border-t border-pink-200/70 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <img id="gem-settings-avatar-preview" src="${getSavedAvatar()}" alt="Preview" class="w-8 h-8 rounded-full object-cover border border-pink-400 shrink-0">
+            <div class="min-w-0">
+              <p class="text-[10.5px] font-extrabold truncate">Ảnh đại diện trợ lý</p>
+              <p class="text-[9.5px] opacity-75 truncate">Đổi ảnh trực tiếp không cần sửa code</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <label class="liquid-pill px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer">
+              🖼️ Chọn ảnh
+              <input type="file" id="gem-avatar-file-input" accept="image/*" class="hidden">
+            </label>
+            <button type="button" id="gem-avatar-reset-btn" class="liquid-pill px-2 py-1 rounded-lg text-[10px] font-bold" title="Khôi phục ảnh mặc định">↺</button>
+          </div>
         </div>
       </div>
 
@@ -305,13 +377,16 @@ function injectGeminiWidget() {
       </form>
     </div>
 
-    <button type="button" id="gemini-tutor-fab" class="liquid-btn-primary">
-      <span>Hỏi dt ná>⩊<</span>
+    <button type="button" id="gemini-tutor-fab" title="Hỏi dt ná>⩊<">
+      <img id="gem-fab-avatar-img" src="${getSavedAvatar()}" alt="Trợ lý AI">
     </button>
   `;
   document.body.appendChild(root);
 
   const fab = document.getElementById('gemini-tutor-fab');
+  const fabAvatarImg = document.getElementById('gem-fab-avatar-img');
+  const headerAvatarImg = document.getElementById('gem-header-avatar');
+  const settingsAvatarPreview = document.getElementById('gem-settings-avatar-preview');
   const panel = document.getElementById('gemini-tutor-panel');
   const closeBtn = document.getElementById('gem-btn-close');
   const clearBtn = document.getElementById('gem-btn-clear');
@@ -320,6 +395,8 @@ function injectGeminiWidget() {
   const keyInput = document.getElementById('gem-api-key-input');
   const saveKeyBtn = document.getElementById('gem-btn-save-key');
   const modelSelect = document.getElementById('gem-model-select');
+  const avatarFileInput = document.getElementById('gem-avatar-file-input');
+  const avatarResetBtn = document.getElementById('gem-avatar-reset-btn');
   const messagesBox = document.getElementById('gemini-chat-messages');
   const chatForm = document.getElementById('gem-chat-form');
   const promptInput = document.getElementById('gem-prompt-input');
@@ -329,9 +406,25 @@ function injectGeminiWidget() {
   keyInput.value = getSavedKey();
   modelSelect.value = getSavedModel();
 
+  function syncAvatarImages(src) {
+    const finalSrc = src || DEFAULT_AVATAR_SRC;
+    fabAvatarImg.src = finalSrc;
+    headerAvatarImg.src = finalSrc;
+    settingsAvatarPreview.src = finalSrc;
+  }
+
+  [fabAvatarImg, headerAvatarImg, settingsAvatarPreview].forEach(img => {
+    img.addEventListener('error', () => {
+      if (img.src !== DEFAULT_AVATAR_SRC && !img.src.endsWith('/ai-avatar.jpg')) {
+        saveAvatar('');
+        syncAvatarImages(DEFAULT_AVATAR_SRC);
+      }
+    });
+  });
+
   function refreshKeyIndicator() {
     const hasKey = Boolean(getSavedKey());
-    statusSub.textContent = hasKey ? `Sẵn sàng • ${getSavedModel()}` : 'Chưa nhập API Key (bấm 🔑 Key)';
+    statusSub.textContent = hasKey ? `Sẵn sàng • ${getSavedModel()}` : 'Chưa nhập API Key (bấm ⚙️ Cài đặt)';
     keyDrawer.classList.toggle('hidden', hasKey);
   }
 
@@ -361,18 +454,130 @@ function injectGeminiWidget() {
     messagesBox.innerHTML = '';
     appendMessage(
       'ai',
-      'helu cậu! tớ có thể đọc trực tiếp thẻ từ vựng hoặc câu trắc nghiệm cậu đang mở để giải thích nhanh. Bấm <strong>🔑 Key</strong> phía trên để dán API Key lần đầu nhá ✨',
-      true
+      'helu cậu! tớ giỏi lắm. phần nào khó quá thì hỏi tớ nháa >⩊<  .    NHƯNG LƯU Ý : dt mini chỉ là trợ lý học tập, hong phải chuyên gia y khoa. Tớ sẽ cố gắng giải thích dễ hiểu, nhưng cậu vẫn nên kiểm tra lại thông tin từ sách giáo khoa hoặc nguồn đáng tin cậy nhé!',
+      true,
     );
   }
 
   resetWelcome();
   refreshKeyIndicator();
 
+  const FAB_POS_STORAGE = 'dtgetsinh_gemini_fab_pos_v1';
+  let wasDragged = false;
+
+  function updatePanelAnchor() {
+    const rect = root.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    if (rect.left + rect.width / 2 < vw / 2) {
+      panel.style.left = '0px';
+      panel.style.right = 'auto';
+    } else {
+      panel.style.right = '0px';
+      panel.style.left = 'auto';
+    }
+
+    if (rect.top + rect.height / 2 < vh / 2) {
+      panel.style.top = '66px';
+      panel.style.bottom = 'auto';
+    } else {
+      panel.style.bottom = '66px';
+      panel.style.top = 'auto';
+    }
+  }
+
+  function applyClampedPosition(leftPx, topPx, save = false) {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const size = 56;
+    const margin = 10;
+    const clampedLeft = Math.max(margin, Math.min(vw - size - margin, leftPx));
+    const clampedTop = Math.max(margin, Math.min(vh - size - margin, topPx));
+
+    root.style.left = `${clampedLeft}px`;
+    root.style.top = `${clampedTop}px`;
+    root.style.right = 'auto';
+    root.style.bottom = 'auto';
+    updatePanelAnchor();
+
+    if (save) {
+      try {
+        localStorage.setItem(FAB_POS_STORAGE, JSON.stringify({ left: clampedLeft, top: clampedTop }));
+      } catch {}
+    }
+  }
+
+  try {
+    const savedPos = JSON.parse(localStorage.getItem(FAB_POS_STORAGE) || 'null');
+    if (savedPos && typeof savedPos.left === 'number' && typeof savedPos.top === 'number') {
+      applyClampedPosition(savedPos.left, savedPos.top, false);
+    }
+  } catch {}
+
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let originLeft = 0;
+  let originTop = 0;
+  let isPointerDown = false;
+
+  fab.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    isPointerDown = true;
+    wasDragged = false;
+    const rect = root.getBoundingClientRect();
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    originLeft = rect.left;
+    originTop = rect.top;
+    fab.setPointerCapture(e.pointerId);
+  });
+
+  fab.addEventListener('pointermove', (e) => {
+    if (!isPointerDown) return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    if (!wasDragged && Math.hypot(dx, dy) > 5) {
+      wasDragged = true;
+      fab.classList.add('is-dragging');
+    }
+    if (wasDragged) {
+      applyClampedPosition(originLeft + dx, originTop + dy, false);
+    }
+  });
+
+  const endDrag = (e) => {
+    if (!isPointerDown) return;
+    isPointerDown = false;
+    fab.classList.remove('is-dragging');
+    if (fab.hasPointerCapture && fab.hasPointerCapture(e.pointerId)) {
+      fab.releasePointerCapture(e.pointerId);
+    }
+    if (wasDragged) {
+      const rect = root.getBoundingClientRect();
+      applyClampedPosition(rect.left, rect.top, true);
+    }
+  };
+
+  fab.addEventListener('pointerup', endDrag);
+  fab.addEventListener('pointercancel', endDrag);
+
+  window.addEventListener('resize', () => {
+    if (root.style.left) {
+      const rect = root.getBoundingClientRect();
+      applyClampedPosition(rect.left, rect.top, true);
+    }
+  });
+
   fab.addEventListener('click', () => {
+    if (wasDragged) {
+      wasDragged = false;
+      return;
+    }
     const willOpen = panel.classList.contains('hidden');
     panel.classList.toggle('hidden', !willOpen);
     if (willOpen) {
+      updatePanelAnchor();
       refreshKeyIndicator();
       setTimeout(() => promptInput.focus(), 50);
     }
@@ -395,6 +600,27 @@ function injectGeminiWidget() {
   modelSelect.addEventListener('change', () => {
     saveModel(modelSelect.value);
     refreshKeyIndicator();
+  });
+
+  avatarFileInput.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await resizeAvatarToDataURL(file, 180);
+      saveAvatar(dataUrl);
+      syncAvatarImages(dataUrl);
+      appendMessage('ai', '🎀 Đã đổi ảnh đại diện mới cho trợ lý rồi nè!');
+    } catch {
+      appendMessage('ai', '⚠️ Không đọc được file ảnh này, cậu thử chọn ảnh PNG/JPG khác nhé.');
+    } finally {
+      avatarFileInput.value = '';
+    }
+  });
+
+  avatarResetBtn.addEventListener('click', () => {
+    saveAvatar('');
+    syncAvatarImages(DEFAULT_AVATAR_SRC);
+    appendMessage('ai', '↺ Đã khôi phục ảnh đại diện mặc định.');
   });
 
   root.querySelectorAll('[data-gem-prompt]').forEach(chip => {

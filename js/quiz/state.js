@@ -24,8 +24,7 @@ export function registerQuizRenderer(fn) {
 }
 
 export function triggerQuizRender() {
-  window.__currentQuizTab = currentQuizTab;
-  window.__syncAppFocusUI?.(currentQuizTab);
+  syncQuizViewportLock(currentQuizTab);
   return quizRenderer();
 }
 
@@ -34,8 +33,7 @@ export function registerQuizSubTabSyncer(fn) {
 }
 
 export function triggerSubTabSync() {
-  window.__currentQuizTab = currentQuizTab;
-  window.__syncAppFocusUI?.(currentQuizTab);
+  syncQuizViewportLock(currentQuizTab);
   return quizSubTabSyncer();
 }
 
@@ -46,11 +44,20 @@ export function registerCloudSyncTrigger(fn) {
 // 'library' | 'flashcard' | 'learn' | 'spell' | 'match' | 'game' | 'random' | 'starred'
 export let currentQuizTab = 'library';
 window.__currentQuizTab = currentQuizTab;
+window.__isQuizPlayLocked = false;
 export function setCurrentQuizTab(val) {
   currentQuizTab = val;
-  window.__currentQuizTab = val;
-  window.__syncAppFocusUI?.(val);
+  syncQuizViewportLock(val);
 }
+const PLAY_LOCK_TABS = new Set(['flashcard', 'learn', 'spell', 'match', 'game', 'random', 'blast']);
+export function syncQuizViewportLock(tabName = currentQuizTab) {
+  const isPickingWords = Boolean(typeof playPickerConfig !== 'undefined' && playPickerConfig && playPickerConfig.mode);
+  const isPlaying = PLAY_LOCK_TABS.has(tabName) && !isPickingWords;
+  window.__isQuizPlayLocked = isPlaying;
+  window.__currentQuizTab = isPlaying ? tabName : 'library';
+  window.__syncAppFocusUI?.(window.__currentQuizTab);
+}
+
 
 const SCOPED_BASE_KEYS = new Set([
   DECK_STORAGE_KEY,
@@ -777,8 +784,10 @@ export function renderEmptyPoolCard(message, backBtnId, backLabel = '‚Üê Quay l·
 export function returnToLibrary() {
   stopAllQuizTimers();
   currentQuizTab = 'library';
-  window.__currentQuizTab = 'library';
   isPlayMenuOpen = false;
+  playPickerConfig.mode = null;
+  playPickerConfig.errorMsg = '';
+  syncQuizViewportLock('library');
   playPickerConfig.mode = null;
   playPickerConfig.errorMsg = '';
   activeSessionCardIds = null;

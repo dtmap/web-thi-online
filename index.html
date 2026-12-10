@@ -699,7 +699,7 @@
 
   <!-- Nạp module chính điều phối toàn bộ ứng dụng -->
   <script type="module" src="main.js"></script>
-  <script type="module" src="gemini-tutor.js"></script>
+  <script type="module" src="./AIassistant/gemini-tutor.js"></script>
 
   <!-- Điều khiển Bảng Cài Đặt Chung, Giao diện 3 chế độ, Hoa rơi & Ngôn ngữ -->
   <style>
@@ -1175,15 +1175,27 @@
       
   <!-- Đồng bộ nút Cài đặt (chỉ hiện ở Trang chủ) & chế độ tập trung khi làm bài Quiz -->
   <style>
+    html.quiz-play-locked,
+    body.quiz-play-locked {
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
+      height: 100dvh !important;
+    }
     #quiz-mode-container.quiz-focus-playing {
-      margin-top: 0 !important;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      min-height: calc(100vh - 3rem);
+      position: fixed !important;
+      inset: 0.75rem !important;
+      z-index: 40 !important;
+      max-width: 64rem !important;
+      margin: 0 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      overflow: hidden !important;
     }
     #quiz-mode-container.quiz-focus-playing #quiz-workspace {
       width: 100%;
+      max-height: 100%;
+      overflow-y: auto;
     }
   </style>
   <script>
@@ -1215,16 +1227,22 @@
         const toggleBtn = document.getElementById('btn-toggle-quiz-modes');
         const caret = document.getElementById('quiz-modes-caret');
 
+        const PLAY_LOCK_TABS = new Set(['flashcard', 'learn', 'spell', 'match', 'game', 'random', 'blast']);
         const tab = typeof activeQuizTab === 'string'
           ? activeQuizTab
           : (window.__currentQuizTab || 'library');
 
         const isQuizVisible = Boolean(quizContainer && !quizContainer.classList.contains('hidden'));
-        const isPlayingQuiz = isQuizVisible && !MAIN_QUIZ_TABS.has(tab);
+        const isLockedFlag = typeof window.__isQuizPlayLocked === 'boolean'
+          ? window.__isQuizPlayLocked
+          : PLAY_LOCK_TABS.has(tab);
+        const isPlayingQuiz = isQuizVisible && isLockedFlag && !MAIN_QUIZ_TABS.has(tab);
 
         if (quizHeader) quizHeader.classList.toggle('hidden', isPlayingQuiz);
         if (quizSubnav) quizSubnav.classList.toggle('hidden', isPlayingQuiz);
         if (quizContainer) quizContainer.classList.toggle('quiz-focus-playing', isPlayingQuiz);
+        document.documentElement?.classList.toggle('quiz-play-locked', isPlayingQuiz);
+        document.body?.classList.toggle('quiz-play-locked', isPlayingQuiz);
 
         if (isPlayingQuiz && dropdown) {
           dropdown.classList.add('hidden');
