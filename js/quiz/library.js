@@ -72,6 +72,7 @@ import {
   triggerQuizRender,
   triggerSubTabSync
 } from './state.js';
+import { showReceiveAndBackupModal } from './share-cloud.js';
 
 let isUnitExplorerOpen = false;
 let unitExplorerQuery = '';
@@ -688,7 +689,10 @@ export function renderLibraryView(onlyStarred = false) {
           <button type="button" id="fc-toggle-multiselect" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold ${isMultiSelectMode ? 'text-rose-200 border-rose-300/60' : 'text-amber-200'} text-crisp">
             ${isMultiSelectMode ? '✕ Thoát chọn' : '☑️ Chọn nhiều'}
           </button>
-          <button type="button" id="fc-share-deck-btn" title="Tạo link chia sẻ bộ thẻ đang chọn" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold text-emerald-200 border-emerald-300/45 text-crisp">
+          <button type="button" id="fc-receive-backup-btn" title="Dán mã nhận từ chia sẻ hoặc sao lưu / khôi phục dữ liệu" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold text-sky-200 border-sky-300/45 text-crisp">
+            📥 Nhận / Sao lưu
+          </button>
+          <button type="button" id="fc-share-deck-btn" title="Tạo mã & link chia sẻ bộ thẻ đang chọn" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold text-emerald-200 border-emerald-300/45 text-crisp">
             🔗 Chia sẻ
           </button>
           <button type="button" id="fc-toggle-edit-zone" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold ${isEditZoneOpen ? 'text-amber-200 border-amber-300/60' : 'text-sky-200'} text-crisp">
@@ -1222,6 +1226,11 @@ export function bindLibraryEvents(detailCard, list, baseList) {
         deleteSelectedCards(selectedCardIds);
       }
     };
+  }
+
+  const receiveBackupBtn = document.getElementById('fc-receive-backup-btn');
+  if (receiveBackupBtn) {
+    receiveBackupBtn.onclick = () => showReceiveAndBackupModal();
   }
 
   const shareBtn = document.getElementById('fc-share-deck-btn');
