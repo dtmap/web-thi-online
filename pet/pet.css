@@ -1,0 +1,363 @@
+/* =========================================================
+   dtgetSinh Pet Module - Pastel Sakura / Kawaii Liquid Style
+   ========================================================= */
+
+.pet-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #5b2840;
+  animation: petFadeIn 0.22s ease-out;
+}
+
+@keyframes petFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.pet-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, rgba(255, 232, 242, 0.9), rgba(255, 245, 250, 0.95));
+  border: 1px solid rgba(236, 72, 153, 0.22);
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+
+.pet-wallet {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #9d174d;
+}
+
+.pet-wallet-badge {
+  background: #fff;
+  border: 1px solid rgba(236, 72, 153, 0.28);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-weight: 800;
+  color: #be185d;
+  box-shadow: 0 2px 6px rgba(236, 72, 153, 0.08);
+}
+
+.pet-stage-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(236, 72, 153, 0.14);
+  color: #be185d;
+}
+
+/* Sân khấu bé pet */
+.pet-arena {
+  position: relative;
+  border-radius: 22px;
+  padding: 16px 14px 14px;
+  background:
+    radial-gradient(circle at 20% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 45%),
+    linear-gradient(180deg, #ffe6f1 0%, #ffd6e8 62%, #fbcfe8 100%);
+  border: 1px solid rgba(236, 72, 153, 0.25);
+  box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  overflow: hidden;
+}
+
+.pet-speech {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(236, 72, 153, 0.25);
+  border-radius: 14px;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #831843;
+  max-width: 92%;
+  box-shadow: 0 4px 12px rgba(190, 24, 93, 0.08);
+  margin-bottom: 8px;
+  position: relative;
+}
+
+.pet-avatar-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pet-sprite {
+  font-size: 68px;
+  line-height: 1.05;
+  filter: drop-shadow(0 8px 12px rgba(190, 24, 93, 0.2));
+  animation: petIdleFloat 2.6s ease-in-out infinite;
+  transition: transform 0.18s ease;
+}
+
+.pet-avatar-btn:hover .pet-sprite {
+  transform: scale(1.06);
+}
+
+.pet-avatar-btn.is-bouncing .pet-sprite {
+  animation: petHappyBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pet-shadow {
+  width: 54px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(157, 23, 77, 0.18);
+  margin-top: 2px;
+  animation: petShadowPulse 2.6s ease-in-out infinite;
+}
+
+@keyframes petIdleFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(2deg); }
+}
+
+@keyframes petShadowPulse {
+  0%, 100% { transform: scale(1); opacity: 0.75; }
+  50% { transform: scale(0.84); opacity: 0.45; }
+}
+
+@keyframes petHappyBounce {
+  0% { transform: scale(1) translateY(0); }
+  30% { transform: scale(1.18, 0.88) translateY(3px); }
+  65% { transform: scale(0.94, 1.12) translateY(-14px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+.pet-float-heart {
+  position: absolute;
+  pointer-events: none;
+  font-size: 16px;
+  font-weight: 800;
+  color: #e11d48;
+  animation: petFloatUp 0.95s ease-out forwards;
+}
+
+@keyframes petFloatUp {
+  0% { opacity: 1; transform: translateY(0) scale(0.8); }
+  100% { opacity: 0; transform: translateY(-42px) scale(1.25); }
+}
+
+.pet-name-row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pet-name-text {
+  font-size: 15px;
+  font-weight: 800;
+  color: #831843;
+}
+
+.pet-rename-btn {
+  border: 1px solid rgba(236, 72, 153, 0.28);
+  background: rgba(255, 255, 255, 0.85);
+  color: #be185d;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pet-rename-btn:hover {
+  background: #fff;
+}
+
+.pet-rename-form {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pet-rename-input {
+  border: 1px solid rgba(236, 72, 153, 0.4);
+  background: #fff;
+  color: #5b2840;
+  border-radius: 10px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+  width: 150px;
+}
+
+/* Thanh tiến hóa EXP pet */
+.pet-exp-box {
+  width: 100%;
+  margin-top: 10px;
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 12px;
+  padding: 7px 10px;
+  border: 1px solid rgba(236, 72, 153, 0.18);
+}
+
+.pet-exp-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #9d174d;
+  margin-bottom: 4px;
+}
+
+.pet-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(236, 72, 153, 0.16);
+  overflow: hidden;
+}
+
+.pet-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f472b6, #ec4899, #db2777);
+  transition: width 0.35s ease;
+}
+
+/* 2 chỉ số No & Vui vẻ */
+.pet-meters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pet-meter-card {
+  background: #fff8fb;
+  border: 1px solid rgba(236, 72, 153, 0.2);
+  border-radius: 14px;
+  padding: 8px 10px;
+}
+
+.pet-meter-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #831843;
+  margin-bottom: 5px;
+}
+
+.pet-meter-fill-hunger {
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+}
+
+.pet-meter-fill-mood {
+  background: linear-gradient(90deg, #fb7185, #e11d48);
+}
+
+/* Chọn loài pet khi mới nhận trứng */
+.pet-species-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.pet-species-card {
+  background: #fff;
+  border: 1.5px solid rgba(236, 72, 153, 0.25);
+  border-radius: 16px;
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.pet-species-card:hover {
+  transform: translateY(-2px);
+  border-color: #ec4899;
+  box-shadow: 0 6px 14px rgba(236, 72, 153, 0.16);
+}
+
+/* Khu cho ăn & tương tác */
+.pet-actions-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #9d174d;
+  margin-top: 2px;
+}
+
+.pet-food-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.pet-food-btn {
+  background: #fff;
+  border: 1px solid rgba(236, 72, 153, 0.26);
+  border-radius: 14px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  color: #831843;
+}
+
+.pet-food-btn:hover:not(:disabled) {
+  background: #fff0f7;
+  border-color: #ec4899;
+  transform: translateY(-1px);
+}
+
+.pet-food-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.pet-food-ic {
+  font-size: 20px;
+}
+
+.pet-food-name {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.pet-food-cost {
+  font-size: 10px;
+  font-weight: 700;
+  color: #be185d;
+  background: rgba(236, 72, 153, 0.1);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.pet-food-bonus {
+  font-size: 9.5px;
+  color: #9d174d;
+  opacity: 0.85;
+}
+
+.pet-msg {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  min-height: 16px;
+  color: #be185d;
+}

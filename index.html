@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light only">
+  <meta name="darkreader-lock">
+  <meta name="supported-color-schemes" content="light">
+  <title>dtgetSinh - Hệ Thống Thi & Luyện Tập Trắc Nghiệm VIPPRO</title>
+  <!-- Tailwind đã build sẵn (tailwind.css). Nếu thiếu file thì tự dùng bản CDN để web không bị vỡ -->
+  <link rel="stylesheet" href="tailwind.css" onerror="var s=document.createElement('script');s.src='https://cdn.tailwindcss.com';document.head.appendChild(s);">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- mammoth / pdf.js chỉ tải khi tải file (parser.js). KaTeX chỉ tải khi nội dung có công thức -->
+  <script>
+    window.__loadKatex = (function () {
+      let p = null;
+      return function () {
+        if (window.renderMathInElement) return Promise.resolve();
+        if (p) return p;
+        const base = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = base + 'katex.min.css';
+        document.head.appendChild(css);
+        const load = (src) => new Promise((res, rej) => {
+          const s = document.createElement('script');
+          s.src = src; s.onload = res; s.onerror = rej;
+          document.head.appendChild(s);
+        });
+        p = load(base + 'katex.min.js').then(() => load(base + 'contrib/auto-render.min.js')).catch((e) => { p = null; throw e; });
+        return p;
+      };
+    })();
+  </script>
+  <!-- Giao diện kính lỏng iOS 26 -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Giao diện kawaii hồng pastel (nạp sau style.css) -->
+  <link rel="stylesheet" href="theme-kawaii.css">
+  <!-- Màn hình chính 2 không gian + bố cục rộng cho máy tính -->
+  <link rel="stylesheet" href="home-layout.css">
+  <script>
+    try {
+      var _p = localStorage.getItem('dtgetsinh_theme_preset_v1');
+      if (_p === 'bright' || (!_p && localStorage.getItem('dtgetsinh_bright_v1') === '1')) {
+        document.documentElement.classList.add('theme-bright');
+      } else if (_p === 'dark') {
+        document.documentElement.classList.add('theme-dark');
+      }
+      if (localStorage.getItem('dtgetsinh_sakura_v1') === '0') document.documentElement.classList.add('sakura-off');
+    } catch (_) {}
+  </script>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 relative text-white ">
+
+
+  <!-- NHẠC NỀN SẢNH ĐĂNG NHẬP -->
+  <audio id="auth-bgm" src="login-bgm.mp3" loop preload="metadata"></audio>
+
+  <!-- NÚT CÀI ĐẶT CHUNG TRÊN GÓC -->
+  <div id="global-settings-wrap" class="hidden fixed top-4 right-4 z-40">
+    <button id="btn-open-settings" type="button" aria-expanded="false" aria-controls="global-settings-panel" class="liquid-pill px-4 py-1.5 rounded-full text-xs font-semibold text-white/95 hover:text-white transition-all text-crisp flex items-center gap-1.5" title="Cài đặt chung">
+      <span>⚙️</span>
+      <span data-setting-label="settingsBtn">Cài đặt</span>
+    </button>
+
+    <!-- BẢNG CÀI ĐẶT CHUNG -->
+    <div id="global-settings-panel" class="hidden absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] p-4 rounded-3xl ios26-liquid-glass ring-1 ring-white/30 shadow-2xl space-y-3 card-entrance">
+      <div class="flex items-center justify-between pb-2 border-b border-white/20">
+        <span class="text-xs font-extrabold text-white text-crisp flex items-center gap-1.5">
+          <span>⚙️</span>
+          <span data-setting-label="settingsTitle">Cài đặt chung</span>
+        </span>
+        <button id="btn-close-settings" type="button" class="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold text-white flex items-center justify-center" title="Đóng">✕</button>
+      </div>
+
+      <!-- 1. Nhạc nền sảnh + thanh âm lượng -->
+      <div class="p-3 rounded-2xl panel-glass space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold text-white text-crisp" data-setting-label="bgmTitle">Nhạc nền sảnh</p>
+            <p class="text-[10px] text-white/75 text-crisp" data-setting-label="bgmSub">Bật / tắt nhạc nền nhẹ nhàng</p>
+          </div>
+          <button id="btn-toggle-bgm" type="button" class="liquid-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-white/95 hover:text-white transition-all text-crisp shrink-0" title="Bật / Tắt nhạc nền sảnh">
+            🔇 Tắt
+          </button>
+        </div>
+        <div class="flex items-center gap-2 pt-0.5">
+          <span class="text-[11px] opacity-80">🔈</span>
+          <input id="bgm-volume-slider" type="range" min="0" max="100" value="25" aria-label="Âm lượng nhạc nền" class="flex-1 h-1.5 rounded-lg accent-pink-400 cursor-pointer">
+          <span id="bgm-volume-label" class="text-[10px] font-bold text-white/80 w-7 text-right">25%</span>
+        </div>
+      </div>
+
+      <!-- 2. Giao diện & Màu nền (gộp gọn 3 chế độ: Hồng pastel / Sáng / Tối) -->
+      <div class="p-3 rounded-2xl panel-glass space-y-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-white text-crisp" data-setting-label="themeTitle">Giao diện &amp; Màu nền</p>
+            <p class="text-[10px] text-white/75 text-crisp" data-setting-label="themeSub">Chọn sắc độ nền yêu thích</p>
+          </div>
+          <!-- Nút ẩn giữ tương thích 100% với ui.js -->
+          <button id="btn-toggle-theme" type="button" class="hidden" aria-hidden="true">🌙 Tối</button>
+        </div>
+        <div id="theme-preset-group" class="grid grid-cols-3 gap-1.5 pt-0.5">
+          <button type="button" data-theme-preset="pink" class="liquid-pill py-1.5 px-2 rounded-xl text-[11px] font-bold text-center transition-all text-crisp">
+            🌸 <span data-setting-label="presetPink">Hồng</span>
+          </button>
+          <button type="button" data-theme-preset="bright" class="liquid-pill py-1.5 px-2 rounded-xl text-[11px] font-bold text-center transition-all text-crisp">
+            ☁️ <span data-setting-label="presetBright">Sáng</span>
+          </button>
+          <button type="button" data-theme-preset="dark" class="liquid-pill py-1.5 px-2 rounded-xl text-[11px] font-bold text-center transition-all text-crisp">
+            🌙 <span data-setting-label="presetDark">Tối</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Hiệu ứng hoa đào rơi -->
+      <div class="flex items-center justify-between gap-2 p-3 rounded-2xl panel-glass">
+        <div>
+          <p class="text-xs font-bold text-white text-crisp" data-setting-label="sakuraTitle">Hoa anh đào rơi</p>
+          <p class="text-[10px] text-white/75 text-crisp" data-setting-label="sakuraSub">Hiệu ứng cánh hoa bay nhẹ nhàng</p>
+        </div>
+        <button id="btn-toggle-sakura" type="button" class="liquid-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-white/95 transition-all text-crisp shrink-0">
+          🌸 Bật
+        </button>
+      </div>
+
+      <!-- 4. Ngôn ngữ hiển thị -->
+      <div class="flex items-center justify-between gap-2 p-3 rounded-2xl panel-glass">
+        <div>
+          <p class="text-xs font-bold text-white text-crisp" data-setting-label="langTitle">🌐 Ngôn ngữ</p>
+          <p class="text-[10px] text-white/75 text-crisp" data-setting-label="langSub">Chọn ngôn ngữ hiển thị</p>
+        </div>
+        <div id="lang-pill-group" class="flex items-center gap-1 p-1 rounded-full bg-white/10 border border-white/20 shrink-0">
+          <button type="button" data-lang-choice="vi" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all">VI</button>
+          <button type="button" data-lang-choice="en" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all">EN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HỘP THOẠI THÔNG BÁO KÍNH LỎNG -->
+  <div id="ios-modal-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div id="ios-modal-box" class="max-w-sm w-full ios26-liquid-glass ring-1 ring-white/25 p-6 text-center card-entrance">
+      <div id="ios-modal-icon" class="w-16 h-16 mx-auto rounded-2xl bg-white/10 border border-white/40 flex items-center justify-center text-2xl shadow-inner mb-4 overflow-hidden">
+        ✨
+      </div>
+      <h3 id="ios-modal-title" class="text-lg font-bold text-white text-crisp">Thông báo</h3>
+      <p id="ios-modal-message" class="mt-2 text-xs text-white/90 leading-relaxed text-crisp break-words"></p>
+      <div id="ios-modal-actions" class="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+        <button id="ios-modal-cancel" class="hidden liquid-pill flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold text-white/90 hover:text-white text-crisp">
+          Hủy bỏ
+        </button>
+        <button id="ios-modal-email" class="hidden liquid-pill py-2.5 px-4 rounded-xl text-xs font-semibold text-sky-200 border-sky-300/50 text-crisp">
+          ✉️ Gửi Email
+        </button>
+        <button id="ios-modal-confirm" class="liquid-btn-primary flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-white text-crisp">
+          Đồng ý
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HỘP THOẠI CHUYỂN THƯ MỤC -->
+  <div id="move-folder-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div id="move-folder-box" class="max-w-sm w-full ios26-liquid-glass ring-1 ring-white/25 p-6 card-entrance space-y-4">
+      <div class="text-center">
+        <div class="text-2xl mb-1">📂</div>
+        <h3 class="text-base font-bold text-white text-crisp">Chuyển ngăn thư mục</h3>
+        <p id="move-folder-exam-name" class="text-xs text-sky-200 mt-1 text-crisp">Tên đề thi</p>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-semibold text-white/90 mb-1.5 text-crisp">Chọn có sẵn hoặc gõ tên thư mục mới:</label>
+        <input type="text" id="move-folder-input" list="folder-suggestions" placeholder="Ví dụ: Sinh học, Hóa học..." class="liquid-input w-full px-3.5 py-2 rounded-xl text-xs text-white placeholder-white/55 outline-none">
+      </div>
+
+      <div id="move-folder-quick-chips" class="flex flex-wrap gap-1.5"></div>
+
+      <div class="flex items-center gap-2.5 pt-2">
+        <button type="button" id="btn-move-folder-cancel" class="liquid-pill flex-1 py-2 rounded-xl text-xs font-semibold text-white/90 text-crisp">
+          Hủy
+        </button>
+        <button type="button" id="btn-move-folder-save" class="liquid-btn-primary flex-1 py-2 rounded-xl text-xs font-bold text-white text-crisp">
+          Lưu thư mục
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="folder-suggestions">
+    <option value="Sinh học">
+    <option value="Hóa học">
+    <option value="Giải phẫu">
+    <option value="Sinh lý học">
+    <option value="Lý sinh">
+    <option value="Tiếng Anh chuyên ngành">
+  </datalist>
+
+  <!-- BƯỚC 1 TRƯỚC KHI VÀO ĐỀ -->
+  <div id="pre-exam-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div id="pre-exam-box" class="max-w-md w-full ios26-liquid-glass ring-1 ring-white/25 p-6 card-entrance space-y-5">
+      <div class="text-center">
+        <span data-i18n="step1Badge" class="text-[11px] uppercase tracking-widest text-sky-200 font-semibold text-crisp">Bước 1 • Thiết lập phòng làm bài</span>
+        <h3 id="pre-exam-title" class="text-lg font-bold text-white mt-1 text-crisp">Tên đề thi</h3>
+        <p id="pre-exam-meta" class="text-xs text-white/80 mt-0.5 text-crisp">45 phút • 0 câu hỏi</p>
+      </div>
+
+      <div class="space-y-2">
+        <label data-i18n="chooseMode" class="block text-xs font-bold text-sky-200 text-crisp">Chọn chế độ làm bài:</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="mode-exam-btn" class="liquid-pill liquid-pill-active p-3 rounded-2xl text-left text-crisp">
+            <p class="text-xs font-bold text-white" data-i18n="modeExamTitle">🎯 Thi thật</p>
+            <p class="text-[10px] text-white/80 mt-0.5" data-i18n="modeExamDesc">Tính giờ, chống gian lận, nộp bài chấm điểm</p>
+          </button>
+          <button type="button" id="mode-practice-btn" class="liquid-pill p-3 rounded-2xl text-left text-crisp">
+            <p class="text-xs font-bold text-white" data-i18n="modePracticeTitle">📖 Luyện tập</p>
+            <p class="text-[10px] text-white/80 mt-0.5" data-i18n="modePracticeDesc">Không tính điểm, hiện đúng/sai & giải thích ngay</p>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl panel-glass space-y-3">
+        <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+          <div>
+            <p class="text-xs font-semibold text-white text-crisp" data-i18n="shuffleQTitle">Trộn thứ tự câu hỏi</p>
+            <p class="text-[11px] text-white/75 text-crisp" data-i18n="shuffleQDesc">Đảo ngẫu nhiên vị trí các câu hỏi trước khi bắt đầu</p>
+          </div>
+          <input type="checkbox" id="pre-shuffle-q" checked class="w-4 h-4 rounded accent-sky-400">
+        </label>
+
+        <div class="border-t border-white/15"></div>
+
+        <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+          <div>
+            <p class="text-xs font-semibold text-white text-crisp" data-i18n="shuffleATitle">Đảo đáp án A / B / C / D</p>
+            <p class="text-[11px] text-white/75 text-crisp" data-i18n="shuffleADesc">Xáo trộn 4 lựa chọn và tự cập nhật đáp án đúng</p>
+          </div>
+          <input type="checkbox" id="pre-shuffle-a" checked class="w-4 h-4 rounded accent-sky-400">
+        </label>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button type="button" id="btn-pre-cancel" data-i18n="cancelBtn" class="liquid-pill flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold text-white/90 text-crisp">
+          Hủy
+        </button>
+        <button type="button" id="btn-pre-start" data-i18n="startNowBtn" class="liquid-btn-primary flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-white text-crisp">
+          🚀 Bắt đầu ngay
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH 1: ĐĂNG NHẬP / ĐĂNG KÝ (AESTHETIC LIQUID GLASS) -->
+  <div id="auth-container" class="max-w-4xl w-full ios26-liquid-glass ring-1 ring-white/25 shadow-[0_24px_64px_rgba(15,23,42,0.45)] grid grid-cols-1 md:grid-cols-2 relative z-10 card-entrance overflow-hidden mt-8">
+    <!-- Cột trái: Nhận diện & Tính năng -->
+    <div class="p-8 sm:p-10 flex flex-col justify-between relative">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="auth-badge-float liquid-pill inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide text-white text-crisp">
+            <span class="w-2 h-2 rounded-full bg-sky-300 shadow-[0_0_10px_#7dd3fc] animate-pulse"></span>
+            <span>dtgetSinh-Edu</span>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wider uppercase bg-white/10 border border-white/25 text-sky-100/95 text-crisp">
+          </span>
+        </div>
+
+        <h1 class="mt-7 text-4xl sm:text-[42px] font-extrabold leading-none tracking-tight text-white drop-shadow-[0_2px_14px_rgba(255,255,255,0.2)] text-crisp">
+          dtgetSinh
+        </h1>
+
+        <p class="mt-3 text-white/90 text-xs font-semibold uppercase tracking-[0.2em] text-crisp" data-i18n="heroSubtitle">
+          TRỌNG 18 PROMAX.
+        </p>
+
+        <p class="mt-3 text-white/80 text-xs leading-relaxed max-w-xs text-crisp">
+        </p>
+      </div>
+
+      <div class="mt-8 space-y-3">
+        <div class="liquid-pill p-3.5 rounded-2xl flex items-center gap-3.5 hover:bg-white/15 transition-all duration-300">
+          <div class="w-10 h-10 shrink-0 rounded-xl bg-white/20 border border-white/40 flex items-center justify-center text-base shadow-inner">📂</div>
+          <div>
+            <p class="text-xs font-semibold text-white text-crisp">Ngăn thư mục theo môn học</p>
+            <p class="text-[11px] text-white/85 leading-snug mt-0.5 text-crisp">Gom đề theo Sinh học, Hóa học, Giải phẫu... dễ kiểm soát</p>
+          </div>
+        </div>
+
+        <div class="liquid-pill p-3.5 rounded-2xl flex items-center gap-3.5 hover:bg-white/15 transition-all duration-300">
+          <div class="w-10 h-10 shrink-0 rounded-xl bg-white/20 border border-white/40 flex items-center justify-center text-base shadow-inner">💡</div>
+          <div>
+            <p class="text-xs font-semibold text-white text-crisp">Giải thích đáp án & LaTeX</p>
+            <p class="text-[11px] text-white/85 leading-snug mt-0.5 text-crisp">Hiển thị lời giải chi tiết, ảnh minh họa và audio từng câu</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cột phải: Biểu mẫu truy cập -->
+    <div class="p-8 sm:p-10 flex flex-col justify-center">
+      <div class="p-1 rounded-2xl bg-slate-950/25 border border-white/25 grid grid-cols-2 mb-5">
+        <button type="button" id="tab-login" data-i18n="loginTab" class="py-2 rounded-xl text-xs font-semibold bg-white/30 text-white border border-white/50 shadow-sm transition-all duration-300 text-crisp">
+          Đăng nhập
+        </button>
+        <button type="button" id="tab-register" data-i18n="registerTab" class="py-2 rounded-xl text-xs font-semibold text-white/85 hover:text-white transition-all duration-300 text-crisp">
+          Tạo tài khoản
+        </button>
+      </div>
+
+      <form id="auth-form" class="space-y-3.5">
+        <div id="field-name" class="hidden">
+          <label class="block text-xs font-medium text-white/95 mb-1.5 text-crisp" data-i18n="fullNameLabel">Họ và tên</label>
+          <input type="text" id="fullname" placeholder="Ví dụ: Lê Nguyễn Đức Trọng" class="liquid-input w-full px-4 py-2.5 rounded-2xl text-white placeholder-white/55 outline-none text-sm transition-all">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-white/95 mb-1.5 text-crisp">Email</label>
+          <input type="email" id="email" required placeholder="nhapemail@gmail.com" class="liquid-input w-full px-4 py-2.5 rounded-2xl text-white placeholder-white/55 outline-none text-sm transition-all">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-white/95 mb-1.5 text-crisp" data-i18n="passwordLabel">Mật khẩu</label>
+          <input type="password" id="password" required placeholder="Tối thiểu 6 ký tự..." class="liquid-input w-full px-4 py-2.5 rounded-2xl text-white placeholder-white/55 outline-none text-sm transition-all">
+        </div>
+
+        <button type="submit" id="btn-submit" data-i18n="loginBtn" class="liquid-btn-primary w-full py-3 text-white font-semibold rounded-2xl text-sm tracking-wide mt-2 shadow-lg hover:brightness-110 active:scale-[0.99] transition-all text-crisp">
+          Đăng nhập vào hệ thống
+        </button>
+      </form>
+
+      <p id="status-msg" class="mt-3 text-center text-xs font-medium hidden text-crisp leading-relaxed"></p>
+
+      <div class="my-5 flex items-center gap-3 text-[11px] uppercase tracking-widest">
+        <span class="h-px flex-1 bg-gradient-to-r from-transparent via-white/25 to-white/30"></span>
+        <span class="text-white/80 font-semibold text-crisp" data-i18n="orText">Hoặc</span>
+        <span class="h-px flex-1 bg-gradient-to-l from-transparent via-white/25 to-white/30"></span>
+      </div>
+
+      <button type="button" id="btn-google" class="liquid-pill w-full py-2.5 px-4 rounded-2xl flex items-center justify-center gap-3 text-sm font-medium text-white hover:bg-white/20 active:scale-[0.99] transition-all text-crisp">
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+        </svg>
+        <span data-i18n="googleBtn">Tiếp tục với Google</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH CHÍNH: CHỌN 1 TRONG 2 KHÔNG GIAN -->
+  <div id="home-container" class="hidden">
+    <header class="home-top">
+      <div class="home-user">
+        <div class="home-avatar" id="home-avatar-btn" role="button" tabindex="0" title="Hồ sơ cá nhân & thành tích">
+          <img id="home-avatar" src="" alt="Avatar" class="hidden">
+          <span id="home-emoji">🎓</span>
+          <span class="home-avatar-edit">✎</span>
+        </div>
+        <div>
+          <p class="home-eyebrow">dtgetSinh ✿ đồ kì đố ki</p>
+          <h2 id="home-user-name" class="home-hello">Xin chào!</h2>
+          <p id="home-user-email" class="home-email"></p>
+        </div>
+      </div>
+      <button type="button" id="home-btn-logout" class="liquid-pill px-4 py-2 rounded-xl text-xs font-semibold">Đăng xuất</button>
+    </header>
+
+    <section class="home-hero">
+       <h1 class="home-title">Chào mừng đến với <span class="home-brand">dtgetSinh</span></h1>
+      <span class="home-badge">✨ mời cậu chọn không gian học tập (˶ᵔ ᵕ ᵔ˶)</span>
+    </section>
+
+    <section class="home-cards">
+      <button type="button" id="home-go-azota" class="home-card">
+        <div class="home-card-top">
+          <span class="home-card-icon">📝</span>
+          <span class="home-chip">Thi &amp; Soạn đề</span>
+        </div>
+        <h3>Không gian Azota</h3>
+        <p>Quản lý các đề đã soạn theo thư mục môn học, tải file Word/PDF/Markdown tạo đề nhanh.</p>
+        <div class="home-card-foot"><span>Vào không gian Azota</span><span>→</span></div>
+      </button>
+
+      <button type="button" id="home-go-quiz" class="home-card">
+        <div class="home-card-top">
+          <span class="home-card-icon">🧠</span>
+          <span class="home-chip">Từ vựng &amp; Phản xạ</span>
+        </div>
+        <h3>Không gian Quiz</h3>
+        <p>Học thẻ Flashcard, luyện tập Learn, nghe viết Spell, ghép thẻ Match, ôn ngẫu nhiên Random và lọc danh sách Từ khó.</p>
+        <div class="home-card-foot"><span>Vào không gian Quiz</span><span>→</span></div>
+      </button>
+    </section>
+
+    <footer class="home-foot">
+      <span>🌸đồ kì đố ki</span>
+      <a href="https://www.facebook.com/ductrong.lenguyen.3/" target="_blank" rel="noopener noreferrer" class="home-dev-chat" title="Nhắn tin cho dev">💬 Chat với dev</a>
+    </footer>
+  </div>
+
+  <!-- MÀN HÌNH 2: BẢNG ĐIỀU KHIỂN (CHẾ ĐỘ AZOTA) -->
+  <div id="dashboard-container" class="hidden max-w-5xl w-full ios26-liquid-glass ring-1 ring-white/25 p-6 sm:p-8 relative z-10 card-entrance mt-8">
+    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/25">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-white/20 border border-white/50 flex items-center justify-center text-xl shadow-md overflow-hidden">
+          <img id="user-avatar" src="" alt="Avatar" class="hidden w-full h-full object-cover">
+          <span id="user-emoji">🎓</span>
+        </div>
+        <div>
+          <h2 id="user-name" class="text-lg font-bold text-white text-crisp">Xin chào!</h2>
+          <p id="user-email" class="text-xs text-white/80 text-crisp"></p>
+        </div>
+      </div>
+
+      <button id="btn-logout" data-i18n="logoutBtn" class="liquid-pill px-4 py-2 rounded-xl text-xs font-semibold text-rose-200 hover:bg-rose-500/30 border-rose-300/40 text-crisp">
+        Đăng xuất
+      </button>
+    </div>
+
+    <!-- KHUNG STREAK CHUỖI HỌC (IOS 26 LIQUID GLASS) -->
+    <div id="study-streak-card" class="mt-4 p-4 sm:p-5 rounded-3xl panel-glass border border-white/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-300/45 flex items-center justify-center text-3xl shadow-inner shrink-0">
+          🔥
+        </div>
+        <div>
+          <p id="streak-title" class="text-base sm:text-lg font-extrabold text-white tracking-tight text-crisp">
+            0 ngày streak
+          </p>
+          <p id="streak-subtitle" class="text-xs text-white/85 mt-0.5 text-crisp">
+            Học 1 bài hôm nay để thắp lửa chuỗi nhé! ✨
+          </p>
+        </div>
+      </div>
+
+      <div id="streak-week-days" class="grid grid-cols-7 gap-2 sm:gap-2.5 text-center"></div>
+    </div>
+
+    <!-- QUAY VỀ MÀN HÌNH CHÍNH -->
+    <div class="mt-4 flex flex-wrap items-center gap-2.5">
+      <button type="button" id="btn-home-from-dash" class="liquid-pill px-4 py-2 rounded-2xl text-xs font-extrabold text-white text-crisp">
+        🏠 Trang chủ
+      </button>
+      <span class="text-xs font-bold text-white/80 text-crisp">📝 Không gian Azota</span>
+    </div>
+
+    <div class="mt-5 flex flex-wrap items-center gap-2.5 pb-5 border-b border-white/20">
+      <button type="button" id="nav-tab-exams" class="liquid-pill liquid-pill-active px-4 py-2.5 rounded-2xl text-xs font-bold text-white text-crisp">
+        📚 <span data-i18n="navExams">Các đề đã soạn</span>
+      </button>
+      <button type="button" id="nav-tab-create" class="liquid-pill px-4 py-2.5 rounded-2xl text-xs font-bold text-white text-crisp">
+        ✍️ <span id="nav-create-label" data-i18n="navCreate">Soạn đề mới</span>
+      </button>
+      <button type="button" id="nav-tab-history" class="liquid-pill px-4 py-2.5 rounded-2xl text-xs font-bold text-white text-crisp">
+        📊 <span data-i18n="navHistory">Lịch sử & Kết quả</span>
+      </button>
+    </div>
+
+    <!-- MỤC 1: CÁC ĐỀ ĐÃ SOẠN -->
+    <div id="section-exams" class="mt-6 space-y-4">
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-200 text-crisp">📂 Ngăn thư mục môn học:</span>
+          <button id="btn-refresh-exams" class="liquid-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-200 text-crisp">
+            ↻ <span data-i18n="refreshBtn">Làm mới</span>
+          </button>
+        </div>
+        <div id="folder-tabs-bar" class="flex flex-wrap items-center gap-2"></div>
+      </div>
+
+      <div class="relative">
+        <input type="text" id="search-exam-input" placeholder="🔍 Tìm kiếm tên đề thi trong ngăn hiện tại..." class="liquid-input w-full px-4 py-2 rounded-xl text-xs text-white placeholder-white/60 outline-none">
+      </div>
+
+      <div id="exams-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <p class="text-xs text-white/75 text-crisp">⏳ Đang tải danh sách đề thi...</p>
+      </div>
+    </div>
+
+    <!-- MỤC 2: SOẠN ĐỀ MỚI / CHỈNH SỬA -->
+    <div id="section-create" class="hidden mt-6 space-y-5">
+      <div id="editing-banner" class="hidden p-3.5 rounded-2xl bg-amber-500/20 border border-amber-300/60 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs font-semibold text-amber-100 text-crisp">
+          <span>✏️</span>
+          <span id="editing-banner-text">Đang chỉnh sửa đề thi</span>
+        </div>
+        <button type="button" id="btn-cancel-edit" class="liquid-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-200 border-rose-300/40 text-crisp">
+          ✕ Hủy sửa & Quay lại tạo mới
+        </button>
+      </div>
+
+      <div id="file-drop-zone" class="border-2 border-dashed border-sky-300/60 rounded-2xl p-6 text-center bg-sky-950/25 hover:bg-sky-900/30 transition-all cursor-pointer">
+        <input type="file" id="file-upload-input" accept=".docx,.pdf,.md,.txt" class="hidden">
+        <div class="text-3xl mb-2">📂</div>
+        <p class="text-sm font-bold text-white text-crisp" data-i18n="dropTitle">Kéo thả file Word (.docx), PDF (.pdf) hoặc Markdown (.md) vào đây</p>
+        <p class="text-xs text-white/80 mt-1 text-crisp" data-i18n="dropSub">Hỗ trợ công thức LaTeX ($...$), tự nhận đáp án và dòng Giải thích / Lời giải</p>
+        <p id="parse-status" class="mt-2.5 text-xs font-semibold text-amber-300 hidden text-crisp"></p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-white mb-1 text-crisp" data-i18n="examTitleLabel">Tên đề thi</label>
+          <input type="text" id="exam-title" placeholder="Ví dụ: Đề ôn Sinh học tế bào - Chương 1..." class="liquid-input w-full px-3.5 py-2 rounded-xl text-sm text-white placeholder-white/50 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-white mb-1 text-crisp">📁 Thư mục / Môn học</label>
+          <input type="text" id="exam-folder" list="folder-suggestions" placeholder="VD: Sinh học, Hóa học..." class="liquid-input w-full px-3.5 py-2 rounded-xl text-sm text-white placeholder-white/50 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-white mb-1 text-crisp" data-i18n="durationLabel">Thời gian (phút)</label>
+          <input type="number" id="exam-duration" value="45" min="1" max="180" class="liquid-input w-full px-3.5 py-2 rounded-xl text-sm text-white outline-none">
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl panel-glass grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+        <div class="flex flex-wrap items-center gap-5">
+          <span class="text-xs font-bold text-sky-200 text-crisp">🔀 Mặc định:</span>
+          <label class="inline-flex items-center gap-2 text-xs text-white cursor-pointer text-crisp">
+            <input type="checkbox" id="opt-shuffle-questions" checked class="w-4 h-4 rounded accent-sky-400">
+            <span>Trộn câu hỏi</span>
+          </label>
+          <label class="inline-flex items-center gap-2 text-xs text-white cursor-pointer text-crisp">
+            <input type="checkbox" id="opt-shuffle-answers" checked class="w-4 h-4 rounded accent-sky-400">
+            <span>Đảo đáp án</span>
+          </label>
+        </div>
+        <div>
+          <input type="email" id="notify-email-input" placeholder="✉️ Email nhận thông báo đề mới / điểm (tùy chọn)..." class="liquid-input w-full px-3.5 py-2 rounded-xl text-xs text-white placeholder-white/55 outline-none">
+        </div>
+      </div>
+
+      <div class="text-[11px] text-sky-200/90 bg-sky-950/30 border border-sky-300/25 rounded-xl px-3.5 py-2 text-crisp">
+        💡 <strong>Mẹo soạn đề chuẩn:</strong> Bọc công thức Toán/Lý/Hóa trong dấu <code>$...$</code> (ví dụ: <code>$H_2SO_4$</code>, <code>$\frac{1}{2}mv^2$</code>). Trong file Word/MD có thể viết thêm dòng <code>Giải thích: ...</code> sau đáp án để tự động chèn lời giải chi tiết.
+      </div>
+
+      <div id="questions-builder" class="space-y-4 max-h-[52vh] overflow-y-auto pr-1"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/20">
+        <button type="button" id="btn-add-question" class="liquid-pill px-4 py-2 rounded-xl text-xs font-semibold text-sky-200 text-crisp">
+          + <span data-i18n="addQBtn">Thêm câu hỏi thủ công</span>
+        </button>
+        <button type="button" id="btn-save-exam" class="liquid-btn-primary px-6 py-2.5 rounded-xl text-xs font-bold text-white text-crisp">
+          💾 <span id="btn-save-exam-text" data-i18n="publishBtn">Xuất bản & Lưu đề thi</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- MỤC 3: LỊCH SỬ & KẾT QUẢ -->
+    <div id="section-history" class="hidden mt-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-sky-200 text-crisp" data-i18n="historyHeading">Bảng điểm & Lịch sử làm bài gần đây</h3>
+        <button id="btn-refresh-history" class="liquid-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-white text-crisp">↻ Cập nhật</button>
+      </div>
+      <div id="history-list" class="space-y-3">
+        <p class="text-xs text-white/75 text-crisp">Chưa có lịch sử làm bài nào.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH CHẾ ĐỘ QUIZ ĐỘC LẬP (ẨN KHI Ở CHẾ ĐỘ AZOTA) -->
+  <div id="quiz-mode-container" class="hidden max-w-5xl w-full ios26-liquid-glass ring-1 ring-white/25 p-6 sm:p-8 relative z-10 card-entrance mt-8 space-y-5">
+    <div id="quiz-space-header" class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/25">
+      <div>
+        <span class="text-[11px] uppercase tracking-widest text-sky-200 font-semibold text-crisp">🧠 Từ vựng &amp; Phản xạ</span>
+        <h2 class="text-xl font-bold text-white mt-0.5 text-crisp">Không gian Quiz</h2>
+      </div>
+      <button type="button" id="btn-back-to-azota" class="liquid-pill px-4 py-2 rounded-xl text-xs font-bold text-white text-crisp">
+        🏠 Trang chủ
+      </button>
+    </div>
+
+    <!-- THANH CHẾ ĐỘ QUIZ: FLASHCARD + MENU XỔ 4 CHẾ ĐỘ LUYỆN -->
+    <div id="quiz-subnav-bar" class="flex flex-wrap items-center gap-2 relative z-20">
+      <button type="button" data-quiz-tab="flashcard" class="quiz-sub-tab quiz-subtab liquid-pill liquid-pill-active px-3.5 py-2 rounded-xl text-xs font-bold text-white text-crisp">
+        🃏 Flashcard
+      </button>
+
+      <div id="quiz-modes-menu-wrap" class="relative">
+        <button type="button" id="btn-toggle-quiz-modes" aria-expanded="false" aria-controls="quiz-modes-dropdown" class="liquid-pill px-3.5 py-2 rounded-xl text-xs font-bold text-white text-crisp flex items-center gap-1.5">
+          <span>⚡ Chế độ luyện tập</span>
+          <span id="quiz-modes-caret" class="text-[10px] transition-transform duration-200">▾</span>
+        </button>
+
+        <div id="quiz-modes-dropdown" class="hidden absolute left-0 mt-2 w-52 p-1.5 rounded-2xl ios26-liquid-glass ring-1 ring-white/30 shadow-2xl space-y-1">
+          <button type="button" data-quiz-tab="learn" class="quiz-sub-tab quiz-subtab w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-white hover:bg-white/15 transition flex items-center gap-2 text-crisp">
+            <span>📚</span>
+            <span>Learn</span>
+          </button>
+          <button type="button" data-quiz-tab="spell" class="quiz-sub-tab quiz-subtab w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-white hover:bg-white/15 transition flex items-center gap-2 text-crisp">
+            <span>🎧</span>
+            <span>Spell</span>
+          </button>
+          <button type="button" data-quiz-tab="match" class="quiz-sub-tab quiz-subtab w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-white hover:bg-white/15 transition flex items-center gap-2 text-crisp">
+            <span>🧩</span>
+            <span>Match</span>
+          </button>
+          <button type="button" data-quiz-tab="random" class="quiz-sub-tab quiz-subtab w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-white hover:bg-white/15 transition flex items-center gap-2 text-crisp">
+            <span>🎲</span>
+            <span>Random</span>
+          </button>
+          <button type="button" data-quiz-tab="blast" class="quiz-sub-tab quiz-subtab w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-white hover:bg-white/15 transition flex items-center gap-2 text-crisp">
+            <span>🧱</span>
+            <span>Block Blast</span>
+          </button>
+          <button type="button" data-quiz-tab="hard" class="quiz-sub-tab quiz-subtab w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-white hover:bg-white/15 transition flex items-center gap-2 text-crisp">
+            <span>⭐</span>
+            <span>Từ khó</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VÙNG NỘI DUNG KHUNG QUIZ -->
+    <div id="quiz-workspace" class="p-5 rounded-2xl panel-glass min-h-[260px] flex flex-col justify-between gap-4">
+      <div id="quiz-stage" class="space-y-3">
+        <p id="quiz-active-tab-title" class="text-sm font-bold text-sky-200 text-crisp">🃏 Flashcard</p>
+        <p id="quiz-active-tab-desc" class="text-xs text-white/85 text-crisp">Khung chế độ Quiz đã sẵn sàng — tách biệt hoàn toàn với Azota.</p>
+      </div>
+      <div id="quiz-controls" class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/15 text-xs text-white/80">
+        <span id="quiz-status-text">Sẵn sàng</span>
+        <span id="quiz-deck-count" class="hidden"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH 3: PHÒNG THI / LUYỆN TẬP -->
+  <div id="exam-room-container" class="hidden max-w-5xl w-full ios26-liquid-glass ring-1 ring-white/25 p-6 sm:p-8 relative z-10 card-entrance mt-8">
+    <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/25">
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="room-mode-badge" class="text-[11px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-sky-500/30 border border-sky-300/50 text-sky-100 font-semibold text-crisp">🎯 Chế độ Thi thật</span>
+          <span id="room-anticheat-lock" class="text-[11px] text-amber-200 font-medium text-crisp">🔒 Chặn copy & chuột phải</span>
+        </div>
+        <h2 id="room-exam-title" class="text-xl font-bold text-white mt-1 text-crisp">Tên đề thi</h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div id="anticheat-badge" class="liquid-pill px-3.5 py-2 rounded-xl text-center border-amber-300/40">
+          <span class="block text-[10px] text-white/75 uppercase text-crisp">Rời tab / Thu nhỏ</span>
+          <span id="anticheat-count" class="text-sm font-extrabold text-emerald-300 text-crisp">0 lần</span>
+        </div>
+
+        <div id="timer-box" class="liquid-pill px-4 py-2 rounded-xl text-center">
+          <span class="block text-[10px] text-white/75 uppercase text-crisp">Thời gian</span>
+          <span id="room-timer" class="text-base font-extrabold text-amber-300 text-crisp">45:00</span>
+        </div>
+
+        <button id="btn-exit-room" class="liquid-pill px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white/85 hover:text-white text-crisp">
+          Thoát
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div id="room-questions-area" class="lg:col-span-2 space-y-5 max-h-[60vh] overflow-y-auto pr-1"></div>
+
+      <div class="lg:col-span-1 p-4 rounded-2xl panel-glass space-y-4 h-fit">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-sky-200 text-crisp">🧭 Điều hướng câu hỏi</h4>
+          <span id="answered-progress" class="text-[11px] font-semibold text-white/85 text-crisp">0/0 đã làm</span>
+        </div>
+
+        <div class="flex flex-wrap gap-3 text-[10px] text-white/85 text-crisp">
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-sky-400 inline-block"></span> Đã chọn</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-400 inline-block"></span> Phân vân</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-white/15 border border-white/30 inline-block"></span> Chưa làm</span>
+        </div>
+
+        <div id="question-palette" class="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-5 gap-2 max-h-[300px] overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+
+    <div id="room-result-box" class="hidden mt-6 p-5 rounded-2xl bg-emerald-950/55 border border-emerald-300/50 text-center space-y-2">
+      <p id="room-result-label" class="text-xs uppercase tracking-wider text-emerald-200 font-semibold text-crisp">Kết quả bài làm</p>
+      <p id="room-score-text" class="text-3xl font-extrabold text-white text-crisp">10.0 / 10 điểm</p>
+      <p id="room-detail-text" class="text-xs text-white/90 text-crisp">Đúng 50/50 câu</p>
+      <p id="room-anticheat-summary" class="text-[11px] text-amber-200 text-crisp"></p>
+
+      <div class="pt-3 flex flex-wrap items-center justify-center gap-3">
+        <button type="button" id="btn-retry-wrong" class="hidden liquid-pill px-4 py-2 rounded-xl text-xs font-bold text-amber-200 border-amber-300/50 text-crisp">
+          🔁 Luyện lại các câu làm sai
+        </button>
+        <button type="button" id="btn-retry-all" class="liquid-pill px-4 py-2 rounded-xl text-xs font-bold text-white text-crisp">
+          🔄 Làm lại toàn bộ đề
+        </button>
+        <button type="button" id="btn-send-score-email" class="liquid-btn-primary px-4 py-2 rounded-xl text-xs font-bold text-white text-crisp">
+          ✉️ Gửi phiếu điểm qua Email
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-6 pt-4 border-t border-white/20 flex justify-end">
+      <button id="btn-submit-exam" class="liquid-btn-primary px-8 py-3 rounded-2xl text-sm font-bold text-white text-crisp">
+        ✅ Nộp bài & Xem kết quả
+      </button>
+    </div>
+  </div>
+
+  <!-- Nạp module chính điều phối toàn bộ ứng dụng -->
+  <script type="module" src="main.js"></script>
+  <script type="module" src="gemini-tutor.js"></script>
+
+  <!-- Điều khiển Bảng Cài Đặt Chung, Giao diện 3 chế độ, Hoa rơi & Ngôn ngữ -->
+  <style>
+    #sakura-petals-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+    .sakura-petal {
+      position: absolute;
+      top: -24px;
+      width: 12px;
+      height: 10px;
+      border-radius: 75% 15% 75% 15%;
+      background: linear-gradient(135deg, #ffd1e3 0%, #ff8fb8 100%);
+      box-shadow: 0 2px 6px rgba(244, 114, 182, 0.25);
+      opacity: 0.72;
+      animation: sakuraFall linear infinite;
+    }
+    @keyframes sakuraFall {
+      0% {
+        transform: translate3d(0, -10px, 0) rotate(0deg) scale(0.9);
+        opacity: 0;
+      }
+      12% { opacity: 0.75; }
+      88% { opacity: 0.65; }
+      100% {
+        transform: translate3d(var(--drift, 48px), 105vh, 0) rotate(360deg) scale(1.05);
+        opacity: 0;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      const wrap = document.getElementById('global-settings-wrap');
+      const openBtn = document.getElementById('btn-open-settings');
+      const closeBtn = document.getElementById('btn-close-settings');
+      const panel = document.getElementById('global-settings-panel');
+
+      const LANG_KEY = 'dtgetsinh_lang_v1';
+      const PRESET_KEY = 'dtgetsinh_theme_preset_v1';
+      const SAKURA_KEY = 'dtgetsinh_sakura_v1';
+
+      function setSettingsOpen(isOpen) {
+        if (!panel || !openBtn) return;
+        panel.classList.toggle('hidden', !isOpen);
+        openBtn.setAttribute('aria-expanded', String(isOpen));
+      }
+
+      openBtn?.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const willOpen = panel?.classList.contains('hidden');
+        setSettingsOpen(Boolean(willOpen));
+      });
+
+      closeBtn?.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setSettingsOpen(false);
+      });
+
+      document.addEventListener('click', function (e) {
+        if (wrap && !wrap.contains(e.target)) setSettingsOpen(false);
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') setSettingsOpen(false);
+      });
+
+      // 1. Giao diện 3 chế độ (Hồng pastel / Sáng / Tối)
+      const presetBtns = document.querySelectorAll('[data-theme-preset]');
+      function applyThemePreset(preset) {
+        const root = document.documentElement;
+        const body = document.body;
+
+        root.classList.remove('theme-bright', 'theme-dark');
+        body.classList.remove('theme-bright', 'theme-dark');
+
+        if (preset === 'bright') {
+          root.classList.add('theme-bright');
+          body.classList.add('theme-bright', 'light-theme');
+          try {
+            localStorage.setItem('dtgetsinh_bright_v1', '1');
+            localStorage.setItem('dtgetsinh_theme', 'light');
+          } catch (_) {}
+        } else if (preset === 'dark') {
+          root.classList.add('theme-dark');
+          body.classList.add('theme-dark');
+          body.classList.remove('light-theme');
+          try {
+            localStorage.setItem('dtgetsinh_bright_v1', '0');
+            localStorage.setItem('dtgetsinh_theme', 'dark');
+          } catch (_) {}
+        } else {
+          // 'pink': nền hồng pastel kawaii mặc định
+          preset = 'pink';
+          body.classList.add('light-theme');
+          try {
+            localStorage.setItem('dtgetsinh_bright_v1', '0');
+            localStorage.setItem('dtgetsinh_theme', 'light');
+          } catch (_) {}
+        }
+
+        try { localStorage.setItem(PRESET_KEY, preset); } catch (_) {}
+
+        presetBtns.forEach(function (btn) {
+          const active = btn.getAttribute('data-theme-preset') === preset;
+          btn.classList.toggle('liquid-pill-active', active);
+          btn.classList.toggle('ring-2', active);
+          btn.classList.toggle('ring-pink-300/70', active);
+        });
+      }
+
+      let savedPreset = 'pink';
+      try {
+        savedPreset = localStorage.getItem(PRESET_KEY) ||
+          (localStorage.getItem('dtgetsinh_bright_v1') === '1' ? 'bright' : 'pink');
+      } catch (_) {}
+      applyThemePreset(savedPreset);
+
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          applyThemePreset(btn.getAttribute('data-theme-preset') || 'pink');
+        });
+      });
+
+      // 2. Hiệu ứng cánh hoa anh đào rơi
+      const sakuraBtn = document.getElementById('btn-toggle-sakura');
+      let sakuraEnabled = true;
+      try {
+        const savedSakura = localStorage.getItem(SAKURA_KEY);
+        if (savedSakura === '0') sakuraEnabled = false;
+      } catch (_) {}
+
+      function ensureSakuraLayer() {
+        let layer = document.getElementById('sakura-petals-layer');
+        if (!layer) {
+          layer = document.createElement('div');
+          layer.id = 'sakura-petals-layer';
+          document.body.appendChild(layer);
+          for (let i = 0; i < 16; i++) {
+            const p = document.createElement('span');
+            p.className = 'sakura-petal';
+            p.style.left = ((i * 6.3 + Math.random() * 4) % 100) + '%';
+            p.style.animationDuration = (9 + (i % 6) * 1.8) + 's';
+            p.style.animationDelay = (-i * 1.1) + 's';
+            p.style.setProperty('--drift', ((i % 2 === 0 ? 1 : -1) * (25 + (i % 5) * 12)) + 'px');
+            const size = 9 + (i % 4) * 2;
+            p.style.width = size + 'px';
+            p.style.height = Math.round(size * 0.8) + 'px';
+            layer.appendChild(p);
+          }
+        }
+        return layer;
+      }
+
+      function syncSakuraUI() {
+        const lang = document.documentElement.lang === 'en' ? 'en' : 'vi';
+        document.documentElement.classList.toggle('sakura-off', !sakuraEnabled);
+        document.body.classList.toggle('sakura-off', !sakuraEnabled);
+        if (sakuraEnabled) {
+          const layer = ensureSakuraLayer();
+          layer.style.display = 'block';
+        } else {
+          const existingLayer = document.getElementById('sakura-petals-layer');
+          if (existingLayer) existingLayer.remove();
+        }
+        if (sakuraBtn) {
+          sakuraBtn.textContent = sakuraEnabled
+            ? (lang === 'en' ? '🌸 On' : '🌸 Bật')
+            : (lang === 'en' ? '🌿 Off' : '🌿 Tắt');
+          sakuraBtn.classList.toggle('liquid-pill-active', sakuraEnabled);
+        }
+      }
+
+      sakuraBtn?.addEventListener('click', function () {
+        sakuraEnabled = !sakuraEnabled;
+        try { localStorage.setItem(SAKURA_KEY, sakuraEnabled ? '1' : '0'); } catch (_) {}
+        syncSakuraUI();
+      });
+      syncSakuraUI();
+
+      // 3. Ngôn ngữ VI / EN đồng bộ toàn trang
+      const SETTING_LABELS = {
+        vi: {
+          settingsBtn: 'Cài đặt',
+          settingsTitle: 'Cài đặt chung',
+          bgmTitle: 'Nhạc nền sảnh',
+          bgmSub: 'Bật / tắt nhạc nền nhẹ nhàng',
+          themeTitle: 'Giao diện & Màu nền',
+          themeSub: 'Chọn sắc độ nền yêu thích',
+          presetPink: 'Hồng',
+          presetBright: 'Sáng',
+          presetDark: 'Tối',
+          sakuraTitle: 'Hoa anh đào rơi',
+          sakuraSub: 'Hiệu ứng cánh hoa bay nhẹ nhàng',
+          langTitle: '🌐 Ngôn ngữ',
+          langSub: 'Chọn ngôn ngữ hiển thị'
+        },
+        en: {
+          settingsBtn: 'Settings',
+          settingsTitle: 'General Settings',
+          bgmTitle: 'Lobby BGM',
+          bgmSub: 'Toggle soft background music',
+          themeTitle: 'Theme & Backdrop',
+          themeSub: 'Pick your preferred backdrop',
+          presetPink: 'Pink',
+          presetBright: 'Bright',
+          presetDark: 'Dark',
+          sakuraTitle: 'Falling Sakura',
+          sakuraSub: 'Gentle floating cherry petals',
+          langTitle: '🌐 Language',
+          langSub: 'Choose display language'
+        }
+      };
+
+      const langBtns = document.querySelectorAll('[data-lang-choice]');
+      function applySettingsLang(lang) {
+        const validLang = lang === 'en' ? 'en' : 'vi';
+        const dict = SETTING_LABELS[validLang];
+        document.documentElement.lang = validLang;
+        document.querySelectorAll('[data-setting-label]').forEach(function (el) {
+          const k = el.getAttribute('data-setting-label');
+          if (dict[k]) el.textContent = dict[k];
+        });
+        langBtns.forEach(function (b) {
+          const active = b.getAttribute('data-lang-choice') === validLang;
+          b.classList.toggle('bg-white/30', active);
+          b.classList.toggle('shadow-sm', active);
+          b.classList.toggle('opacity-65', !active);
+        });
+        syncSakuraUI();
+        window.dispatchEvent(new CustomEvent('dtgetsinh:langchange', { detail: { lang: validLang } }));
+      }
+
+      let savedLang = 'vi';
+      try { savedLang = localStorage.getItem(LANG_KEY) || 'vi'; } catch (_) {}
+      applySettingsLang(savedLang);
+
+      langBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const val = btn.getAttribute('data-lang-choice') || 'vi';
+          try { localStorage.setItem(LANG_KEY, val); } catch (_) {}
+          applySettingsLang(val);
+        });
+      });
+    })();
+  </script>
+
+  <!-- Điều khiển menu xổ 4 chế độ luyện tập Quiz -->
+  <script type="module">
+    const menuWrap = document.getElementById('quiz-modes-menu-wrap');
+    const toggleBtn = document.getElementById('btn-toggle-quiz-modes');
+    const dropdown = document.getElementById('quiz-modes-dropdown');
+    const caret = document.getElementById('quiz-modes-caret');
+
+    function setQuizModesOpen(isOpen) {
+      if (!dropdown || !toggleBtn) return;
+      dropdown.classList.toggle('hidden', !isOpen);
+      toggleBtn.setAttribute('aria-expanded', String(isOpen));
+      if (caret) {
+        caret.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
+    }
+
+    toggleBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = dropdown?.classList.contains('hidden');
+      setQuizModesOpen(Boolean(willOpen));
+    });
+
+    dropdown?.addEventListener('click', (e) => {
+      if (e.target.closest('[data-quiz-tab]')) {
+        setQuizModesOpen(false);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (menuWrap && !menuWrap.contains(e.target)) {
+        setQuizModesOpen(false);
+      }
+    });
+  </script>
+
+  <!-- Điều khiển nhạc nền + thanh âm lượng -->
+  <script type="module">
+    const authBgm = document.getElementById("auth-bgm");
+    const btnBgm = document.getElementById("btn-toggle-bgm");
+    const volSlider = document.getElementById("bgm-volume-slider");
+    const volLabel = document.getElementById("bgm-volume-label");
+    const VOL_KEY = "dtgetsinh_bgm_vol_v1";
+
+    let savedVol = 25;
+    try {
+      const v = parseInt(localStorage.getItem(VOL_KEY) || "25", 10);
+      if (Number.isFinite(v)) savedVol = Math.max(0, Math.min(100, v));
+    } catch (_) {}
+
+    if (volSlider) volSlider.value = String(savedVol);
+    if (volLabel) volLabel.textContent = `${savedVol}%`;
+    if (authBgm) {
+      authBgm.preload = "metadata";
+      authBgm.volume = savedVol / 100;
+    }
+
+    function syncBgmUI(labelOverride = "") {
+      if (!btnBgm || !authBgm) return;
+      const lang = document.documentElement.lang === "en" ? "en" : "vi";
+      if (labelOverride) {
+        btnBgm.textContent = labelOverride;
+        return;
+      }
+      const isPlaying = !authBgm.paused;
+      btnBgm.textContent = isPlaying
+        ? (lang === "en" ? "🔊 On" : "🔊 Bật")
+        : (lang === "en" ? "🔇 Off" : "🔇 Tắt");
+      btnBgm.classList.toggle("liquid-pill-active", isPlaying);
+    }
+
+    async function playBgm() {
+      if (!authBgm) return;
+      try {
+        const pct = volSlider ? parseInt(volSlider.value, 10) : savedVol;
+        authBgm.volume = Math.max(0.02, pct / 100);
+        await authBgm.play();
+        syncBgmUI();
+      } catch (err) {
+        syncBgmUI("⚠️ Lỗi nhạc");
+        setTimeout(() => syncBgmUI(), 1800);
+      }
+    }
+
+    function stopBgm() {
+      if (!authBgm) return;
+      authBgm.pause();
+      syncBgmUI();
+    }
+
+    volSlider?.addEventListener("input", () => {
+      const pct = Math.max(0, Math.min(100, parseInt(volSlider.value, 10) || 0));
+      if (volLabel) volLabel.textContent = `${pct}%`;
+      if (authBgm) authBgm.volume = pct / 100;
+      try { localStorage.setItem(VOL_KEY, String(pct)); } catch (_) {}
+      if (pct === 0 && authBgm && !authBgm.paused) stopBgm();
+    });
+
+    authBgm?.addEventListener("play", () => syncBgmUI());
+    authBgm?.addEventListener("pause", () => syncBgmUI());
+    authBgm?.addEventListener("error", () => syncBgmUI("⚠️ Thiếu MP3"));
+    window.addEventListener("dtgetsinh:langchange", () => syncBgmUI());
+
+    btnBgm?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!authBgm) return;
+      if (authBgm.paused) playBgm();
+      else stopBgm();
+    });
+
+    syncBgmUI();
+  </script>
+
+  <!-- Quản lý chuỗi Streak học tập theo ngày (T2 -> CN) -->
+  <script type="module">
+    const STREAK_KEY = "dtgetsinh_study_streak_v1";
+    const DAY_LABELS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+
+    function getLocalDateKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getMondayOfCurrentWeek(now = new Date()) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return d;
+    }
+
+    function loadStreakData() {
+      try {
+        return JSON.parse(localStorage.getItem(STREAK_KEY)) || { count: 0, lastDate: "", history: [] };
+      } catch {
+        return { count: 0, lastDate: "", history: [] };
+      }
+    }
+
+    function saveStreakData(data) {
+      localStorage.setItem(STREAK_KEY, JSON.stringify(data));
+    }
+
+    window.recordStudyStreak = function () {
+      const today = getLocalDateKey();
+      const yesterdayDate = new Date();
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yesterday = getLocalDateKey(yesterdayDate);
+
+      const data = loadStreakData();
+      if (!data.history.includes(today)) {
+        data.history.push(today);
+        if (data.history.length > 60) data.history = data.history.slice(-60);
+      }
+
+      if (data.lastDate === today) {
+        // Đã ghi nhận streak hôm nay
+      } else if (data.lastDate === yesterday) {
+        data.count += 1;
+        data.lastDate = today;
+      } else {
+        data.count = 1;
+        data.lastDate = today;
+      }
+
+      saveStreakData(data);
+      renderStudyStreak();
+    };
+
+    function renderStudyStreak() {
+      const titleEl = document.getElementById("streak-title");
+      const subEl = document.getElementById("streak-subtitle");
+      const weekEl = document.getElementById("streak-week-days");
+      if (!titleEl || !subEl || !weekEl) return;
+
+      const today = getLocalDateKey();
+      const yesterdayDate = new Date();
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yesterday = getLocalDateKey(yesterdayDate);
+
+      const data = loadStreakData();
+      const activeCount = (data.lastDate === today || data.lastDate === yesterday) ? data.count : 0;
+      const doneToday = data.lastDate === today;
+
+      titleEl.textContent = `${activeCount} ngày streak`;
+      subEl.textContent = doneToday
+        ? "Hoàn thành xuất sắc luôn! 💖"
+        : (activeCount > 0
+            ? "Làm 1 đề hoặc ôn từ ngay để giữ chuỗi hôm nay nhé! 🔥"
+            : "Bắt đầu học hôm nay để tạo chuỗi mới nào! ✨");
+
+      const monday = getMondayOfCurrentWeek();
+      weekEl.innerHTML = DAY_LABELS.map((label, idx) => {
+        const cellDate = new Date(monday);
+        cellDate.setDate(monday.getDate() + idx);
+        const cellKey = getLocalDateKey(cellDate);
+        const isDone = data.history.includes(cellKey);
+        const isToday = cellKey === today;
+
+        return `
+          <div class="flex flex-col items-center gap-1.5">
+            <span class="text-[11px] font-bold ${isToday ? "text-amber-300" : "text-white/75"} text-crisp">${label}</span>
+            <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold transition-all ${
+              isDone
+                ? "bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_0_12px_rgba(251,146,60,0.65)]"
+                : "bg-white/15 border border-white/25 text-transparent"
+            }">
+              ✓
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("btn-submit-exam")?.addEventListener("click", () => {
+      window.recordStudyStreak();
+    });
+
+    renderStudyStreak();
+  </script>
+
+      
+  <!-- Đồng bộ nút Cài đặt (chỉ hiện ở Trang chủ) & chế độ tập trung khi làm bài Quiz -->
+  <style>
+    #quiz-mode-container.quiz-focus-playing {
+      margin-top: 0 !important;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: calc(100vh - 3rem);
+    }
+    #quiz-mode-container.quiz-focus-playing #quiz-workspace {
+      width: 100%;
+    }
+  </style>
+  <script>
+    (function () {
+      // Các tab thuộc màn hình chính của Quiz (hiện nút Flashcard & Chế độ luyện tập)
+      const MAIN_QUIZ_TABS = new Set(['library', 'starred']);
+
+      window.__syncAppFocusUI = function (activeQuizTab) {
+        const homeEl = document.getElementById('home-container');
+        const settingsWrap = document.getElementById('global-settings-wrap');
+        const settingsPanel = document.getElementById('global-settings-panel');
+        const openSettingsBtn = document.getElementById('btn-open-settings');
+
+        // 1. Nút Cài đặt: CHỈ hiện khi đang ở Trang chủ (#home-container hiển thị)
+        const isHomeVisible = Boolean(homeEl && !homeEl.classList.contains('hidden'));
+        if (settingsWrap) {
+          settingsWrap.classList.toggle('hidden', !isHomeVisible);
+        }
+        if (!isHomeVisible && settingsPanel) {
+          settingsPanel.classList.add('hidden');
+          openSettingsBtn?.setAttribute('aria-expanded', 'false');
+        }
+
+        // 2. Trong Không gian Quiz: ẩn header phụ + nút Flashcard & Chế độ luyện tập khi đang vô làm bài
+        const quizContainer = document.getElementById('quiz-mode-container');
+        const quizHeader = document.getElementById('quiz-space-header');
+        const quizSubnav = document.getElementById('quiz-subnav-bar');
+        const dropdown = document.getElementById('quiz-modes-dropdown');
+        const toggleBtn = document.getElementById('btn-toggle-quiz-modes');
+        const caret = document.getElementById('quiz-modes-caret');
+
+        const tab = typeof activeQuizTab === 'string'
+          ? activeQuizTab
+          : (window.__currentQuizTab || 'library');
+
+        const isQuizVisible = Boolean(quizContainer && !quizContainer.classList.contains('hidden'));
+        const isPlayingQuiz = isQuizVisible && !MAIN_QUIZ_TABS.has(tab);
+
+        if (quizHeader) quizHeader.classList.toggle('hidden', isPlayingQuiz);
+        if (quizSubnav) quizSubnav.classList.toggle('hidden', isPlayingQuiz);
+        if (quizContainer) quizContainer.classList.toggle('quiz-focus-playing', isPlayingQuiz);
+
+        if (isPlayingQuiz && dropdown) {
+          dropdown.classList.add('hidden');
+          toggleBtn?.setAttribute('aria-expanded', 'false');
+          if (caret) caret.style.transform = 'rotate(0deg)';
+        }
+      };
+
+      document.addEventListener('DOMContentLoaded', function () {
+        window.__syncAppFocusUI();
+        const targets = ['auth-container', 'home-container', 'dashboard-container', 'quiz-mode-container', 'exam-room-container']
+          .map(id => document.getElementById(id))
+          .filter(Boolean);
+        const obs = new MutationObserver(() => window.__syncAppFocusUI());
+        targets.forEach(el => obs.observe(el, { attributes: true, attributeFilter: ['class'] }));
+      });
+    })();
+  </script>
+
+</body>
+</html>

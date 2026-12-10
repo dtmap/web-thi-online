@@ -1,0 +1,561 @@
+/* ==========================================================
+   THEME KAWAII – hồng pastel kiểu cửa sổ chat Y2K
+   Nạp SAU style.css. Đổi màu chỉ cần sửa các biến ở :root.
+   ========================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap');
+
+:root {
+  --pk-bg: #ffe6ee;
+  --pk-bg2: #fff5f8;
+  --pk-card: #fff1f6;
+  --pk-card2: #ffe3ec;
+  --pk-pink: #ffc2d6;
+  --pk-pink2: #ff9ebb;
+  --pk-line: #e58aa5;
+  --pk-shadow: #f4aec3;
+  --pk-ink: #6b2f45;
+  --pk-ink-soft: #a5607a;
+  --pk-accent: #c2417a;
+  --pk-blue: #bfe6f5;
+  --pk-mint: #c6efdb;
+  --pk-lemon: #fff0b3;
+  --pk-ok: #2f9e72;
+  --pk-bad: #d6336c;
+  --pk-warn: #b8742a;
+  --pk-font: 'Mali', 'Quicksand', 'Inter', system-ui, sans-serif;
+  --sakura-bg: linear-gradient(135deg, rgba(255, 232, 242, 0.95), rgba(255, 245, 250, 0.98));
+  --sakura-card-bg: #fff9fc;
+  --sakura-border: rgba(236, 72, 153, 0.25);
+  --sakura-border-strong: #ffbfd5;
+  --sakura-accent: #c2417a;
+  --sakura-ink: #6b2f45;
+  --sakura-ink-soft: #9d174d;
+  --sakura-radius-lg: 22px;
+  --sakura-radius-md: 16px;
+  --sakura-radius-sm: 12px;
+  --sakura-shadow: 0 6px 18px rgba(236, 72, 153, 0.12);
+}
+
+/* ---------- Nền hồng pastel + 2 cành hoa anh đào góc trên phải & góc dưới trái ---------- */
+html, body {
+  font-family: var(--pk-font) !important;
+  color: var(--pk-ink) !important;
+}
+body {
+  background-color: var(--pk-bg) !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cdefs%3E%3Cg id='blossom'%3E%3Cpath d='M0-2C-4-9-11-16-6-21C-3-24 0-20 0-18C0-20 3-24 6-21C11-16 4-9 0-2Z' fill='%23ffb6ce'/%3E%3Cpath d='M0-2C-4-9-11-16-6-21C-3-24 0-20 0-18C0-20 3-24 6-21C11-16 4-9 0-2Z' fill='%23ffc4d7' transform='rotate(72)'/%3E%3Cpath d='M0-2C-4-9-11-16-6-21C-3-24 0-20 0-18C0-20 3-24 6-21C11-16 4-9 0-2Z' fill='%23ffb6ce' transform='rotate(144)'/%3E%3Cpath d='M0-2C-4-9-11-16-6-21C-3-24 0-20 0-18C0-20 3-24 6-21C11-16 4-9 0-2Z' fill='%23ffc4d7' transform='rotate(216)'/%3E%3Cpath d='M0-2C-4-9-11-16-6-21C-3-24 0-20 0-18C0-20 3-24 6-21C11-16 4-9 0-2Z' fill='%23ffb6ce' transform='rotate(288)'/%3E%3Ccircle r='3.2' fill='%23ff7aa4'/%3E%3C/g%3E%3C/defs%3E%3Cg opacity='.78'%3E%3Cpath d='M225 -6 C188 34, 152 86, 128 158' stroke='%23d893a9' stroke-width='3.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M174 52 C142 56, 114 68, 86 86' stroke='%23d893a9' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M150 96 C158 122, 162 146, 158 172' stroke='%23d893a9' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3Cuse href='%23blossom' transform='translate(168,54) scale(.95) rotate(12)'/%3E%3Cuse href='%23blossom' transform='translate(132,118) scale(.78) rotate(-18)'/%3E%3Cuse href='%23blossom' transform='translate(94,82) scale(.62) rotate(25)'/%3E%3Ccircle cx='128' cy='158' r='4.5' fill='%23ffc4d7'/%3E%3Ccircle cx='158' cy='172' r='4' fill='%23ffb6ce'/%3E%3Ccircle cx='192' cy='22' r='5' fill='%23ffb6ce'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cdefs%3E%3Cg id='blossom2'%3E%3Cpath d='M0-2C-4-9-11-16-6-21C-3-24 0-20 0-18C0-20 3-24 6-21C11-16 4-9 0-2Z' fill='%23ffb6ce'/%3E%3Cpath d='M0-2C-4-9-11-16-6-21C-3-24 0-20 0-18C0-20 3-24 6-21C11-16 4-9 0-2Z' fill='%23ffc4d7' transform='rotate(72)'/%3E%3Cpath d='M0-2C-4-9-11-16-6-21C-3-24 0-20 0-18C0-20 3-24 6-21C11-16 4-9 0-2Z' fill='%23ffb6ce' transform='rotate(144)'/%3E%3Cpath d='M0-2C-4-9-11-16-6-21C-3-24 0-20 0-18C0-20 3-24 6-21C11-16 4-9 0-2Z' fill='%23ffc4d7' transform='rotate(216)'/%3E%3Cpath d='M0-2C-4-9-11-16-6-21C-3-24 0-20 0-18C0-20 3-24 6-21C11-16 4-9 0-2Z' fill='%23ffb6ce' transform='rotate(288)'/%3E%3Ccircle r='3.2' fill='%23ff7aa4'/%3E%3C/g%3E%3C/defs%3E%3Cg opacity='.78'%3E%3Cpath d='M-6 225 C34 185, 76 135, 114 68' stroke='%23d893a9' stroke-width='3.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M48 164 C82 162, 112 152, 144 136' stroke='%23d893a9' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M78 122 C74 96, 74 74, 82 52' stroke='%23d893a9' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3Cuse href='%23blossom2' transform='translate(54,162) scale(.95) rotate(-15)'/%3E%3Cuse href='%23blossom2' transform='translate(94,106) scale(.78) rotate(20)'/%3E%3Cuse href='%23blossom2' transform='translate(132,140) scale(.62) rotate(-25)'/%3E%3Ccircle cx='114' cy='68' r='4.5' fill='%23ffc4d7'/%3E%3Ccircle cx='82' cy='52' r='4' fill='%23ffb6ce'/%3E%3Ccircle cx='22' cy='198' r='5' fill='%23ffb6ce'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(180deg, #ffe7ef 0%, #fff3f7 100%) !important;
+  background-repeat: no-repeat, no-repeat, no-repeat !important;
+  background-position: right top, left bottom, center center !important;
+  background-size: 220px 220px, 220px 220px, cover !important;
+  background-attachment: fixed !important;
+}
+
+/* ---------- Vài cánh hoa anh đào rơi thưa & chậm (lâu lâu mới rơi xuống) ---------- */
+@keyframes sakuraSparseFallA {
+  0% {
+    background-position: 0px -760px;
+  }
+  50% {
+    background-position: 28px 0px;
+  }
+  100% {
+    background-position: 0px 760px;
+  }
+}
+
+@keyframes sakuraSparseFallB {
+  0% {
+    background-position: 120px -920px;
+  }
+  50% {
+    background-position: 92px 0px;
+  }
+  100% {
+    background-position: 120px 920px;
+  }
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  will-change: background-position;
+}
+
+body::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='760' viewBox='0 0 760 760'%3E%3Cpath d='M135 82 C140 74, 150 76, 146 85 C143 91, 136 93, 132 90 C131 87, 132 85, 135 82 Z' fill='%23ff9ebb' fill-opacity='.55'/%3E%3Cpath d='M580 410 C585 402, 595 404, 591 413 C588 419, 581 421, 577 418 C576 415, 577 413, 580 410 Z' fill='%23ffb3cc' fill-opacity='.52'/%3E%3C/svg%3E");
+  background-size: 760px 760px;
+  animation: sakuraSparseFallA 28s linear infinite;
+}
+
+body::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='920' height='920' viewBox='0 0 920 920'%3E%3Cpath d='M360 190 C365 182, 374 184, 370 193 C367 199, 360 201, 356 198 C355 195, 356 193, 360 190 Z' fill='%23ffa6c3' fill-opacity='.48'/%3E%3Cpath d='M740 650 C745 642, 754 644, 750 653 C747 659, 740 661, 736 658 C735 655, 736 653, 740 650 Z' fill='%23ffc2d6' fill-opacity='.58'/%3E%3C/svg%3E");
+  background-size: 920px 920px;
+  animation: sakuraSparseFallB 38s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none !important;
+  }
+}
+
+.gif-background, .bg-vignette { display: none !important; }
+#btn-toggle-theme { display: none !important; }
+::selection { background: var(--pk-pink2) !important; color: #fff !important; }
+
+/* ---------- Chữ ---------- */
+.text-crisp, [class*="text-crisp"] { text-shadow: none !important; }
+.text-white,
+[class^="text-white"], [class*=" text-white"] { color: var(--pk-ink) !important; }
+[class*=" text-white/6"], [class*=" text-white/5"], [class*=" text-white/4"], [class*=" text-white/7"] { color: var(--pk-ink-soft) !important; }
+[class*=" text-sky-"], [class^="text-sky-"] { color: var(--pk-accent) !important; }
+[class*=" text-amber-"], [class^="text-amber-"] { color: var(--pk-warn) !important; }
+[class*=" text-emerald-"], [class^="text-emerald-"] { color: var(--pk-ok) !important; }
+[class*=" text-rose-"], [class^="text-rose-"], [class*=" text-red-"] { color: var(--pk-bad) !important; }
+[class*=" text-teal-"], [class*=" text-cyan-"] { color: var(--pk-ok) !important; }
+[class*=" text-slate-950"], [class^="text-slate-950"] { color: var(--pk-ink) !important; }
+[class*="placeholder-white"]::placeholder, input::placeholder, textarea::placeholder { color: #c58aa0 !important; opacity: 1 !important; }
+
+/* ---------- Nền các khối ---------- */
+[class*=" bg-slate-950"], [class^="bg-slate-950"],
+[class*=" bg-slate-900"], [class^="bg-slate-900"],
+[class*=" bg-slate-800"], [class*=" bg-black"] {
+  background-color: rgba(255, 247, 250, .92) !important;
+}
+[class*=" bg-white/"], [class^="bg-white/"] { background-color: rgba(255, 255, 255, .62) !important; }
+[class*=" bg-sky-400/"], [class*=" bg-sky-500/"], [class*=" bg-sky-300/"] { background-color: rgba(255, 158, 187, .30) !important; }
+[class*=" bg-rose-400/"], [class*=" bg-rose-500/"], [class*=" bg-rose-950/"] { background-color: rgba(255, 140, 170, .28) !important; }
+[class*=" bg-amber-300/"], [class*=" bg-amber-500/"] { background-color: rgba(255, 226, 154, .55) !important; }
+[class*=" bg-emerald-300/"], [class*=" bg-emerald-400/"] { background-color: rgba(182, 236, 208, .6) !important; }
+
+/* nút đặc (nền sáng cũ) */
+[class*=" bg-sky-200"]:not([class*="bg-sky-200/"]), [class*=" bg-sky-300 "] { background: var(--pk-pink) !important; color: var(--pk-ink) !important; border: 2px solid var(--pk-line) !important; box-shadow: 2px 2px 0 var(--pk-shadow) !important; font-weight: 800; }
+[class*=" bg-emerald-300 "], [class*=" bg-emerald-200 "] { background: var(--pk-mint) !important; border: 2px solid #7cc8a3 !important; }
+[class*=" bg-amber-300 "], [class*=" bg-amber-200 "] { background: var(--pk-lemon) !important; border: 2px solid #e6c768 !important; }
+[class*=" bg-rose-500/80"], [class*=" bg-rose-500 "] { background: var(--pk-bad) !important; color: #fff !important; }
+[class*=" bg-sky-200"]:not([class*="bg-sky-200/"]) *, [class*=" bg-rose-500 "] * { color: inherit !important; }
+
+/* gradient */
+[class*="bg-gradient-to"]:not(.h-full) { background-image: linear-gradient(135deg, #fff4f8, #ffe4ec) !important; }
+.h-full[class*="bg-gradient-to"] { background-image: linear-gradient(90deg, #ff9ebb, #ffd1a6) !important; }
+[class*="from-sky-300 "], [class*="from-sky-300 to-"] { background-image: linear-gradient(90deg, #ffb3cc, #ffd8a8) !important; color: var(--pk-ink) !important; border: 2px solid var(--pk-line) !important; box-shadow: 2px 2px 0 var(--pk-shadow) !important; }
+
+/* ---------- Viền ---------- */
+[class*=" border-white"], [class^="border-white"],
+[class*=" border-sky-"], [class*=" border-amber-"], [class*=" border-emerald-"], [class*=" border-rose-"],
+[class*=" border-slate-"], [class*=" divide-white"] { border-color: rgba(229, 138, 165, .55) !important; }
+[class*="ring-white"], .ring-1 { --tw-ring-color: var(--pk-line) !important; }
+
+/* ---------- Hover ---------- */
+[class*="hover:bg-white"]:hover, [class*="hover:bg-sky"]:hover, [class*="hover:bg-rose"]:hover,
+[class*="hover:bg-emerald"]:hover, [class*="hover:bg-slate"]:hover { background-color: rgba(255, 194, 214, .55) !important; }
+[class*="hover:text-white"]:hover { color: var(--pk-accent) !important; }
+
+/* ---------- Thành phần "kính" cũ -> cửa sổ kawaii ---------- */
+.liquid-pill, .liquid-btn-primary, .liquid-input,
+.panel-glass, .ios26-liquid-glass {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.ios26-liquid-glass {
+  position: relative;
+  background: var(--pk-card) !important;
+  border: 3px solid var(--pk-line) !important;
+  border-radius: 22px !important;
+  box-shadow: 5px 5px 0 var(--pk-shadow) !important;
+  color: var(--pk-ink) !important;
+  overflow: hidden;
+}
+.panel-glass {
+  background: rgba(255, 255, 255, .72) !important;
+  border: 2px solid rgba(229, 138, 165, .7) !important;
+  border-radius: 18px !important;
+  box-shadow: 3px 3px 0 rgba(244, 174, 195, .75) !important;
+  color: var(--pk-ink) !important;
+}
+
+/* nút / viên thuốc */
+.liquid-pill {
+  background: #fff !important;
+  border: 2px solid var(--pk-line) !important;
+  box-shadow: 2px 2px 0 var(--pk-shadow) !important;
+  color: var(--pk-ink) !important;
+  transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+}
+.liquid-pill:hover {
+  background: var(--pk-pink) !important;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--pk-shadow) !important;
+}
+.liquid-pill:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--pk-shadow) !important; }
+.liquid-pill-active, .liquid-pill.liquid-pill-active {
+  background: var(--pk-pink) !important;
+  color: var(--pk-ink) !important;
+  border-color: #cc5f84 !important;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 #cc5f84 !important;
+}
+.liquid-pill-active * { color: inherit !important; }
+
+.liquid-btn-primary {
+  background: linear-gradient(180deg, #ffc9da, #ffa9c4) !important;
+  border: 2px solid #cc5f84 !important;
+  box-shadow: 3px 3px 0 var(--pk-shadow) !important;
+  color: var(--pk-ink) !important;
+  font-weight: 800;
+  border-radius: 14px !important;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.liquid-btn-primary:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--pk-shadow) !important; }
+.liquid-btn-primary:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--pk-shadow) !important; }
+.liquid-btn-primary * { color: var(--pk-ink) !important; }
+
+.liquid-input, input[type="text"], input[type="password"], input[type="email"], input[type="number"], input[type="search"], textarea, select {
+  background: #fffafc !important;
+  border: 2px solid var(--pk-line) !important;
+  color: var(--pk-ink) !important;
+  border-radius: 14px !important;
+  font-family: var(--pk-font) !important;
+  box-shadow: inset 1px 1px 0 rgba(244, 174, 195, .35) !important;
+}
+.liquid-input:focus, input:focus, textarea:focus, select:focus {
+  outline: none !important;
+  border-color: var(--pk-pink2) !important;
+  box-shadow: 0 0 0 3px rgba(255, 158, 187, .35) !important;
+}
+option { background: #fff7fa !important; color: var(--pk-ink) !important; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--pk-pink2) !important; }
+
+/* ---------- Sakura Pastel Fullscreen Polish ---------- */
+#auth-container, #workspace-hub-container, #dashboard-container, #quiz-mode-container, #exam-room-container {
+  background: rgba(255, 246, 250, 0.92) !important;
+  border: 2px solid #f2b6c9 !important;
+  border-radius: 28px !important;
+  box-shadow: 0 18px 44px rgba(219, 112, 147, 0.14) !important;
+  padding-top: 24px !important;
+}
+
+#auth-container::before, #workspace-hub-container::before, #dashboard-container::before, #quiz-mode-container::before, #exam-room-container::before,
+#auth-container::after, #workspace-hub-container::after, #dashboard-container::after, #quiz-mode-container::after, #exam-room-container::after {
+  display: none !important;
+  content: none !important;
+}
+
+.sakura-space-card {
+  background: #ffffff !important;
+  border: 2px solid #f5bed0 !important;
+  border-radius: 26px !important;
+  box-shadow: 0 10px 26px rgba(224, 122, 158, 0.10) !important;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease !important;
+}
+
+.sakura-space-card:hover {
+  transform: translateY(-3px) !important;
+  border-color: #ea88a8 !important;
+  box-shadow: 0 16px 34px rgba(219, 102, 145, 0.18) !important;
+}
+
+.sakura-pill-tag {
+  background: #ffe3ec !important;
+  color: #b83b72 !important;
+  border: 1px solid #f4b7cb !important;
+  border-radius: 9999px !important;
+  font-weight: 700 !important;
+}
+
+.sakura-accent-text {
+  color: #d63376 !important;
+}
+
+.sakura-cta-link {
+  color: #c23670 !important;
+  font-weight: 800 !important;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* ---------- Flashcard ---------- */
+.fc-face {
+  background: #ffffff !important;
+  border: 3px solid var(--pk-line) !important;
+  box-shadow: 5px 5px 0 var(--pk-shadow) !important;
+  border-radius: 22px !important;
+}
+.fc-face-back { background: #fff8e8 !important; }
+
+#quiz-workspace { background: rgba(255, 255, 255, .55) !important; }
+
+/* ---------- Cuộn ---------- */
+* { scrollbar-width: thin; scrollbar-color: var(--pk-pink2) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--pk-pink2); border-radius: 10px; border: 2px solid #fff1f6; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- KaTeX & ảnh ---------- */
+.katex { color: var(--pk-ink) !important; }
+img { border-color: var(--pk-line) !important; }
+
+
+/* ---------- Bổ sung vòng 2: bỏ mọi mảng tối còn sót ---------- */
+/* nền tối viết trực tiếp trong style="" */
+[style*="rgba(15,23,42"], [style*="rgba(15, 23, 42"], [style*="rgba(2,6,23"], [style*="rgba(2, 6, 23"],
+[style*="rgba(30,41,59"], [style*="rgba(30, 41, 59"] {
+  background: rgba(255, 247, 250, .95) !important;
+}
+/* lớp phủ của hộp thoại: hồng mờ thay vì đen */
+[id$="-overlay"] { background: rgba(255, 194, 214, .55) !important; backdrop-filter: blur(3px) !important; }
+/* cỡ nút dễ bấm */
+button { font-family: var(--pk-font) !important; }
+.liquid-pill, .liquid-btn-primary { min-height: 34px; }
+button:disabled { opacity: .5 !important; filter: grayscale(.3); }
+/* chữ trên nền đặc */
+[class*="from-sky-300 "] *, [class*="from-sky-300 to-"] * { color: inherit !important; }
+/* khung thẻ cũ */
+#fc-card-surface { background: #fff !important; border: 3px solid var(--pk-line) !important; box-shadow: 5px 5px 0 var(--pk-shadow) !important; }
+
+/* ---------- Tắt triệt để mọi hiệu ứng hoa anh đào rơi khi bật sakura-off ---------- */
+html.sakura-off body::before,
+html.sakura-off body::after,
+body.sakura-off::before,
+body.sakura-off::after,
+html.sakura-off #sakura-petals-layer,
+body.sakura-off #sakura-petals-layer {
+  display: none !important;
+  content: none !important;
+  animation: none !important;
+  background-image: none !important;
+  opacity: 0 !important;
+}
+
+
+/* ==========================================================
+   CHẾ ĐỘ 2 & 3: SÁNG TINH KHÔI (theme-bright) & TỐI (theme-dark)
+   Ghi đè toàn bộ biến --pk-* và nền body khi người dùng chọn ở Cài đặt
+   ========================================================== */
+html.theme-bright,
+body.theme-bright {
+  --pk-bg: #f4f7fb;
+  --pk-bg2: #ffffff;
+  --pk-card: #ffffff;
+  --pk-card2: #f1f5f9;
+  --pk-pink: #dbeafe;
+  --pk-pink2: #93c5fd;
+  --pk-line: #94a3b8;
+  --pk-shadow: #cbd5e1;
+  --pk-ink: #1e293b;
+  --pk-ink-soft: #475569;
+  --pk-accent: #0284c7;
+  --pk-blue: #e0f2fe;
+  --pk-mint: #dcfce7;
+  --pk-lemon: #fef9c3;
+  --pk-ok: #15803d;
+  --pk-bad: #dc2626;
+  --pk-warn: #b45309;
+  --sakura-bg: linear-gradient(135deg, rgba(248, 250, 252, 0.96), rgba(241, 245, 249, 0.98));
+  --sakura-card-bg: #ffffff;
+  --sakura-border: rgba(148, 163, 184, 0.45);
+  --sakura-border-strong: #cbd5e1;
+  --sakura-accent: #0284c7;
+  --sakura-ink: #1e293b;
+  --sakura-ink-soft: #475569;
+}
+
+html.theme-bright body,
+body.theme-bright {
+  background-color: #f4f7fb !important;
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(186, 230, 253, 0.55) 0%, transparent 42%),
+    radial-gradient(circle at 88% 85%, rgba(224, 242, 254, 0.65) 0%, transparent 46%),
+    linear-gradient(180deg, #f8fafc 0%, #eef4fa 100%) !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+
+html.theme-bright #auth-container,
+html.theme-bright #workspace-hub-container,
+html.theme-bright #dashboard-container,
+html.theme-bright #quiz-mode-container,
+html.theme-bright #exam-room-container {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.theme-bright [class*="bg-gradient-to"]:not(.h-full) {
+  background-image: linear-gradient(135deg, #ffffff, #f1f5f9) !important;
+}
+
+html.theme-bright .liquid-btn-primary {
+  background: linear-gradient(180deg, #e0f2fe, #bae6fd) !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 3px 3px 0 #cbd5e1 !important;
+}
+
+html.theme-bright .liquid-pill-active,
+html.theme-bright .liquid-pill.liquid-pill-active {
+  background: #e0f2fe !important;
+  border-color: #0284c7 !important;
+  box-shadow: 2px 2px 0 #0284c7 !important;
+}
+
+html.theme-bright .liquid-input,
+html.theme-bright input[type="text"],
+html.theme-bright input[type="password"],
+html.theme-bright input[type="email"],
+html.theme-bright input[type="number"],
+html.theme-bright input[type="search"],
+html.theme-bright textarea,
+html.theme-bright select {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* ---------- CHẾ ĐỘ 3: TỐI (theme-dark) ---------- */
+html.theme-dark,
+body.theme-dark {
+  --pk-bg: #0f172a;
+  --pk-bg2: #1e293b;
+  --pk-card: #162033;
+  --pk-card2: #1e293b;
+  --pk-pink: #312e81;
+  --pk-pink2: #818cf8;
+  --pk-line: #475569;
+  --pk-shadow: #020617;
+  --pk-ink: #f1f5f9;
+  --pk-ink-soft: #94a3b8;
+  --pk-accent: #7dd3fc;
+  --pk-blue: #1e3a5f;
+  --pk-mint: #14532d;
+  --pk-lemon: #713f12;
+  --pk-ok: #4ade80;
+  --pk-bad: #fb7185;
+  --pk-warn: #fbbf24;
+  --sakura-bg: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.98));
+  --sakura-card-bg: #162033;
+  --sakura-border: rgba(148, 163, 184, 0.3);
+  --sakura-border-strong: #475569;
+  --sakura-accent: #7dd3fc;
+  --sakura-ink: #f1f5f9;
+  --sakura-ink-soft: #94a3b8;
+}
+
+html.theme-dark body,
+body.theme-dark {
+  background-color: #0b1120 !important;
+  background-image:
+    radial-gradient(circle at 18% 15%, rgba(56, 189, 248, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 82% 85%, rgba(168, 85, 247, 0.16) 0%, transparent 48%),
+    linear-gradient(180deg, #0b1120 0%, #111827 100%) !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+
+html.theme-dark #auth-container,
+html.theme-dark #workspace-hub-container,
+html.theme-dark #dashboard-container,
+html.theme-dark #quiz-mode-container,
+html.theme-dark #exam-room-container {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border-color: #334155 !important;
+  box-shadow: 0 22px 50px rgba(2, 6, 23, 0.65) !important;
+}
+
+html.theme-dark .panel-glass {
+  background: rgba(30, 41, 59, 0.78) !important;
+  border-color: #334155 !important;
+  box-shadow: 3px 3px 0 rgba(2, 6, 23, 0.7) !important;
+}
+
+html.theme-dark [class*=" bg-slate-950"],
+html.theme-dark [class^="bg-slate-950"],
+html.theme-dark [class*=" bg-slate-900"],
+html.theme-dark [class^="bg-slate-900"],
+html.theme-dark [class*=" bg-slate-800"],
+html.theme-dark [class*=" bg-black"] {
+  background-color: rgba(15, 23, 42, 0.94) !important;
+}
+
+html.theme-dark [class*=" bg-white/"],
+html.theme-dark [class^="bg-white/"] {
+  background-color: rgba(30, 41, 59, 0.72) !important;
+}
+
+html.theme-dark [class*="bg-gradient-to"]:not(.h-full) {
+  background-image: linear-gradient(135deg, #1e293b, #0f172a) !important;
+}
+
+html.theme-dark .liquid-pill {
+  background: #1e293b !important;
+  border-color: #475569 !important;
+  box-shadow: 2px 2px 0 #020617 !important;
+  color: #f1f5f9 !important;
+}
+
+html.theme-dark .liquid-pill:hover {
+  background: #334155 !important;
+}
+
+html.theme-dark .liquid-pill-active,
+html.theme-dark .liquid-pill.liquid-pill-active {
+  background: #1d4ed8 !important;
+  border-color: #60a5fa !important;
+  box-shadow: 2px 2px 0 #60a5fa !important;
+  color: #ffffff !important;
+}
+
+html.theme-dark .liquid-btn-primary {
+  background: linear-gradient(180deg, #38bdf8, #0284c7) !important;
+  border-color: #7dd3fc !important;
+  box-shadow: 3px 3px 0 #020617 !important;
+  color: #ffffff !important;
+}
+
+html.theme-dark .liquid-btn-primary * {
+  color: #ffffff !important;
+}
+
+html.theme-dark .liquid-input,
+html.theme-dark input[type="text"],
+html.theme-dark input[type="password"],
+html.theme-dark input[type="email"],
+html.theme-dark input[type="number"],
+html.theme-dark input[type="search"],
+html.theme-dark textarea,
+html.theme-dark select {
+  background: #0f172a !important;
+  border-color: #475569 !important;
+  color: #f8fafc !important;
+}
+
+html.theme-dark option {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+html.theme-dark .fc-face,
+html.theme-dark #fc-card-surface,
+html.theme-dark .sakura-space-card {
+  background: #1e293b !important;
+  border-color: #475569 !important;
+  box-shadow: 5px 5px 0 #020617 !important;
+}
+
+html.theme-dark .fc-face-back {
+  background: #172033 !important;
+}
+
+html.theme-dark #quiz-workspace {
+  background: rgba(15, 23, 42, 0.65) !important;
+}
+
+html.theme-dark [id$="-overlay"] {
+  background: rgba(2, 6, 23, 0.72) !important;
+}

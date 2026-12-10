@@ -1,0 +1,264 @@
+:root {
+  --glass-bg: #fff1f6;
+  --glass-border: #e58aa5;
+  --pill-bg: #ffffff;
+  --input-bg: #fffafc;
+  --panel-bg: rgba(255, 255, 255, 0.72);
+  --text-main: #6b2f45;
+  --vignette: none;
+  --spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.light-theme {
+  --glass-bg: #fff1f6;
+  --glass-border: #e58aa5;
+  --pill-bg: #ffffff;
+  --input-bg: #fffafc;
+  --panel-bg: rgba(255, 255, 255, 0.72);
+  --vignette: none;
+}
+
+body {
+  font-family: 'Mali', 'Quicksand', 'Inter', system-ui, sans-serif;
+  background-color: #ffe6ee;
+  color: var(--text-main);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s var(--spring-ease);
+}
+
+.gif-background {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  transform: translateZ(0);
+}
+
+.bg-vignette {
+  position: fixed;
+  inset: 0;
+  background: var(--vignette);
+  z-index: 1;
+  pointer-events: none;
+  transition: background 0.35s ease;
+}
+
+@keyframes glassPopIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cardFlipSoft {
+  0% {
+    opacity: 0.72;
+    transform: perspective(1000px) rotateY(8deg) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(0deg) scale(1);
+  }
+}
+
+.card-entrance {
+  animation: glassPopIn 0.38s var(--spring-ease) forwards;
+  will-change: transform, opacity;
+}
+
+.ios26-liquid-glass {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(2px) saturate(155%);
+  -webkit-backdrop-filter: blur(2px) saturate(155%);
+  border-radius: 28px;
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 24px 48px -12px rgba(0, 0, 0, 0.48),
+    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 1.5px 0 rgba(255, 255, 255, 0.22),
+    inset 1.5px 0 6px 0 rgba(125, 211, 252, 0.22);
+  transition: border-color 0.25s ease, box-shadow 0.3s var(--spring-ease);
+}
+
+/* Giảm lồng backdrop-filter trên các nút con để cuộn và bấm mượt hơn */
+.liquid-pill {
+  background: var(--pill-bg);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+    0 4px 10px rgba(0, 0, 0, 0.16);
+  transition:
+    transform 0.2s var(--spring-ease),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.liquid-pill:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.76);
+  transform: translate3d(0, -1.5px, 0);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    0 8px 18px -4px rgba(0, 0, 0, 0.24);
+}
+
+.liquid-pill:active {
+  transform: translate3d(0, 0, 0) scale(0.97);
+}
+
+.liquid-pill-active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.56), rgba(59, 130, 246, 0.46));
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    0 8px 20px -4px rgba(56, 189, 248, 0.45);
+  color: #ffffff;
+}
+
+.liquid-input {
+  background: var(--input-bg);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.22);
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.liquid-input:focus {
+  background: #ffffff;
+  border-color: rgba(125, 211, 252, 0.95);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.26), inset 0 1px 2px rgba(255, 255, 255, 0.3);
+}
+
+.liquid-btn-primary {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.88) 0%, rgba(37, 99, 235, 0.88) 50%, rgba(99, 102, 241, 0.88) 100%);
+  background-size: 200% auto;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.82),
+    0 10px 22px -5px rgba(14, 165, 233, 0.48);
+  transition:
+    transform 0.22s var(--spring-ease),
+    background-position 0.35s ease,
+    box-shadow 0.22s ease;
+}
+
+.liquid-btn-primary:hover {
+  background-position: right center;
+  transform: translate3d(0, -1.5px, 0);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95),
+    0 14px 28px -5px rgba(56, 189, 248, 0.65);
+}
+
+.liquid-btn-primary:active {
+  transform: translate3d(0, 0, 0) scale(0.97);
+}
+
+.panel-glass {
+  background: var(--panel-bg);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Hiệu ứng mặt thẻ Flashcard mượt hơn */
+#fc-card-surface {
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow:
+    0 18px 36px -10px rgba(0, 0, 0, 0.42),
+    inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#fc-card-surface:hover {
+  border-color: rgba(125, 211, 252, 0.72);
+  box-shadow:
+    0 22px 42px -10px rgba(0, 0, 0, 0.5),
+    0 0 22px rgba(56, 189, 248, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.72);
+}
+
+.drop-zone-active {
+  background: rgba(56, 189, 248, 0.25) !important;
+  border-color: #7dd3fc !important;
+  transform: scale(1.01);
+}
+
+.text-crisp {
+  text-shadow: none;
+}
+
+.no-select-exam {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Hiệu ứng động chỉ áp dụng cho giao diện khung đăng nhập (#auth-container) */
+@keyframes authAmbientShift {
+  0%, 100% {
+    box-shadow:
+      0 25px 50px -12px rgba(0, 0, 0, 0.48),
+      0 0 26px rgba(56, 189, 248, 0.22),
+      inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.82),
+      inset 0 -1.5px 2px 0 rgba(255, 255, 255, 0.28),
+      inset 2px 0 10px 0 rgba(125, 211, 252, 0.32);
+  }
+  50% {
+    box-shadow:
+      0 28px 56px -12px rgba(0, 0, 0, 0.52),
+      0 0 34px rgba(168, 85, 247, 0.25),
+      inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.9),
+      inset 0 -1.5px 2px 0 rgba(255, 255, 255, 0.34),
+      inset -2px 0 10px 0 rgba(192, 132, 252, 0.32);
+  }
+}
+
+@keyframes authSheenSweep {
+  0% {
+    transform: translate3d(-135%, 0, 0) skewX(-18deg);
+  }
+  32%, 100% {
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes authFloatBadge {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+#auth-container:not(.hidden) {
+  animation: glassPopIn 0.42s var(--spring-ease) forwards;
+}
+
+#auth-container .auth-badge-float {
+  animation: authFloatBadge 3.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #auth-container:not(.hidden),
+  #auth-container::after,
+  #auth-container .auth-badge-float,
+  .card-entrance,
+  #fc-card-surface {
+    animation: none !important;
+  }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #ff9ebb; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #ff7fa6; }
