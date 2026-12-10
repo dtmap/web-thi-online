@@ -13,6 +13,7 @@ let initQuizSectionFn = null;
 let stopQuizTimersFn = null;
 let configureQuizCloudBridgeFn = null;
 let applyCloudQuizSnapshotFn = null;
+let switchQuizAccountContextFn = null;
 let syncFoldersFromExamsFn = null;
 let markQuizCloudLoadedFn = null;
 let resetQuizCloudLoadedFn = null;
@@ -64,11 +65,19 @@ function getQuizCloudOnce(uid) {
 
 async function applyQuizCloudIfReady(uid) {
   if (!uid || quizCloudAppliedUid === uid || typeof applyCloudQuizSnapshotFn !== 'function') return;
+  if (typeof switchQuizAccountContextFn === 'function') {
+    switchQuizAccountContextFn(uid);
+  }
   quizCloudAppliedUid = uid;
   try {
     const cloudData = await getQuizCloudOnce(uid);
-    if (cloudData) applyCloudQuizSnapshotFn(cloudData);
-    else if (typeof markQuizCloudLoadedFn === 'function') markQuizCloudLoadedFn();
+    if (auth.currentUser?.uid !== uid) return;
+    if (cloudData) {
+      applyCloudQuizSnapshotFn(cloudData, uid);
+    } else {
+      // Tài khoản mới chưa có kho từ trên cloud -> giữ kho riêng của uid đó (trống nếu mới tạo) và đánh dấu đã tải xong
+      if (typeof markQuizCloudLoadedFn === 'function') markQuizCloudLoadedFn();
+    }
   } catch (err) {
     quizCloudAppliedUid = null;
     console.warn('Lỗi tải snapshot quiz từ Firestore:', err);
@@ -79,11 +88,16 @@ function resetQuizCloudState() {
   quizCloudUid = null;
   quizCloudPromise = null;
   quizCloudAppliedUid = null;
-  if (typeof resetQuizCloudLoadedFn === 'function') resetQuizCloudLoadedFn();
+  if (typeof switchQuizAccountContextFn === 'function') {
+    switchQuizAccountContextFn(null);
+  } else if (typeof resetQuizCloudLoadedFn === 'function') {
+    resetQuizCloudLoadedFn();
+  }
 }
 
 async function saveUserQuizCloudDoc(uid, payload) {
-  if (!uid) return false;
+  const activeAuthUid = auth.currentUser?.uid;
+  if (!uid || !activeAuthUid || uid !== activeAuthUid || quizCloudAppliedUid !== uid) return false;
   await setDoc(doc(db, 'users', uid, 'quizData', 'mainDeck'), {
     items: Array.isArray(payload?.items) ? payload.items : [],
     starred: Array.isArray(payload?.starred) ? payload.starred : [],
@@ -167,6 +181,7 @@ async function loadQuizBridge() {
     stopQuizTimersFn = mod.stopAllQuizTimers || null;
     configureQuizCloudBridgeFn = mod.configureQuizCloudBridge || null;
     applyCloudQuizSnapshotFn = mod.applyCloudQuizSnapshot || null;
+    switchQuizAccountContextFn = mod.switchQuizAccountContext || null;
     syncFoldersFromExamsFn = mod.syncFoldersFromExams || null;
     markQuizCloudLoadedFn = mod.markQuizCloudLoaded || null;
     resetQuizCloudLoadedFn = mod.resetQuizCloudLoaded || null;
@@ -1181,6 +1196,9 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     currentUser = user;
+    if (typeof switchQuizAccountContextFn === 'function') {
+      switchQuizAccountContextFn(user.uid);
+    }
     authContainer?.classList.add('hidden');
 
     const userNameEl = document.getElementById('user-name');

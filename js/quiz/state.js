@@ -6,6 +6,15 @@ export const GAME_BEST_KEY = 'dtgetsinh_quiz_game_best_v1';
 export const DAILY_LOG_KEY = 'dtgetsinh_quiz_daily_log_v1';
 export const DAILY_GOAL_KEY = 'dtgetsinh_quiz_daily_goal_v1';
 
+let currentStorageUid = null;
+export function getStorageUid() {
+  return currentStorageUid;
+}
+export function scopedStorageKey(baseKey, uid = currentStorageUid) {
+  const cleanUid = String(uid || '').trim();
+  return cleanUid ? `${baseKey}_${cleanUid}` : `${baseKey}_guest`;
+}
+
 let quizRenderer = () => {};
 let quizSubTabSyncer = () => {};
 let cloudSyncTrigger = () => {};
@@ -43,9 +52,23 @@ export function setCurrentQuizTab(val) {
   window.__syncAppFocusUI?.(val);
 }
 
+const SCOPED_BASE_KEYS = new Set([
+  DECK_STORAGE_KEY,
+  STAR_STORAGE_KEY,
+  FOLDER_STORAGE_KEY,
+  STREAK_STORAGE_KEY,
+  GAME_BEST_KEY,
+  DAILY_LOG_KEY,
+  DAILY_GOAL_KEY
+]);
+
+function resolveStorageKey(key) {
+  return SCOPED_BASE_KEYS.has(key) ? scopedStorageKey(key) : key;
+}
+
 export function readJsonStorage(key, fallback) {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(resolveStorageKey(key));
     return raw ? JSON.parse(raw) : fallback;
   } catch (_) {
     return fallback;
@@ -54,7 +77,13 @@ export function readJsonStorage(key, fallback) {
 
 export function writeJsonStorage(key, value) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(resolveStorageKey(key), JSON.stringify(value));
+  } catch (_) {}
+}
+
+export function clearLegacySharedQuizStorage() {
+  try {
+    SCOPED_BASE_KEYS.forEach(k => localStorage.removeItem(k));
   } catch (_) {}
 }
 
@@ -138,6 +167,38 @@ export function setStarredIds(val) {
 export let customFolders = normalizeFolders(readJsonStorage(FOLDER_STORAGE_KEY, []), quizItems);
 export function setCustomFolders(val) {
   customFolders = Array.isArray(val) ? val : [];
+}
+
+export function setStorageUid(uid) {
+  const nextUid = String(uid || '').trim() || null;
+  if (cloudSyncDebounceTimer) {
+    clearTimeout(cloudSyncDebounceTimer);
+    cloudSyncDebounceTimer = null;
+  }
+  currentStorageUid = nextUid;
+  // Xóa key cũ không gắn uid để tránh rò rỉ dữ liệu chung giữa các tài khoản
+  clearLegacySharedQuizStorage();
+
+  if (!nextUid) {
+    quizItems = [];
+    starredIds = new Set();
+    customFolders = [];
+    activeUnitFolder = 'ALL';
+    selectedDetailCardId = null;
+    fcIndex = 0;
+    fcFlipped = false;
+    resetInteractiveModes();
+    return;
+  }
+
+  quizItems = loadQuizDeck();
+  starredIds = new Set(readJsonStorage(STAR_STORAGE_KEY, []));
+  customFolders = normalizeFolders(readJsonStorage(FOLDER_STORAGE_KEY, []), quizItems);
+  activeUnitFolder = 'ALL';
+  selectedDetailCardId = null;
+  fcIndex = 0;
+  fcFlipped = false;
+  resetInteractiveModes();
 }
 
 export let activeUnitFolder = 'ALL';
@@ -384,13 +445,13 @@ function localDateKey(offsetDays = 0) {
 }
 
 export function getDailyGoalTarget() {
-  const n = parseInt(localStorage.getItem(DAILY_GOAL_KEY) || '15', 10);
+  const n = parseInt(localStorage.getItem(scopedStorageKey(DAILY_GOAL_KEY)) || '15', 10);
   return Number.isFinite(n) && n > 0 ? n : 15;
 }
 
 export function setDailyGoalTarget(val) {
   const n = Math.max(5, Math.min(200, parseInt(val, 10) || 15));
-  try { localStorage.setItem(DAILY_GOAL_KEY, String(n)); } catch (_) {}
+  try { localStorage.setItem(scopedStorageKey(DAILY_GOAL_KEY), String(n)); } catch (_) {}
   return n;
 }
 
@@ -508,7 +569,7 @@ export function getDailyStreak() {
 }
 
 export function getBestGameScore() {
-  const val = parseInt(localStorage.getItem(GAME_BEST_KEY) || '0', 10);
+  const val = parseInt(localStorage.getItem(scopedStorageKey(GAME_BEST_KEY)) || '0', 10);
   return Number.isFinite(val) ? val : 0;
 }
 
@@ -516,7 +577,7 @@ export function saveBestGameScore(score) {
   const prev = getBestGameScore();
   if (score > prev) {
     try {
-      localStorage.setItem(GAME_BEST_KEY, String(score));
+      localStorage.setItem(scopedStorageKey(GAME_BEST_KEY), String(score));
     } catch (_) {}
     return score;
   }

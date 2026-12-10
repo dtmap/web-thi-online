@@ -2,6 +2,10 @@ import {
   DECK_STORAGE_KEY,
   STAR_STORAGE_KEY,
   FOLDER_STORAGE_KEY,
+  setStorageUid,
+  getStorageUid,
+  triggerQuizRender,
+  triggerSubTabSync,
   currentQuizTab,
   setCurrentQuizTab,
   setIsPlayMenuOpen,
@@ -157,9 +161,31 @@ let pickerSig = '';
 let isPickerUnitDropdownOpen = false;
 let pickerUnitSearch = '';
 
-export function applyCloudQuizSnapshot(cloudData) {
-  if (!cloudData || typeof cloudData !== 'object') return;
-  markQuizCloudLoaded();
+export function switchQuizAccountContext(uid) {
+  const cleanUid = String(uid || '').trim() || null;
+  setStorageUid(cleanUid);
+  if (!cleanUid) {
+    resetQuizCloudLoaded();
+  }
+  if (currentQuizTab !== 'library' && currentQuizTab !== 'starred') {
+    setCurrentQuizTab('library');
+  }
+  syncQuizSubTabs();
+  renderQuizSection();
+}
+
+export function applyCloudQuizSnapshot(cloudData, expectedUid = null) {
+  const activeUid = getStorageUid();
+  if (!activeUid) return;
+  if (expectedUid && String(expectedUid).trim() !== activeUid) return;
+
+  if (!cloudData || typeof cloudData !== 'object') {
+    markQuizCloudLoaded();
+    syncQuizSubTabs();
+    renderQuizSection();
+    return;
+  }
+
   const hasItems = Array.isArray(cloudData.items);
   const hasStarred = Array.isArray(cloudData.starred);
   const hasFolders = Array.isArray(cloudData.folders);
@@ -178,6 +204,7 @@ export function applyCloudQuizSnapshot(cloudData) {
     saveCustomFolders(false);
   }
 
+  markQuizCloudLoaded();
   setFcIndex(0);
   setFcFlipped(false);
   setSelectedDetailCardId(null);
