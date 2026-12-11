@@ -140,7 +140,7 @@ async function callGeminiAPI(userPrompt, attachContext) {
 
   const systemInstruction = {
     parts: [{
-      text: 'Bạn là trợ lý học tập thông minh tích hợp trong ứng dụng dtgetSinh (hỗ trợ ôn thi trắc nghiệm Sinh học, Hóa học, Giải phẫu, Sinh lý, Lý sinh và tiếng Anh y khoa/từ vựng). Hãy trả lời ngắn gọn, súc tích, dễ hiểu, trình bày rõ ràng theo ý chính. Nếu người dùng hỏi về câu trắc nghiệm hoặc từ vựng đang mở, hãy giải thích tại sao đáp án đúng, phân tích bẫy sai (nếu có) và gợi ý mẹo nhớ nhanh.'
+      text: 'Tên của tớ là dt mini — trợ lý học tập AI được phát triển riêng cho ứng dụng dtgetSinh (hỗ trợ ôn thi trắc nghiệm Sinh học, Hóa học, Giải phẫu, Sinh lý, Lý sinh và tiếng Anh y khoa/từ vựng). Trong mọi cuộc trò chuyện, tớ LUÔN tự xưng là "tớ" và gọi người dùng là "cậu" một cách tự nhiên, thân thiện, gần gũi (tuyệt đối không xưng "tôi/mình/em" hay gọi "bạn/anh/chị"). Hãy trả lời ngắn gọn, súc tích, dễ hiểu, trình bày rõ ràng theo ý chính. Nếu cậu ấy hỏi về câu trắc nghiệm hoặc từ vựng đang mở, tớ sẽ giải thích tại sao đáp án đúng, phân tích bẫy sai (nếu có) và gợi ý mẹo nhớ nhanh.'
     }]
   };
 
@@ -307,7 +307,7 @@ function injectGeminiWidget() {
         <div class="flex items-center gap-2">
           <img id="gem-header-avatar" src="${getSavedAvatar()}" alt="Avatar" class="w-6 h-6 rounded-full object-cover border border-pink-400">
           <div>
-            <p class="text-xs font-extrabold leading-tight">Trợ lý của cậu</p>
+            <p class="text-xs font-extrabold leading-tight">dt mini</p>
             <p id="gem-status-sub" class="text-[10px] opacity-80">Hỏi nhanh bài học & từ vựng</p>
           </div>
         </div>
@@ -359,8 +359,8 @@ function injectGeminiWidget() {
 
       <!-- Gợi ý hỏi nhanh -->
       <div class="gem-chip-row shrink-0">
-        <button type="button" class="gem-quick-chip liquid-pill" data-gem-prompt="Giải thích ngắn gọn nội dung / câu hỏi đang hiển thị trên màn hình giúp mình.">💡 Giải thích bài đang xem</button>
-        <button type="button" class="gem-quick-chip liquid-pill" data-gem-prompt="Cho mình mẹo ghi nhớ nhanh và ví dụ thực tế cho phần này.">🧠 Mẹo nhớ nhanh</button>
+        <button type="button" class="gem-quick-chip liquid-pill" data-gem-prompt="Giải thích ngắn gọn nội dung / câu hỏi đang hiển thị trên màn hình giúp tớ với.">💡 Giải thích bài đang xem</button>
+        <button type="button" class="gem-quick-chip liquid-pill" data-gem-prompt="Cho tớ mẹo ghi nhớ nhanh và ví dụ thực tế cho phần này nha.">🧠 Mẹo nhớ nhanh</button>
         <button type="button" class="gem-quick-chip liquid-pill" data-gem-prompt="Dịch nghĩa, phiên âm IPA và đặt 1 câu ví dụ y khoa dễ nhớ.">🇬🇧 Phân tích từ vựng</button>
       </div>
 
@@ -609,7 +609,7 @@ function injectGeminiWidget() {
       const dataUrl = await resizeAvatarToDataURL(file, 180);
       saveAvatar(dataUrl);
       syncAvatarImages(dataUrl);
-      appendMessage('ai', '🎀 Đã đổi ảnh đại diện mới cho trợ lý rồi nè!');
+      appendMessage('ai', '🎀 Đã đổi ảnh đại diện mới cho dt mini rùi nè >⩊<');
     } catch {
       appendMessage('ai', '⚠️ Không đọc được file ảnh này, cậu thử chọn ảnh PNG/JPG khác nhé.');
     } finally {
@@ -652,7 +652,7 @@ function injectGeminiWidget() {
 
     promptInput.value = '';
     appendMessage('user', text, false);
-    const loadingBubble = appendMessage('ai', '⏳ Gemini đang suy nghĩ...', false);
+    const loadingBubble = appendMessage('ai', '⏳ dt mini đang suy nghĩ...', false);
 
     isSending = true;
     try {

@@ -466,10 +466,8 @@ if (btnGoogle) {
   };
 }
 
-const btnLogout = document.getElementById('btn-logout');
-if (btnLogout) {
-  btnLogout.onclick = () => signOut(auth);
-}
+// Nút đăng xuất đã được chuyển gọn vào modal Hồ sơ cá nhân (profile.js)
+document.getElementById('btn-logout')?.addEventListener('click', () => signOut(auth));
 document.getElementById('home-btn-logout')?.addEventListener('click', () => signOut(auth));
 
 // Bấm avatar ở màn hình chính: mở hồ sơ (tên, năm sinh, thành tích)

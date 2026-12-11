@@ -92,6 +92,7 @@ const VI_TO_EN_EXACT = {
   "Hồ sơ cá nhân & thành tích": "Profile & Achievements",
   "🏠 Trang chủ": "🏠 Home",
   "Đăng xuất": "Sign Out",
+  "🚪 Đăng xuất tài khoản": "🚪 Sign Out",
   "Xin chào!": "Hello!",
   "Xin chào, ": "Hello, ",
   "Xin chào,": "Hello,",

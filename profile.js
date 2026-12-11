@@ -1,6 +1,7 @@
-// Hồ sơ cá nhân: sửa tên, năm sinh, xem thành tích nâng cao (chuỗi học 7 ngày, mục tiêu ngày, tiến độ kho từ, huy hiệu theo bậc) & Thú cưng
+// Hồ sơ cá nhân: sửa tên, năm sinh, xem thành tích nâng cao, Thú cưng & Bảng xếp hạng Streak
 import {
-  auth, db, updateProfile, doc, getDoc, setDoc
+  auth, db, updateProfile, signOut, doc, getDoc, setDoc,
+  collection, query, orderBy, limit, getDocs
 } from './firebase.js';
 
 const EXP_KEY = 'dtgetsinh_learn_exp';
@@ -12,6 +13,12 @@ function esc(s) {
 
 function getLocalDateStr(d = new Date()) {
   return d.toLocaleDateString('en-CA'); // YYYY-MM-DD chuẩn múi giờ máy local (tránh lệch UTC+7)
+}
+
+function getYesterdayDateStr() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return getLocalDateStr(d);
 }
 
 function readLocalProfile(uid) {
@@ -77,6 +84,59 @@ function getStreakMotivation(stats) {
   return `🌱 Bắt đầu ngày 1 ngay hôm nay! Đạt ${goal} lượt ôn để nhận thưởng +15 EXP hoàn thành mục tiêu ngày.`;
 }
 
+// Đẩy dữ liệu Streak nhẹ lên Bảng xếp hạng công khai
+async function publishLeaderboardEntry(user, stats, profileData = {}) {
+  if (!user || !stats) return;
+  try {
+    const isPublic = profileData.showOnLeaderboard !== false; // Mặc định hiển thị
+    const lv = levelInfo(stats.exp || 0);
+    const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'Học viên');
+    await setDoc(doc(db, 'leaderboard', user.uid), {
+      uid: user.uid,
+      name: displayName,
+      photoURL: user.photoURL || '',
+      streak: Number(stats.streak || 0),
+      bestStreak: Number(Math.max(stats.streak || 0, stats.bestStreak || 0)),
+      level: lv.level,
+      public: isPublic,
+      lastDate: getLocalDateStr(),
+      updatedAt: Date.now()
+    }, { merge: true });
+  } catch (e) { /* Bỏ qua khi offline hoặc chưa mở rules */ }
+}
+
+async function fetchStreakLeaderboard(maxRows = 25) {
+  const q = query(
+    collection(db, 'leaderboard'),
+    orderBy('streak', 'desc'),
+    limit(maxRows)
+  );
+  const snap = await getDocs(q);
+  const today = getLocalDateStr();
+  const yesterday = getYesterdayDateStr();
+
+  const rows = [];
+  snap.forEach(d => {
+    const item = d.data() || {};
+    if (item.public === false) return;
+    // Nếu lần cập nhật cuối cũ hơn hôm qua thì streak thực tế trên BXH tạm tính là 0
+    const isAlive = !item.lastDate || item.lastDate === today || item.lastDate === yesterday;
+    const activeStreak = isAlive ? (Number(item.streak) || 0) : 0;
+    rows.push({
+      uid: item.uid || d.id,
+      name: item.name || 'Học viên ẩn danh',
+      photoURL: item.photoURL || '',
+      streak: activeStreak,
+      bestStreak: Number(item.bestStreak) || activeStreak,
+      level: Number(item.level) || 1
+    });
+  });
+
+  // Sắp xếp lại: ưu tiên streak hiện tại -> kỷ lục streak -> level
+  rows.sort((a, b) => (b.streak - a.streak) || (b.bestStreak - a.bestStreak) || (b.level - a.level));
+  return rows;
+}
+
 async function syncStreakWithCloud(uid, st) {
   if (!uid || !st) return;
   try {
@@ -86,7 +146,6 @@ async function syncStreakWithCloud(uid, st) {
     const snap = await getDoc(doc(db, 'users', uid, 'profile', 'streak_sync'));
     const cloud = snap.exists() ? (snap.data() || {}) : null;
 
-    // Nếu cloud có kỷ lục cao hơn hoặc ngày học mới hơn thì đồng bộ về máy
     if (cloud && typeof st.mergeRemoteStreakMeta === 'function') {
       st.mergeRemoteStreakMeta(cloud);
     }
@@ -120,7 +179,6 @@ async function collectStats() {
   };
   try {
     const st = await import('./js/quiz/state.js');
-    // Kiểm tra bảo toàn chuỗi theo giờ địa phương & tự động kích hoạt khiên nếu lỡ 1 ngày
     if (typeof st.verifyDailyStreakHealth === 'function') {
       const check = st.verifyDailyStreakHealth(getLocalDateStr());
       if (check && check.autoFrozen) stats.autoFrozenNotice = true;
@@ -154,11 +212,15 @@ async function collectStats() {
     if (typeof st.getRecent7DaysActivity === 'function') {
       stats.weekDays = st.getRecent7DaysActivity();
     }
+
+    if (user) {
+      const localPf = readLocalProfile(user.uid);
+      publishLeaderboardEntry(user, stats, localPf).catch(() => {});
+    }
   } catch (e) {}
   return stats;
 }
 
-// Huy hiệu chia 4 bậc (Đồng -> Bạc -> Vàng -> Kim Cương) kèm thanh tiến độ
 const TIER_BADGES = [
   {
     id: 'streak',
@@ -364,6 +426,85 @@ function ensureAchievementStyles() {
     .pf-mini-fill {
       height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f472b6, #db2777);
     }
+
+    /* CSS Bảng xếp hạng Streak */
+    .pf-lb-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .pf-lb-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: linear-gradient(135deg, #fff1f7, #ffe4f1);
+      border: 1px solid rgba(236, 72, 153, 0.26);
+      border-radius: 14px; padding: 8px 12px;
+      font-size: 11px; font-weight: 700; color: #9d174d;
+    }
+    .pf-lb-toggle {
+      display: flex; align-items: center; gap: 5px; cursor: pointer;
+      font-size: 10.5px; font-weight: 800; color: #be185d; white-space: nowrap;
+    }
+    .pf-lb-toggle input { accent-color: #db2777; cursor: pointer; }
+    .pf-podium {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: end;
+      padding-top: 6px;
+    }
+    .pf-pod-col {
+      background: #fff; border: 1px solid rgba(236, 72, 153, 0.22);
+      border-radius: 14px; padding: 8px 6px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .pf-pod-col.is-first {
+      background: linear-gradient(180deg, #fffbeb, #fff5fa);
+      border: 1.5px solid #f59e0b;
+      padding-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.16);
+    }
+    .pf-pod-col.is-me { outline: 2px solid #ec4899; outline-offset: 1px; }
+    .pf-pod-medal { font-size: 18px; line-height: 1; }
+    .pf-pod-ava {
+      width: 36px; height: 36px; border-radius: 50%; overflow: hidden;
+      background: #fce7f3; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; border: 1.5px solid rgba(236, 72, 153, 0.3);
+    }
+    .pf-pod-ava img { width: 100%; height: 100%; object-fit: cover; }
+    .pf-pod-name {
+      font-size: 11px; font-weight: 800; color: #831843;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .pf-pod-fire {
+      font-size: 11.5px; font-weight: 900; color: #db2777;
+      background: #fce7f3; padding: 1px 8px; border-radius: 999px;
+    }
+    .pf-lb-list { display: flex; flex-direction: column; gap: 6px; }
+    .pf-lb-row {
+      display: flex; align-items: center; gap: 9px;
+      background: #fff; border: 1px solid rgba(236, 72, 153, 0.16);
+      border-radius: 12px; padding: 7px 10px;
+    }
+    .pf-lb-row.is-me {
+      background: linear-gradient(90deg, #fce7f3, #fff5fa);
+      border-color: #ec4899;
+    }
+    .pf-lb-rank {
+      width: 24px; text-align: center; font-size: 11.5px; font-weight: 900; color: #9d174d;
+    }
+    .pf-lb-ava {
+      width: 28px; height: 28px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
+      background: #fce7f3; display: flex; align-items: center; justify-content: center; font-size: 13px;
+    }
+    .pf-lb-ava img { width: 100%; height: 100%; object-fit: cover; }
+    .pf-lb-info { flex: 1; min-width: 0; }
+    .pf-lb-name {
+      font-size: 12px; font-weight: 800; color: #831843;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .pf-lb-meta { font-size: 10px; font-weight: 600; color: #9d174d; opacity: 0.8; }
+    .pf-lb-score {
+      font-size: 12px; font-weight: 900; color: #be185d; white-space: nowrap;
+    }
+    .pf-lb-sticky {
+      margin-top: 2px; padding: 8px 11px; border-radius: 12px;
+      background: #fdf2f8; border: 1px dashed #ec4899;
+      font-size: 11px; font-weight: 800; color: #9d174d;
+      display: flex; justify-content: space-between; align-items: center;
+    }
   `;
   document.head.appendChild(style);
 }
@@ -409,6 +550,7 @@ export async function openProfile() {
       <div class="pf-tabs">
         <button type="button" class="pf-tab pf-tab-on" data-pf-tab="info">👤 Thông tin</button>
         <button type="button" class="pf-tab" data-pf-tab="stats">🏅 Thành tích</button>
+        <button type="button" class="pf-tab" data-pf-tab="rank">🏆 Xếp hạng</button>
         <button type="button" class="pf-tab" data-pf-tab="pet">🐾 Thú cưng</button>
       </div>
       <div class="pf-body" id="pf-body"></div>
@@ -461,7 +603,12 @@ export async function openProfile() {
       <label class="pf-label">Email</label>
       <input class="pf-input" value="${esc(user.email || '')}" disabled>
       <div class="pf-msg" id="pf-msg"></div>
-      <button type="button" id="pf-save" class="pf-btn">💾 Lưu thông tin</button>`;
+      <button type="button" id="pf-save" class="pf-btn">💾 Lưu thông tin</button>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px dashed rgba(236,72,153,0.28);">
+        <button type="button" id="pf-logout" style="width:100%;padding:9px 14px;border-radius:12px;border:1px solid rgba(244,63,94,0.35);background:rgba(244,63,94,0.12);color:#e11d48;font-size:12.5px;font-weight:800;cursor:pointer;">
+          🚪 Đăng xuất tài khoản
+        </button>
+      </div>`;
     body.querySelector('#pf-save').onclick = async () => {
       const msg = body.querySelector('#pf-msg');
       const name = body.querySelector('#pf-input-name').value.trim();
@@ -476,6 +623,7 @@ export async function openProfile() {
         if (name !== user.displayName) await updateProfile(user, { displayName: name });
         profile.birthYear = year;
         const cloudOk = await saveProfile(user.uid, { birthYear: year });
+        await publishLeaderboardEntry(user, stats, profile);
         refreshNameEverywhere(user);
         setHead();
         msg.textContent = cloudOk ? '✅ Đã lưu!' : '✅ Đã lưu trên máy này (chưa đồng bộ được lên cloud).';
@@ -484,6 +632,20 @@ export async function openProfile() {
         msg.textContent = '❌ Lỗi: ' + (e.message || e); msg.className = 'pf-msg pf-warn';
       }
     };
+    const logoutBtn = body.querySelector('#pf-logout');
+    if (logoutBtn) {
+      logoutBtn.onclick = async () => {
+        logoutBtn.disabled = true;
+        logoutBtn.textContent = '⏳ Đang đăng xuất...';
+        try {
+          await signOut(auth);
+          close();
+        } catch (e) {
+          logoutBtn.disabled = false;
+          logoutBtn.textContent = '🚪 Đăng xuất tài khoản';
+        }
+      };
+    }
   };
 
   const renderStats = async () => {
@@ -508,7 +670,6 @@ export async function openProfile() {
 
     body.innerHTML = `
       <div class="pf-ach-wrap">
-        <!-- 1. Thẻ Chuỗi học tập 7 ngày & Mục tiêu hôm nay -->
         <div class="pf-streak-card">
           <div class="pf-streak-top">
             <div>
@@ -549,13 +710,11 @@ export async function openProfile() {
           <div class="pf-msg" id="pf-streak-msg" style="margin-top:4px"></div>
         </div>
 
-        <!-- 2. Thanh Cấp độ EXP -->
         <div class="pf-level">
           <div class="pf-level-top"><strong>Level ${lv.level}</strong><span>${lv.into}/${lv.need} EXP lên cấp</span></div>
           <div class="pf-bar"><div style="width:${lvPct}%"></div></div>
         </div>
 
-        <!-- 3. Thanh tiến độ làm chủ kho từ vựng -->
         <div class="pf-mastery-card">
           <div class="pf-mastery-head">
             <span>📖 Tiến độ làm chủ kho từ (${stats.words} từ)</span>
@@ -572,14 +731,12 @@ export async function openProfile() {
           </div>
         </div>
 
-        <!-- 4. Thống kê nhanh -->
         <div class="pf-stats">
           ${card('✨', stats.exp, 'Tổng EXP')}
           ${card('⭐', stats.starred, 'Gắn sao')}
           ${card('🎮', stats.bestGame, 'Kỷ lục game')}
         </div>
 
-        <!-- 5. Huy hiệu phân bậc có thanh tiến độ -->
         <div class="pf-label" style="margin-top:2px">Huy hiệu phân bậc</div>
         <div class="pf-tier-grid">
           ${TIER_BADGES.map(b => {
@@ -647,6 +804,99 @@ export async function openProfile() {
     });
   };
 
+  const renderLeaderboard = async () => {
+    ensureAchievementStyles();
+    body.innerHTML = '<div class="pf-skel"></div><div class="pf-skel"></div><div class="pf-skel pf-skel-s"></div>';
+    stats = await collectStats();
+    setHead();
+    await publishLeaderboardEntry(user, stats, profile);
+
+    const isPublic = profile.showOnLeaderboard !== false;
+    let rows = [];
+    let loadErr = false;
+    try {
+      rows = await fetchStreakLeaderboard(25);
+    } catch (e) {
+      loadErr = true;
+    }
+
+    const renderAva = (r) => r.photoURL ? `<img src="${esc(r.photoURL)}" alt="">` : '🎓';
+
+    // Sắp xếp thứ tự bục vinh danh: Hạng 2 (trái) - Hạng 1 (giữa) - Hạng 3 (phải)
+    const podiumOrder = [
+      { idx: 1, medal: '🥈', isFirst: false },
+      { idx: 0, medal: '🥇', isFirst: true },
+      { idx: 2, medal: '🥉', isFirst: false }
+    ].filter(p => rows[p.idx]);
+
+    const restRows = rows.slice(3, 20);
+    const myRankIndex = rows.findIndex(r => r.uid === user.uid);
+
+    body.innerHTML = `
+      <div class="pf-lb-wrap">
+        <div class="pf-lb-banner">
+          <span>🔥 Đua top chuỗi ngày học liên tục</span>
+          <label class="pf-lb-toggle" title="Bật/tắt hiển thị tên bạn trên bảng xếp hạng chung">
+            <input type="checkbox" id="pf-lb-public" ${isPublic ? 'checked' : ''}>
+            <span>Hiện tên tôi</span>
+          </label>
+        </div>
+
+        ${loadErr ? `
+          <div class="pf-msg pf-warn">⚠️ Chưa tải được bảng xếp hạng (kiểm tra mạng hoặc Firestore Rules cho collection <code>leaderboard</code>).</div>
+        ` : rows.length === 0 ? `
+          <div class="pf-msg">🌱 Chưa có ai trên bảng xếp hạng. Hãy ôn 1 thẻ ngay hôm nay để mở bát Top 1 nhé!</div>
+        ` : `
+          <div class="pf-podium">
+            ${podiumOrder.map(p => {
+              const r = rows[p.idx];
+              const isMe = r.uid === user.uid;
+              return `
+                <div class="pf-pod-col ${p.isFirst ? 'is-first' : ''} ${isMe ? 'is-me' : ''}">
+                  <div class="pf-pod-medal">${p.medal}</div>
+                  <div class="pf-pod-ava">${renderAva(r)}</div>
+                  <div class="pf-pod-name">${esc(r.name)}${isMe ? ' (Bạn)' : ''}</div>
+                  <div class="pf-pod-fire">🔥 ${r.streak} ngày</div>
+                  <div class="pf-lb-meta">Lv.${r.level} • Max ${r.bestStreak}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="pf-lb-list">
+            ${restRows.map((r, i) => {
+              const rank = i + 4;
+              const isMe = r.uid === user.uid;
+              return `
+                <div class="pf-lb-row ${isMe ? 'is-me' : ''}">
+                  <div class="pf-lb-rank">#${rank}</div>
+                  <div class="pf-lb-ava">${renderAva(r)}</div>
+                  <div class="pf-lb-info">
+                    <div class="pf-lb-name">${esc(r.name)}${isMe ? ' (Bạn)' : ''}</div>
+                    <div class="pf-lb-meta">Level ${r.level} • Kỷ lục: ${r.bestStreak} ngày</div>
+                  </div>
+                  <div class="pf-lb-score">🔥 ${r.streak} ngày</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="pf-lb-sticky">
+            <span>${!isPublic ? '🙈 Bạn đang ẩn khỏi BXH' : (myRankIndex >= 0 ? `📍 Hạng của bạn: #${myRankIndex + 1}` : '📍 Bạn chưa lọt Top 25')}</span>
+            <span>🔥 ${stats.streak} ngày (Kỷ lục: ${stats.bestStreak})</span>
+          </div>
+        `}
+      </div>
+    `;
+
+    body.querySelector('#pf-lb-public')?.addEventListener('change', async (e) => {
+      profile.showOnLeaderboard = e.target.checked;
+      await saveProfile(user.uid, { showOnLeaderboard: profile.showOnLeaderboard });
+      await publishLeaderboardEntry(user, stats, profile);
+      renderLeaderboard();
+    });
+  };
+
   const renderPet = async () => {
     try {
       const petMod = await import('./pet/pet.js');
@@ -667,7 +917,7 @@ export async function openProfile() {
     }
   };
 
-  const tabs = { info: renderInfo, stats: renderStats, pet: renderPet };
+  const tabs = { info: renderInfo, stats: renderStats, rank: renderLeaderboard, pet: renderPet };
   overlay.querySelectorAll('[data-pf-tab]').forEach(btn => {
     btn.onclick = () => {
       overlay.querySelectorAll('[data-pf-tab]').forEach(b => b.classList.toggle('pf-tab-on', b === btn));

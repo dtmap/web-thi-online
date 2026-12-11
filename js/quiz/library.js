@@ -76,6 +76,7 @@ import { showReceiveAndBackupModal } from './share-cloud.js';
 
 let isUnitExplorerOpen = false;
 let unitExplorerQuery = '';
+let isMoreToolsOpen = false;
 
 const unitOfItem = it => String(it.topic || 'Unit 1').trim() || 'Unit 1';
 
@@ -696,15 +697,23 @@ export function renderLibraryView(onlyStarred = false) {
           <button type="button" id="fc-toggle-multiselect" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold ${isMultiSelectMode ? 'text-rose-200 border-rose-300/60' : 'text-amber-200'} text-crisp">
             ${isMultiSelectMode ? '✕ Thoát chọn' : '☑️ Chọn nhiều'}
           </button>
-          <button type="button" id="fc-receive-backup-btn" title="Dán mã nhận từ chia sẻ hoặc sao lưu / khôi phục dữ liệu" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold text-sky-200 border-sky-300/45 text-crisp">
-            📥 Nhận / Sao lưu
-          </button>
-          <button type="button" id="fc-share-deck-btn" title="Tạo mã & link chia sẻ bộ thẻ đang chọn" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold text-emerald-200 border-emerald-300/45 text-crisp">
-            🔗 Chia sẻ
-          </button>
-          <button type="button" id="fc-toggle-edit-zone" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold ${isEditZoneOpen ? 'text-amber-200 border-amber-300/60' : 'text-sky-200'} text-crisp">
-            ${isEditZoneOpen ? '✓ Xong' : '🛠️ Quản lý'}
-          </button>
+          <div class="relative">
+            <button type="button" id="fc-toggle-more-tools" aria-expanded="${isMoreToolsOpen}" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold ${isEditZoneOpen ? 'text-amber-200 border-amber-300/60' : 'text-sky-200'} text-crisp flex items-center gap-1.5">
+              <span>${isEditZoneOpen ? '✓ Xong quản lý' : '🛠️ Công cụ'}</span>
+              <span class="text-[11px]">${isMoreToolsOpen ? '▴' : '▾'}</span>
+            </button>
+            <div id="fc-more-tools-menu" class="${isMoreToolsOpen ? '' : 'hidden'} absolute right-0 mt-2 w-48 p-1.5 rounded-2xl bg-slate-900 border border-white/25 shadow-2xl space-y-1 z-40">
+              <button type="button" id="fc-receive-backup-btn" title="Dán mã nhận từ chia sẻ hoặc sao lưu / khôi phục dữ liệu" class="w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-sky-200 hover:bg-white/10 transition flex items-center gap-2">
+                <span>📥</span><span>Nhận / Sao lưu</span>
+              </button>
+              <button type="button" id="fc-share-deck-btn" title="Tạo mã & link chia sẻ bộ thẻ đang chọn" class="w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-200 hover:bg-white/10 transition flex items-center gap-2">
+                <span>🔗</span><span>Chia sẻ</span>
+              </button>
+              <button type="button" id="fc-toggle-edit-zone" class="w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ${isEditZoneOpen ? 'text-amber-200 bg-amber-300/15' : 'text-sky-200'} hover:bg-white/10 transition flex items-center gap-2">
+                <span>🛠️</span><span>${isEditZoneOpen ? '✓ Xong' : 'Quản lý'}</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1249,23 +1258,36 @@ export function bindLibraryEvents(detailCard, list, baseList) {
     };
   }
 
+  const toggleMoreToolsBtn = document.getElementById('fc-toggle-more-tools');
+  if (toggleMoreToolsBtn) {
+    toggleMoreToolsBtn.onclick = (e) => {
+      e.stopPropagation();
+      isMoreToolsOpen = !isMoreToolsOpen;
+      triggerQuizRender();
+    };
+  }
+
   const receiveBackupBtn = document.getElementById('fc-receive-backup-btn');
   if (receiveBackupBtn) {
-    receiveBackupBtn.onclick = () => showReceiveAndBackupModal();
+    receiveBackupBtn.onclick = () => {
+      isMoreToolsOpen = false;
+      showReceiveAndBackupModal();
+    };
   }
 
   const shareBtn = document.getElementById('fc-share-deck-btn');
   if (shareBtn) {
     shareBtn.onclick = async () => {
+      isMoreToolsOpen = false;
       shareBtn.disabled = true;
-      const prevText = shareBtn.textContent;
+      const prevHtml = shareBtn.innerHTML;
       shareBtn.textContent = '⏳ Đang tạo...';
       try {
         const result = await shareLinkGenerator();
         if (result) shareModalShower(result);
       } finally {
         shareBtn.disabled = false;
-        shareBtn.textContent = prevText;
+        shareBtn.innerHTML = prevHtml;
       }
     };
   }
@@ -1326,6 +1348,7 @@ export function bindLibraryEvents(detailCard, list, baseList) {
   const toggleEditBtn = document.getElementById('fc-toggle-edit-zone');
   if (toggleEditBtn) {
     toggleEditBtn.onclick = () => {
+      isMoreToolsOpen = false;
       const nextOpen = !isEditZoneOpen;
       const singleCheckedId = selectedCardIds.size === 1 ? [...selectedCardIds][0] : null;
       const singleCheckedCard = singleCheckedId ? quizItems.find(it => it.id === singleCheckedId) : null;
