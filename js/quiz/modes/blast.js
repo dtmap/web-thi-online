@@ -528,7 +528,7 @@ export function renderBlastMode() {
           ${B.rescueMode
             ? `<span class="text-rose-500" style="font-size:12px;font-weight:800;padding:8px;text-align:center">🆘 Hết chỗ đặt! Trả lời đúng câu cứu nguy bên cạnh để dọn 1 hàng & đổi khối mới 👉</span>`
             : (trayEmpty()
-                ? `<span class="text-white/80" style="font-size:12px;font-weight:700;padding:8px;text-align:center">Hết khối rồi — trả lời đúng câu hỏi bên cạnh để nhận 3 khối mới 👉</span>`
+                ? `<span class="text-white/80" style="font-size:12px;font-weight:700;padding:8px;text-align:center">Hết khối rùi — trả lời đúng câu hỏi bên cạnh để nhận 3 khối mới ná 👉</span>`
                 : B.tray.map((p, i) => trayPieceHtml(p, i)).join(''))}
         </div>
       </div>

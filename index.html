@@ -453,6 +453,10 @@
       <button type="button" id="nav-tab-history" class="liquid-pill px-4 py-2.5 rounded-2xl text-xs font-bold text-white text-crisp">
         📊 <span data-i18n="navHistory">Lịch sử & Kết quả</span>
       </button>
+      <button type="button" id="nav-tab-wrong" class="liquid-pill px-4 py-2.5 rounded-2xl text-xs font-bold text-amber-200 border-amber-300/40 text-crisp flex items-center gap-1.5">
+        <span>📕 Sổ tay câu sai</span>
+        <span id="nav-wrong-count" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/80 text-white">0</span>
+      </button>
     </div>
 
     <!-- MỤC 1: CÁC ĐỀ ĐÃ SOẠN -->
@@ -553,6 +557,33 @@
       <div id="history-list" class="space-y-3">
         <p class="text-xs text-white/75 text-crisp">Chưa có lịch sử làm bài nào.</p>
       </div>
+    </div>
+
+    <!-- MỤC 4: SỔ TAY CÂU SAI -->
+    <div id="section-wrong" class="hidden mt-6 space-y-4">
+      <div class="p-4 rounded-2xl panel-glass border border-amber-300/30 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-amber-200 text-crisp">📕 Sổ tay câu sai & Ôn lỗ hổng</h3>
+          <p id="wrong-notebook-summary" class="text-xs text-white/80 mt-0.5 text-crisp">Đang tải danh sách câu sai...</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-practice-wrong-notebook" class="liquid-btn-primary px-4 py-2 rounded-xl text-xs font-extrabold text-white text-crisp">
+            🔁 Làm lại tất cả câu đang lọc
+          </button>
+          <button type="button" id="btn-clear-wrong-notebook" class="liquid-pill px-3.5 py-2 rounded-xl text-xs font-bold text-rose-200 border-rose-300/45 hover:bg-rose-500/20 text-crisp">
+            🗑️ Xóa tất cả đã học xong
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <select id="wrong-filter-exam" class="liquid-input px-3.5 py-2 rounded-xl text-xs font-semibold text-white outline-none">
+          <option value="ALL" class="bg-slate-900">📚 Tất cả đề</option>
+        </select>
+        <input type="text" id="wrong-search-input" placeholder="🔍 Tìm nội dung câu sai, đáp án hoặc giải thích..." class="liquid-input sm:col-span-2 px-4 py-2 rounded-xl text-xs text-white placeholder-white/60 outline-none">
+      </div>
+
+      <div id="wrong-notebook-list" class="space-y-3"></div>
     </div>
   </div>
 
@@ -697,7 +728,7 @@
 
   <!-- Nạp module chính điều phối toàn bộ ứng dụng -->
   <script type="module" src="main.js"></script>
-  <script type="module" src=./AIassistant/gemini-tutor.js></script>
+  <script type="module" src="./AIassistant/gemini-tutor.js"></script>
   <script type="module" src="./app-shell/app-shell.js"></script>
 
 </body>

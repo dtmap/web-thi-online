@@ -73,6 +73,7 @@ import {
   triggerSubTabSync
 } from './state.js';
 import { showReceiveAndBackupModal } from './share-cloud.js';
+import { openQuizImportModal } from '../quiz-import/index.js';
 
 let isUnitExplorerOpen = false;
 let unitExplorerQuery = '';
@@ -373,9 +374,6 @@ function normalizeIpa(val) {
   return `/${s}/`;
 }
 
-// Định dạng:  Từ | Nghĩa | IPA | Ghi chú
-//   Từ | Nghĩa | IPA   hoặc   Từ | Nghĩa | Ghi chú   (cột 3 có ký tự IPA thì là IPA)
-//   Link ảnh (http...) ở cột cuối nếu cần. Từ luôn vào nhóm đang mở.
 function parseBulkLine(line) {
   const parts = String(line || '').split('|').map(p => p.trim());
   const front = parts[0] || '';
@@ -565,9 +563,6 @@ export function renderLibraryView(onlyStarred = false) {
   }
 
   const detailCard = !isMultiSelectMode ? (list.find(it => it.id === selectedDetailCardId) || null) : null;
-  const showAllCreateDrawer = activeUnitFolder === 'ALL' && isAllCreateExpanded;
-  const showUnitDeleteDrawer = activeUnitFolder !== 'ALL' && expandedDeleteUnit === activeUnitFolder;
-  const activeFolderCount = activeUnitFolder !== 'ALL' ? (counts[activeUnitFolder] || 0) : 0;
 
   const uq = unitExplorerQuery.trim().toLowerCase();
   const shownUnits = uq ? units.filter(u => u.toLowerCase().includes(uq)) : units;
@@ -617,7 +612,6 @@ export function renderLibraryView(onlyStarred = false) {
       </div>
       ${unitListHtml}
     </div>`;
-  const unitActionDrawerHtml = '';
 
   const allVisibleSelected = list.length > 0 && list.every(it => selectedCardIds.has(it.id));
 
@@ -675,7 +669,7 @@ export function renderLibraryView(onlyStarred = false) {
       <div class="inline-flex flex-col items-center justify-center px-4 py-2 rounded-2xl bg-amber-300/15 border border-amber-200/35">
         <span class="text-2xl">>⩊<</span>
       </div>
-      <p class="text-xs sm:text-sm text-white/75">hongg có từ nào ở đây. Bấm "🛠️ Quản lý" → "➕ Thêm từ mới" để tạo mới nhenn. ✦ ݁˖.</p>
+      <p class="text-xs sm:text-sm text-white/75">hongg có từ nào ở đây. Bấm "🛠️ Công cụ" → "📂 Nhập từ file / AI" hoặc "Quản lý" để thêm mới nhenn. ✦ ݁˖.</p>
     </div>
   ` : '';
 
@@ -702,7 +696,10 @@ export function renderLibraryView(onlyStarred = false) {
               <span>${isEditZoneOpen ? '✓ Xong quản lý' : '🛠️ Công cụ'}</span>
               <span class="text-[11px]">${isMoreToolsOpen ? '▴' : '▾'}</span>
             </button>
-            <div id="fc-more-tools-menu" class="${isMoreToolsOpen ? '' : 'hidden'} absolute right-0 mt-2 w-48 p-1.5 rounded-2xl bg-slate-900 border border-white/25 shadow-2xl space-y-1 z-40">
+            <div id="fc-more-tools-menu" class="${isMoreToolsOpen ? '' : 'hidden'} absolute right-0 mt-2 w-52 p-1.5 rounded-2xl bg-slate-900 border border-white/25 shadow-2xl space-y-1 z-40">
+              <button type="button" id="fc-menu-import-file-btn" class="w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-amber-200 hover:bg-white/10 transition flex items-center gap-2">
+                <span>📂</span><span>Nhập từ file / AI</span>
+              </button>
               <button type="button" id="fc-receive-backup-btn" title="Dán mã nhận từ chia sẻ hoặc sao lưu / khôi phục dữ liệu" class="w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-sky-200 hover:bg-white/10 transition flex items-center gap-2">
                 <span>📥</span><span>Nhận / Sao lưu</span>
               </button>
@@ -726,7 +723,6 @@ export function renderLibraryView(onlyStarred = false) {
       ${chipsHtml}
     </div>
 
-    ${unitActionDrawerHtml}
     ${dropdownPickerHtml}
     ${batchBarHtml}
     ${emptyHintHtml}
@@ -937,7 +933,12 @@ export function renderEditZonePanel(currentCard) {
           </div>
 
           <div class="pt-3 border-t border-white/15 space-y-1.5">
-            <p class="text-xs text-white/75 text-crisp">Nhập nhanh nhiều dòng: <code class="text-sky-200">Từ | Nghĩa | IPA | Ghi chú</code></p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs text-white/75 text-crisp">Nhập nhanh nhiều dòng: <code class="text-sky-200">Từ | Nghĩa | IPA | Ghi chú</code></p>
+              <button type="button" id="fc-editor-open-import-btn" class="liquid-pill px-3 py-1 rounded-xl text-xs font-bold text-amber-200 border-amber-300/45">
+                📂 Nhập từ file Word / PDF / MD...
+              </button>
+            </div>
             <textarea id="fc-bulk-input" rows="2" placeholder="frontal bone | Xương trán | /ˈfrʌn.təl boʊn/ | Xương dẹt" class="liquid-input w-full px-3.5 py-2 rounded-2xl text-xs sm:text-sm text-white placeholder-white/45 outline-none"></textarea>
             <div class="flex justify-end">
               <button type="button" id="fc-save-bulk" class="liquid-pill px-4 py-2 rounded-xl text-xs font-bold text-sky-200 text-crisp">+ Thêm hàng loạt</button>
@@ -1058,6 +1059,15 @@ export function bindLibraryEvents(detailCard, list, baseList) {
   document.getElementById('fc-unit-explorer-toggle')?.addEventListener('click', () => {
     isUnitExplorerOpen = !isUnitExplorerOpen;
     triggerQuizRender();
+  });
+
+  document.getElementById('fc-menu-import-file-btn')?.addEventListener('click', () => {
+    isMoreToolsOpen = false;
+    openQuizImportModal();
+  });
+
+  document.getElementById('fc-editor-open-import-btn')?.addEventListener('click', () => {
+    openQuizImportModal();
   });
 
   const unitSearchInp = document.getElementById('fc-unit-search');
@@ -1190,19 +1200,6 @@ export function bindLibraryEvents(detailCard, list, baseList) {
         } else {
           dropEl.classList.add('hidden');
         }
-      }
-    };
-  }
-
-  const deleteFolderBtn = document.getElementById('fc-delete-folder-btn');
-  if (deleteFolderBtn) {
-    deleteFolderBtn.onclick = () => {
-      if (activeUnitFolder === 'ALL') return;
-      const folderName = activeUnitFolder;
-      const cardCount = quizItems.filter(it => (String(it.topic || 'Unit 1').trim() || 'Unit 1') === folderName).length;
-      const ok = window.confirm(`Xoá nhóm "${folderName}" và toàn bộ ${cardCount} từ vựng bên trong hả chọng?`);
-      if (ok) {
-        deleteUnitFolderAndCards(folderName);
       }
     };
   }

@@ -8,6 +8,7 @@ import {
 import { currentLang, I18N, initThemeAndLang, showGlassModal } from './ui.js';
 import { xuLyFileTaiLen } from './parser.js';
 import { moChonCheDoVaTronDe, initExamRoomEvents } from './exam-room.js';
+import { initWrongNotebook, renderWrongNotebook, setWrongNotebookAccount } from './wrong-notebook.js';
 
 let initQuizSectionFn = null;
 let stopQuizTimersFn = null;
@@ -213,6 +214,7 @@ async function loadQuizBridge() {
 }
 
 initExamRoomEvents(() => ({ currentUser, lastEmailRecipient }));
+initWrongNotebook();
 loadQuizBridge();
 
 // =========================================================
@@ -235,6 +237,8 @@ const navQuiz =
 const secExams = document.getElementById('section-exams');
 const secCreate = document.getElementById('section-create');
 const secHistory = document.getElementById('section-history');
+const navWrong = document.getElementById('nav-tab-wrong');
+const secWrong = document.getElementById('section-wrong');
 
 const questionsBuilder = document.getElementById('questions-builder');
 const dropZone = document.getElementById('file-drop-zone');
@@ -280,6 +284,13 @@ function resetKhungSoanDeMoi() {
 }
 
 function switchDashboardTab(tabName) {
+  if (navWrong) {
+    navWrong.className = tabName === 'wrong'
+      ? "liquid-pill liquid-pill-active px-4 py-2.5 rounded-2xl text-xs font-bold text-amber-200 border-amber-300/60 text-crisp flex items-center gap-1.5"
+      : "liquid-pill px-4 py-2.5 rounded-2xl text-xs font-bold text-amber-200 border-amber-300/40 text-crisp flex items-center gap-1.5";
+  }
+  secWrong?.classList.toggle('hidden', tabName !== 'wrong');
+  if (tabName === 'wrong') renderWrongNotebook();
   const activeCls = "liquid-pill liquid-pill-active px-4 py-2.5 rounded-2xl text-xs font-bold text-white text-crisp";
   const inactiveCls = "liquid-pill px-4 py-2.5 rounded-2xl text-xs font-bold text-white text-crisp";
 
@@ -353,6 +364,7 @@ document.getElementById('home-go-quiz')?.addEventListener('click', () => openQui
 if (navExams) navExams.onclick = () => switchDashboardTab('exams');
 if (navCreate) navCreate.onclick = () => switchDashboardTab('create');
 if (navHistory) navHistory.onclick = () => switchDashboardTab('history');
+if (navWrong) navWrong.onclick = () => switchDashboardTab('wrong');
 if (navQuiz) navQuiz.onclick = () => openQuizModeView();
 
 const btnCancelEdit = document.getElementById('btn-cancel-edit');
@@ -1194,6 +1206,7 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     currentUser = user;
+    setWrongNotebookAccount(user.uid);
     if (typeof switchQuizAccountContextFn === 'function') {
       switchQuizAccountContextFn(user.uid);
     }
@@ -1245,6 +1258,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   } else {
     currentUser = null;
+    setWrongNotebookAccount(null);
     resetQuizCloudState();
     homeContainer?.classList.add('hidden');
     dashContainer?.classList.add('hidden');
