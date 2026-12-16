@@ -32,7 +32,53 @@ let allCachedExams = [];
 
 let activeFolderFilter = 'ALL';
 const DEFAULT_FOLDERS = ["Sinh học", "Hóa học", "Giải phẫu", "Sinh lý học", "Lý sinh", "Tiếng Anh chuyên ngành"];
+const EXAM_FOLDERS_STORAGE_KEY = 'dtgetsinh_exam_folders_v1';
+let savedExamFolders = [];
 let editingExamId = null;
+
+function getExamFoldersStorageKey(uid = currentUser?.uid) {
+  return `${EXAM_FOLDERS_STORAGE_KEY}_${uid || 'guest'}`;
+}
+
+function loadSavedExamFolders(uid) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(getExamFoldersStorageKey(uid)) || '[]');
+    savedExamFolders = Array.isArray(stored)
+      ? [...new Set(stored
+        .filter(folder => typeof folder === 'string')
+        .map(folder => folder.trim().replace(/\s+/g, ' '))
+        .filter(folder => folder && folder !== 'Chưa phân loại' && folder.toUpperCase() !== 'ALL'))]
+      : [];
+  } catch (error) {
+    console.warn('Không thể đọc danh sách thư mục đề thi đã lưu:', error);
+    savedExamFolders = [];
+  }
+}
+
+function saveSavedExamFolders() {
+  try {
+    localStorage.setItem(getExamFoldersStorageKey(), JSON.stringify(savedExamFolders));
+    return true;
+  } catch (error) {
+    console.error('Không thể lưu danh sách thư mục đề thi:', error);
+    return false;
+  }
+}
+
+function rememberExamFolder(folder) {
+  const normalized = String(folder || '').trim().replace(/\s+/g, ' ');
+  if (!normalized || normalized === 'Chưa phân loại' || normalized.toUpperCase() === 'ALL') return true;
+  if (savedExamFolders.some(name => name.toLocaleLowerCase('vi') === normalized.toLocaleLowerCase('vi'))) {
+    return true;
+  }
+
+  savedExamFolders.push(normalized);
+  if (!saveSavedExamFolders()) {
+    savedExamFolders.pop();
+    return false;
+  }
+  return true;
+}
 
 let lastEmailRecipient = localStorage.getItem('dtgetsinh_notify_email') || '';
 const notifyEmailInput = document.getElementById('notify-email-input');
@@ -641,7 +687,7 @@ if (btnSaveExam) {
     }
 
     const title = document.getElementById('exam-title')?.value.trim() || '';
-    const folder = document.getElementById('exam-folder')?.value.trim() || "Chưa phân loại";
+    const folder = document.getElementById('exam-folder')?.value.trim().replace(/\s+/g, ' ') || "Chưa phân loại";
     const duration = parseInt(document.getElementById('exam-duration')?.value, 10) || 45;
     const shuffleQuestions = Boolean(document.getElementById('opt-shuffle-questions')?.checked);
     const shuffleAnswers = Boolean(document.getElementById('opt-shuffle-answers')?.checked);
@@ -693,6 +739,9 @@ if (btnSaveExam) {
 
     try {
       let savedId = editingExamId;
+      if (!rememberExamFolder(folder)) {
+        throw new Error('Không thể lưu tên thư mục vào trình duyệt này.');
+      }
 
       if (editingExamId) {
         await updateDoc(doc(db, "exams", editingExamId), {
@@ -762,7 +811,9 @@ if (btnSaveExam) {
 // MỤC 1: NGĂN THƯ MỤC + TẢI & LỌC DANH SÁCH ĐỀ ĐÃ SOẠN
 // =========================================================
 function getNormalizedFolder(exam) {
-  return (exam.folder && exam.folder.trim()) ? exam.folder.trim() : "Chưa phân loại";
+  return (exam.folder && exam.folder.trim())
+    ? exam.folder.trim().replace(/\s+/g, ' ')
+    : "Chưa phân loại";
 }
 
 function updateFolderDatalistAndTabs() {
@@ -771,17 +822,21 @@ function updateFolderDatalistAndTabs() {
     const f = getNormalizedFolder(ex);
     folderCounts[f] = (folderCounts[f] || 0) + 1;
   });
+  const foldersForTabs = new Set([...Object.keys(folderCounts), ...savedExamFolders]);
 
   const datalistEl = document.getElementById('folder-suggestions');
   if (datalistEl) {
     const allKnownFolders = Array.from(new Set([
       ...DEFAULT_FOLDERS,
-      ...Object.keys(folderCounts).filter(f => f !== "Chưa phân loại")
+      ...foldersForTabs
     ]));
-    datalistEl.innerHTML = allKnownFolders.map(f => `<option value="${f.replace(/"/g, '&quot;')}">`).join('');
+    datalistEl.innerHTML = allKnownFolders
+      .filter(folder => folder !== "Chưa phân loại")
+      .map(f => `<option value="${f.replace(/"/g, '&quot;')}">`)
+      .join('');
   }
 
-  if (activeFolderFilter !== 'ALL' && !folderCounts[activeFolderFilter]) {
+  if (activeFolderFilter !== 'ALL' && !foldersForTabs.has(activeFolderFilter)) {
     activeFolderFilter = 'ALL';
   }
 
@@ -807,13 +862,16 @@ function updateFolderDatalistAndTabs() {
 
   bar.appendChild(createTabBtn('ALL', 'Tất cả đề', allCachedExams.length));
 
-  Object.keys(folderCounts).sort((a, b) => {
+  [...foldersForTabs].filter(folder => folder !== "Chưa phân loại").sort((a, b) => {
     if (a === "Chưa phân loại") return 1;
     if (b === "Chưa phân loại") return -1;
     return a.localeCompare(b, 'vi');
   }).forEach(folderName => {
-    bar.appendChild(createTabBtn(folderName, folderName, folderCounts[folderName]));
+    bar.appendChild(createTabBtn(folderName, folderName, folderCounts[folderName] || 0));
   });
+  if (foldersForTabs.has("Chưa phân loại")) {
+    bar.appendChild(createTabBtn("Chưa phân loại", "Chưa phân loại", folderCounts["Chưa phân loại"] || 0));
+  }
 }
 
 function moChuyenThuMucNhanh(examId, examData) {
@@ -858,10 +916,13 @@ function moChuyenThuMucNhanh(examId, examData) {
   const btnSaveMove = document.getElementById('btn-move-folder-save');
   if (btnSaveMove) {
     btnSaveMove.onclick = async () => {
-      const newFolder = inputEl.value.trim() || "Chưa phân loại";
+      const newFolder = inputEl.value.trim().replace(/\s+/g, ' ') || "Chưa phân loại";
       btnSaveMove.innerText = "⏳ đang chuyển...";
       btnSaveMove.disabled = true;
       try {
+        if (!rememberExamFolder(newFolder)) {
+          throw new Error('Không thể lưu tên thư mục vào trình duyệt này.');
+        }
         await updateDoc(doc(db, "exams", examId), { folder: newFolder });
         overlay.classList.add('hidden');
         activeFolderFilter = newFolder;
@@ -888,7 +949,7 @@ function renderFilteredExams() {
   });
 
   if (filtered.length === 0) {
-    listEl.innerHTML = `<p class="text-xs text-white/80 text-crisp">Không có đề thi nào trong ngăn thư mục này.</p>`;
+    listEl.innerHTML = `<p class="text-xs text-white/80 text-crisp">hongg có đề thi nào trong ngăn thư mục này.</p>`;
     return;
   }
 
@@ -972,6 +1033,14 @@ function renderFilteredExams() {
           cancelText: "Giữ lại"
         });
         if (ok) {
+          if (!rememberExamFolder(getNormalizedFolder(data))) {
+            await showGlassModal({
+              title: "Không thể giữ thư mục",
+              message: "Chưa xóa đề thi vì không thể lưu thư mục vào trình duyệt này.",
+              icon: "⚠️"
+            });
+            return;
+          }
           if (editingExamId === examId) resetKhungSoanDeMoi();
           await deleteDoc(doc(db, "exams", examId));
           await taiDanhSachDeThi();
@@ -990,6 +1059,9 @@ async function taiDanhSachDeThi() {
     const snap = await getDocs(collection(db, "exams"));
     allCachedExams = [];
     snap.forEach(docSnap => allCachedExams.push({ id: docSnap.id, ...docSnap.data() }));
+    allCachedExams
+      .filter(exam => exam.authorId === currentUser?.uid)
+      .forEach(exam => rememberExamFolder(getNormalizedFolder(exam)));
     updateFolderDatalistAndTabs();
     renderFilteredExams();
     if (typeof syncFoldersFromExamsFn === 'function') {
@@ -1206,6 +1278,7 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     currentUser = user;
+    loadSavedExamFolders(user.uid);
     setWrongNotebookAccount(user.uid);
     if (typeof switchQuizAccountContextFn === 'function') {
       switchQuizAccountContextFn(user.uid);
@@ -1258,6 +1331,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   } else {
     currentUser = null;
+    savedExamFolders = [];
     setWrongNotebookAccount(null);
     resetQuizCloudState();
     homeContainer?.classList.add('hidden');

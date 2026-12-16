@@ -178,7 +178,6 @@ const VI_TO_EN_EXACT = {
   "Làm tiếp": "Keep Working",
   "🔁 Luyện lại các câu làm sai": "🔁 Retry Missed Questions",
   "🔄 Làm lại toàn bộ đề": "🔄 Retake Full Exam",
-  "✉️ Gửi phiếu điểm qua Email": "✉️ Email Score Report",
   "✅ Nộp bài & Xem kết quả": "✅ Submit & View Results",
   "💡 Giải thích": "💡 Explanation",
   "Thí sinh khách": "Guest Student",

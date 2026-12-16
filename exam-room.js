@@ -10,6 +10,7 @@ let tabSwitchCount = 0;
 let lastLeaveTime = 0;
 let timerInterval = null;
 let isSubmitted = false;
+let examInterrupted = false;
 let getContextFn = () => ({ currentUser: null, lastEmailRecipient: '' });
 
 export function shuffleArray(arr) {
@@ -203,12 +204,41 @@ function renderRoomQuestions() {
   renderMathIn(area);
 }
 
-function capNhatHuyHieuAntiCheat() {
-  const countEl = document.getElementById('anticheat-count');
-  countEl.innerText = `${tabSwitchCount} lần`;
-  countEl.className = tabSwitchCount > 0
-    ? "text-sm font-extrabold text-rose-300 text-crisp"
-    : "text-sm font-extrabold text-emerald-300 text-crisp";
+function renderWrongAnswerSummary(results) {
+  const area = document.getElementById('room-wrong-answers');
+  area.innerHTML = '';
+
+  if (results.length === 0) {
+    const emptyMessage = document.createElement('p');
+    emptyMessage.className = 'exam-result-empty';
+    emptyMessage.textContent = 'Không có câu sai. Bạn đã trả lời đúng tất cả!';
+    area.appendChild(emptyMessage);
+    return;
+  }
+
+  results.forEach(({ question, questionNumber, selected }) => {
+    const card = document.createElement('article');
+    card.className = 'exam-wrong-answer';
+
+    const prompt = document.createElement('p');
+    prompt.className = 'exam-wrong-question';
+    prompt.textContent = `Câu ${questionNumber}: ${question.text}`;
+
+    const selectedAnswer = document.createElement('p');
+    selectedAnswer.className = 'exam-wrong-user';
+    selectedAnswer.textContent = selected === undefined
+      ? 'cậu chưa chọn đáp án.'
+      : `cậu chọn: ${String.fromCharCode(65 + selected)}. ${question.options[selected]}`;
+
+    const correctAnswer = document.createElement('p');
+    correctAnswer.className = 'exam-wrong-correct';
+    correctAnswer.textContent = `Đáp án đúng: ${String.fromCharCode(65 + question.correct)}. ${question.options[question.correct]}`;
+
+    card.append(prompt, selectedAnswer, correctAnswer);
+    area.appendChild(card);
+  });
+
+  renderMathIn(area);
 }
 
 export function vaoPhongThiThang(examData, doShuffleQ, doShuffleA, mode = 'exam', customQuestions = null) {
@@ -221,7 +251,9 @@ export function vaoPhongThiThang(examData, doShuffleQ, doShuffleA, mode = 'exam'
     lastShuffleA: doShuffleA
   };
   isSubmitted = false;
+  examInterrupted = false;
   tabSwitchCount = 0;
+  lastLeaveTime = 0;
   userAnswers = {};
   flaggedQuestions = {};
 
@@ -233,25 +265,21 @@ export function vaoPhongThiThang(examData, doShuffleQ, doShuffleA, mode = 'exam'
 
   if (isPractice) {
     roomContainer.classList.remove('no-select-exam');
-    document.getElementById('room-mode-badge').innerText = "📖 Chế độ Luyện tập";
-    document.getElementById('room-anticheat-lock').classList.add('hidden');
-    document.getElementById('anticheat-badge').classList.add('hidden');
     document.getElementById('timer-box').classList.add('hidden');
     document.getElementById('btn-submit-exam').innerText = "✅ Hoàn thành & Tổng kết";
   } else {
     roomContainer.classList.add('no-select-exam');
-    document.getElementById('room-mode-badge').innerText = "🎯 Chế độ Thi thật";
-    document.getElementById('room-anticheat-lock').classList.remove('hidden');
-    document.getElementById('anticheat-badge').classList.remove('hidden');
     document.getElementById('timer-box').classList.remove('hidden');
     document.getElementById('btn-submit-exam').innerText = "✅ Nộp bài & Xem điểm";
   }
 
-  document.getElementById('room-exam-title').innerText = examData.title;
   document.getElementById('room-result-box').classList.add('hidden');
+  const questionLayout = document.getElementById('room-question-layout');
+  questionLayout.classList.remove('exam-question-layout-hidden');
+  questionLayout.removeAttribute('inert');
+  questionLayout.removeAttribute('aria-hidden');
   document.getElementById('btn-submit-exam').classList.remove('hidden');
 
-  capNhatHuyHieuAntiCheat();
   renderRoomQuestions();
   capNhatDieuHuongVaTienDo();
 
@@ -284,9 +312,10 @@ async function chamDiemBaiThi() {
   isSubmitted = true;
   clearInterval(timerInterval);
 
-  const { currentUser, lastEmailRecipient } = getContextFn();
+  const { currentUser } = getContextFn();
   let correctCount = 0;
   const wrongQuestionsList = [];
+  const wrongQuestionResults = [];
   const total = activeExam.questions.length;
 
   activeExam.questions.forEach((q, qIdx) => {
@@ -295,50 +324,72 @@ async function chamDiemBaiThi() {
       correctCount++;
     } else {
       wrongQuestionsList.push(q);
+      wrongQuestionResults.push({ question: q, questionNumber: qIdx + 1, selected: chosen });
     }
   });
 
   renderRoomQuestions();
+  renderWrongAnswerSummary(wrongQuestionResults);
+  const questionLayout = document.getElementById('room-question-layout');
+  questionLayout.classList.add('exam-question-layout-hidden');
+  questionLayout.setAttribute('inert', '');
+  questionLayout.setAttribute('aria-hidden', 'true');
+  document.getElementById('timer-box').classList.add('hidden');
 
   const isPractice = activeExam.sessionMode === 'practice';
   const score = ((correctCount / total) * 10).toFixed(2);
 
-  document.getElementById('room-result-label').innerText = isPractice ? "Hoàn thành phiên luyện tập" : "Kết quả bài thi chính thức";
+  document.getElementById('room-result-label').innerText = isPractice
+    ? "Hoàn thành phiên luyện tập"
+    : examInterrupted ? "Bài thi đã kết thúc" : "Kết quả bài thi chính thức";
   document.getElementById('room-score-text').innerText = isPractice ? `Đúng ${correctCount}/${total} câu` : `${score} / 10 điểm`;
   document.getElementById('room-detail-text').innerText = isPractice
-    ? "Chế độ luyện tập không tính điểm — chọng có thể làm lại ngay bên dưới!"
-    : `Bạn trả lời đúng ${correctCount} trên tổng số ${total} câu hỏi`;
-  document.getElementById('room-anticheat-summary').innerText = isPractice
-    ? ""
-    : `🛡️ Ghi nhận rời tab / thu nhỏ cửa sổ: ${tabSwitchCount} lần`;
+    ? `Sai ${wrongQuestionsList.length} trên tổng số ${total} câu.`
+    : examInterrupted
+      ? "Bài thi đã tự nộp do rời toàn màn hình hoặc chuyển tab."
+      : `Bạn trả lời đúng ${correctCount} trên tổng số ${total} câu hỏi`;
 
   const btnRetryWrong = document.getElementById('btn-retry-wrong');
   if (wrongQuestionsList.length > 0) {
     btnRetryWrong.classList.remove('hidden');
     btnRetryWrong.innerText = `🔁 Luyện lại ${wrongQuestionsList.length} câu làm sai`;
-    btnRetryWrong.onclick = () => {
+    btnRetryWrong.onclick = async () => {
+      if (document.fullscreenElement === document.documentElement) {
+        try {
+          await document.exitFullscreen();
+        } catch (_) {
+          showGlassModal({
+            title: "Không thể chuyển sang luyện tập",
+            message: "Trình duyệt không cho thoát chế độ toàn màn hình. Hãy thử lại.",
+            icon: "⚠️"
+          });
+          return;
+        }
+      }
       vaoPhongThiThang(activeExam, false, true, 'practice', buildPreparedQuestions(wrongQuestionsList, false, true));
     };
   } else {
     btnRetryWrong.classList.add('hidden');
   }
 
-  document.getElementById('btn-retry-all').onclick = () => {
+  const btnRetryAll = document.getElementById('btn-retry-all');
+  btnRetryAll.classList.toggle('hidden', examInterrupted);
+  btnRetryAll.onclick = async () => {
+    if (examInterrupted) return;
+    const fullscreenTarget = document.documentElement;
+    if (activeExam.sessionMode === 'exam' && document.fullscreenElement !== fullscreenTarget) {
+      try {
+        await fullscreenTarget.requestFullscreen();
+      } catch (_) {
+        showGlassModal({
+          title: "Không thể bắt đầu lại bài thi",
+          message: "Không thể bật toàn màn hình. Hãy cho phép chế độ này trên trình duyệt rồi thử lại.",
+          icon: "⚠️"
+        });
+        return;
+      }
+    }
     vaoPhongThiThang(activeExam, activeExam.lastShuffleQ, activeExam.lastShuffleA, activeExam.sessionMode);
-  };
-
-  document.getElementById('btn-send-score-email').onclick = () => {
-    const userName = currentUser ? (currentUser.displayName || currentUser.email) : "Thí sinh khách";
-    const subject = encodeURIComponent(`[dtgetSinh] Phiếu điểm bài làm: ${activeExam.title}`);
-    const body = encodeURIComponent(
-      `Kết quả bài làm trên hệ thống dtgetSinh:\n` +
-      `- Đề thi: ${activeExam.title}\n` +
-      `- Thí sinh: ${userName}\n` +
-      `- Chế độ: ${isPractice ? 'Luyện tập' : 'Thi thật'}\n` +
-      `- Kết quả: ${isPractice ? `${correctCount}/${total} câu đúng` : `${score}/10 điểm (${correctCount}/${total} câu đúng)`}\n` +
-      `- Số lần rời tab: ${tabSwitchCount} lần`
-    );
-    window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(lastEmailRecipient)}&su=${subject}&body=${body}`, '_blank');
   };
 
   document.getElementById('room-result-box').classList.remove('hidden');
@@ -371,14 +422,50 @@ export function initExamRoomEvents(contextGetter) {
     document.getElementById('pre-exam-overlay').classList.add('hidden');
   };
 
-  document.getElementById('btn-pre-start').onclick = () => {
+  document.getElementById('btn-pre-start').onclick = async () => {
     if (!pendingExamForSetup) return;
     const doQ = document.getElementById('pre-shuffle-q').checked;
     const doA = document.getElementById('pre-shuffle-a').checked;
     const examToLaunch = pendingExamForSetup;
-    pendingExamForSetup = null;
-    document.getElementById('pre-exam-overlay').classList.add('hidden');
-    vaoPhongThiThang(examToLaunch, doQ, doA, selectedSessionMode);
+    const launchMode = selectedSessionMode;
+    const startButton = document.getElementById('btn-pre-start');
+    const startExam = () => {
+      startButton.disabled = false;
+      pendingExamForSetup = null;
+      document.getElementById('pre-exam-overlay').classList.add('hidden');
+      vaoPhongThiThang(examToLaunch, doQ, doA, launchMode);
+    };
+
+    if (launchMode === 'practice') {
+      startExam();
+      return;
+    }
+
+    const fullscreenTarget = document.documentElement;
+    startButton.disabled = true;
+    if (!document.fullscreenEnabled || !fullscreenTarget.requestFullscreen) {
+      startButton.disabled = false;
+      showGlassModal({
+        title: "Không thể bắt đầu thi thật",
+        message: "Trình duyệt này không hỗ trợ chế độ toàn màn hình. Hãy dùng trình duyệt khác để làm bài thi thật.",
+        icon: "⚠️"
+      });
+      return;
+    }
+
+    try {
+      await fullscreenTarget.requestFullscreen();
+    } catch (_) {
+      startButton.disabled = false;
+      showGlassModal({
+        title: "Không thể bắt đầu thi thật",
+        message: "Không thể bật toàn màn hình. Hãy cho phép chế độ này trên trình duyệt rồi thử lại.",
+        icon: "⚠️"
+      });
+      return;
+    }
+
+    startExam();
   };
 
   document.addEventListener('contextmenu', (e) => { if (isStrictExamActive()) e.preventDefault(); });
@@ -401,10 +488,20 @@ export function initExamRoomEvents(contextGetter) {
       const now = Date.now();
       if (now - lastLeaveTime > 1200) {
         lastLeaveTime = now;
+        examInterrupted = true;
         tabSwitchCount++;
-        capNhatHuyHieuAntiCheat();
+        chamDiemBaiThi();
       }
     }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!isStrictExamActive()) return;
+    if (document.fullscreenElement === document.documentElement) return;
+
+    examInterrupted = true;
+    tabSwitchCount++;
+    chamDiemBaiThi();
   });
 
   document.getElementById('btn-submit-exam').onclick = async () => {
@@ -421,8 +518,27 @@ export function initExamRoomEvents(contextGetter) {
     if (ok) chamDiemBaiThi();
   };
 
-  document.getElementById('btn-exit-room').onclick = () => {
+  document.getElementById('btn-exit-room').onclick = async () => {
+    if (isStrictExamActive()) {
+      examInterrupted = true;
+      tabSwitchCount++;
+      chamDiemBaiThi();
+      return;
+    }
+
     clearInterval(timerInterval);
+    if (document.fullscreenElement === document.documentElement) {
+      try {
+        await document.exitFullscreen();
+      } catch (_) {
+        showGlassModal({
+          title: "Không thể thoát phòng thi",
+          message: "Trình duyệt không cho thoát chế độ toàn màn hình. Hãy thử lại.",
+          icon: "⚠️"
+        });
+        return;
+      }
+    }
     document.getElementById('exam-room-container').classList.add('hidden');
     window.history.replaceState({}, document.title, window.location.pathname);
     const { currentUser } = getContextFn();

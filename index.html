@@ -402,22 +402,8 @@
 
   <!-- MÀN HÌNH 2: BẢNG ĐIỀU KHIỂN (CHẾ ĐỘ AZOTA) -->
   <div id="dashboard-container" class="hidden max-w-5xl w-full ios26-liquid-glass ring-1 ring-white/25 p-6 sm:p-8 relative z-10 card-entrance mt-8">
-    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/25">
-      <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-2xl bg-white/20 border border-white/50 flex items-center justify-center text-xl shadow-md overflow-hidden">
-          <img id="user-avatar" src="" alt="Avatar" class="hidden w-full h-full object-cover">
-          <span id="user-emoji">🎓</span>
-        </div>
-        <div>
-          <h2 id="user-name" class="text-lg font-bold text-white text-crisp">Xin chào!</h2>
-          <p id="user-email" class="text-xs text-white/80 text-crisp"></p>
-        </div>
-      </div>
-
-    </div>
-
     <!-- KHUNG STREAK CHUỖI HỌC (IOS 26 LIQUID GLASS) -->
-    <div id="study-streak-card" class="mt-4 p-4 sm:p-5 rounded-3xl panel-glass border border-white/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div id="study-streak-card" class="mt-0 p-4 sm:p-5 rounded-3xl panel-glass border border-white/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="flex items-center gap-3.5">
         <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-300/45 flex items-center justify-center text-3xl shadow-inner shrink-0">
           🔥
@@ -530,10 +516,6 @@
         <div>
           <input type="email" id="notify-email-input" placeholder="✉️ Email nhận thông báo đề mới / điểm (tùy chọn)..." class="liquid-input w-full px-3.5 py-2 rounded-xl text-xs text-white placeholder-white/55 outline-none">
         </div>
-      </div>
-
-      <div class="text-[11px] text-sky-200/90 bg-sky-950/30 border border-sky-300/25 rounded-xl px-3.5 py-2 text-crisp">
-        💡 <strong>Mẹo soạn đề chuẩn:</strong> Bọc công thức Toán/Lý/Hóa trong dấu <code>$...$</code> (ví dụ: <code>$H_2SO_4$</code>, <code>$\frac{1}{2}mv^2$</code>). Trong file Word/MD có thể viết thêm dòng <code>Giải thích: ...</code> sau đáp án để tự động chèn lời giải chi tiết.
       </div>
 
       <div id="questions-builder" class="space-y-4 max-h-[52vh] overflow-y-auto pr-1"></div>
@@ -655,56 +637,49 @@
 
   <!-- MÀN HÌNH 3: PHÒNG THI / LUYỆN TẬP -->
   <div id="exam-room-container" class="hidden max-w-5xl w-full ios26-liquid-glass ring-1 ring-white/25 p-6 sm:p-8 relative z-10 card-entrance mt-8">
-    <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/25">
-      <div>
-        <div class="flex items-center gap-2">
-          <span id="room-mode-badge" class="text-[11px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-sky-500/30 border border-sky-300/50 text-sky-100 font-semibold text-crisp">🎯 Chế độ Thi thật</span>
-          <span id="room-anticheat-lock" class="text-[11px] text-amber-200 font-medium text-crisp">🔒 Chặn copy & chuột phải</span>
-        </div>
-        <h2 id="room-exam-title" class="text-xl font-bold text-white mt-1 text-crisp">Tên đề thi</h2>
+    <div id="room-header" class="flex items-center justify-end gap-3 pb-2">
+      <div id="timer-box" class="liquid-pill px-4 py-2 rounded-xl text-center">
+        <span class="block text-[10px] text-white/75 uppercase text-crisp">Thời gian</span>
+        <span id="room-timer" class="text-base font-extrabold text-amber-300 text-crisp">45:00</span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
-        <div id="anticheat-badge" class="liquid-pill px-3.5 py-2 rounded-xl text-center border-amber-300/40">
-          <span class="block text-[10px] text-white/75 uppercase text-crisp">Rời tab / Thu nhỏ</span>
-          <span id="anticheat-count" class="text-sm font-extrabold text-emerald-300 text-crisp">0 lần</span>
-        </div>
+      <button id="btn-exit-room" class="liquid-pill px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white/85 hover:text-white text-crisp">
+        Thoát
+      </button>
+    </div>
 
-        <div id="timer-box" class="liquid-pill px-4 py-2 rounded-xl text-center">
-          <span class="block text-[10px] text-white/75 uppercase text-crisp">Thời gian</span>
-          <span id="room-timer" class="text-base font-extrabold text-amber-300 text-crisp">45:00</span>
-        </div>
+    <div id="room-question-layout">
+      <div id="room-question-grid" class="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div id="room-questions-area" class="lg:col-span-2 space-y-5 max-h-[60vh] overflow-y-auto pr-1"></div>
 
-        <button id="btn-exit-room" class="liquid-pill px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white/85 hover:text-white text-crisp">
-          Thoát
+        <div id="question-navigation" class="lg:col-span-1 p-4 rounded-2xl panel-glass space-y-4 h-fit">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-sky-200 text-crisp">🧭 Điều hướng câu hỏi</h4>
+            <span id="answered-progress" class="text-[11px] font-semibold text-white/85 text-crisp">0/0 đã làm</span>
+          </div>
+
+          <div class="flex flex-wrap gap-3 text-[10px] text-white/85 text-crisp">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-sky-400 inline-block"></span> Đã chọn</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-400 inline-block"></span> Phân vân</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-white/15 border border-white/30 inline-block"></span> Chưa làm</span>
+          </div>
+
+          <div id="question-palette" class="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-5 gap-2 max-h-[300px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <div id="room-submit-row" class="mt-6 pt-4 border-t border-white/20 flex justify-end">
+        <button id="btn-submit-exam" class="liquid-btn-primary px-8 py-3 rounded-2xl text-sm font-bold text-white text-crisp">
+          ✅ Nộp bài & Xem kết quả
         </button>
       </div>
     </div>
 
-    <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div id="room-questions-area" class="lg:col-span-2 space-y-5 max-h-[60vh] overflow-y-auto pr-1"></div>
-
-      <div class="lg:col-span-1 p-4 rounded-2xl panel-glass space-y-4 h-fit">
-        <div class="flex items-center justify-between">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-sky-200 text-crisp">🧭 Điều hướng câu hỏi</h4>
-          <span id="answered-progress" class="text-[11px] font-semibold text-white/85 text-crisp">0/0 đã làm</span>
-        </div>
-
-        <div class="flex flex-wrap gap-3 text-[10px] text-white/85 text-crisp">
-          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-sky-400 inline-block"></span> Đã chọn</span>
-          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-400 inline-block"></span> Phân vân</span>
-          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-white/15 border border-white/30 inline-block"></span> Chưa làm</span>
-        </div>
-
-        <div id="question-palette" class="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-5 gap-2 max-h-[300px] overflow-y-auto pr-1"></div>
-      </div>
-    </div>
-
-    <div id="room-result-box" class="hidden mt-6 p-5 rounded-2xl bg-emerald-950/55 border border-emerald-300/50 text-center space-y-2">
-      <p id="room-result-label" class="text-xs uppercase tracking-wider text-emerald-200 font-semibold text-crisp">Kết quả bài làm</p>
-      <p id="room-score-text" class="text-3xl font-extrabold text-white text-crisp">10.0 / 10 điểm</p>
-      <p id="room-detail-text" class="text-xs text-white/90 text-crisp">Đúng 50/50 câu</p>
-      <p id="room-anticheat-summary" class="text-[11px] text-amber-200 text-crisp"></p>
+    <div id="room-result-box" class="hidden exam-result-panel mt-6 p-5 rounded-2xl text-center space-y-3" aria-live="polite">
+      <p id="room-result-label" class="exam-result-label text-xs uppercase tracking-wider font-semibold text-crisp">Kết quả bài làm</p>
+      <p id="room-score-text" class="exam-result-score text-3xl font-extrabold text-crisp">10.0 / 10 điểm</p>
+      <p id="room-detail-text" class="exam-result-detail text-xs text-crisp">Đúng 50/50 câu</p>
+      <div id="room-wrong-answers" class="exam-wrong-list"></div>
 
       <div class="pt-3 flex flex-wrap items-center justify-center gap-3">
         <button type="button" id="btn-retry-wrong" class="hidden liquid-pill px-4 py-2 rounded-xl text-xs font-bold text-amber-200 border-amber-300/50 text-crisp">
@@ -713,16 +688,7 @@
         <button type="button" id="btn-retry-all" class="liquid-pill px-4 py-2 rounded-xl text-xs font-bold text-white text-crisp">
           🔄 Làm lại toàn bộ đề
         </button>
-        <button type="button" id="btn-send-score-email" class="liquid-btn-primary px-4 py-2 rounded-xl text-xs font-bold text-white text-crisp">
-          ✉️ Gửi phiếu điểm qua Email
-        </button>
       </div>
-    </div>
-
-    <div class="mt-6 pt-4 border-t border-white/20 flex justify-end">
-      <button id="btn-submit-exam" class="liquid-btn-primary px-8 py-3 rounded-2xl text-sm font-bold text-white text-crisp">
-        ✅ Nộp bài & Xem kết quả
-      </button>
     </div>
   </div>
 

@@ -596,7 +596,7 @@ export async function openProfile() {
     const age = profile.birthYear ? nowY - profile.birthYear : null;
     body.innerHTML = `
       <label class="pf-label">Tên hiển thị</label>
-      <input id="pf-input-name" class="pf-input" maxlength="40" value="${esc(user.displayName || '')}" placeholder="Nhập tên của bạn">
+      <input id="pf-input-name" class="pf-input" maxlength="40" value="${esc(user.displayName || '')}" placeholder="Nhập tên của cậu">
       <label class="pf-label">Năm sinh</label>
       <input id="pf-input-year" class="pf-input" type="number" min="1940" max="${nowY}" value="${esc(profile.birthYear || '')}" placeholder="VD: 2008">
       ${age !== null ? `<div class="pf-hint">Bạn ${age} tuổi.</div>` : ''}

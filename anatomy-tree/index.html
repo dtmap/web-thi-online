@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chuyến du hành Mind Map • dtgetSinh</title>
+  <style>
+    :root {
+      --bg: #fff5f8;
+      --bg-grad: radial-gradient(circle at 20% 10%, #ffe6f0 0%, #fff5f8 50%, #fff9fb 100%);
+      --card: #ffffff;
+      --border: #f8cfe0;
+      --border-strong: #f3a9c8;
+      --text: #5c2a3e;
+      --muted: #9a697c;
+      --accent: #ff4f9a;
+      --accent-soft: #ffe8f1;
+      --shadow-sm: 0 4px 14px rgba(92, 42, 62, 0.06);
+      --shadow-md: 0 12px 30px rgba(255, 79, 154, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-grad);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .title-area {
+      text-align: center;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .title-area h1 {
+      font-size: 1.38rem;
+      margin-top: 5px;
+      font-weight: 800;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.18s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .pill-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .route-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .route-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .route-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .route-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 8px 18px rgba(255, 79, 154, 0.24);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.75fr 0.85fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 26px;
+      padding: 16px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .stage-box {
+      position: relative;
+      width: 100%;
+      height: 620px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #fffcfd;
+      border: 1px solid var(--border);
+    }
+
+    @media (max-width: 680px) {
+      .stage-box {
+        height: 490px;
+      }
+    }
+
+    svg#mindmap-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    /* Hiệu ứng mở / đóng mượt cho các nhánh & thẻ chữ nhật */
+    @keyframes branchPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.86);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .anim-node {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: branchPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .mm-link {
+      fill: none;
+      stroke-linecap: round;
+      transition: stroke-width 0.2s ease, opacity 0.2s ease;
+    }
+
+    .mm-node-group {
+      cursor: pointer;
+    }
+
+    .rect-center {
+      fill: #fff0f6;
+      stroke: #ff4f9a;
+      stroke-width: 2.5;
+      filter: drop-shadow(0 8px 18px rgba(255, 79, 154, 0.14));
+      transition: all 0.2s ease;
+    }
+
+    .mm-node-group:hover .rect-center {
+      fill: #ffe5f0;
+      stroke: #ff2582;
+    }
+
+    .rect-branch {
+      fill: #ffffff;
+      stroke-width: 2;
+      filter: drop-shadow(0 5px 12px rgba(92, 42, 62, 0.07));
+      transition: all 0.2s ease;
+    }
+
+    .mm-node-group:hover .rect-branch {
+      fill: #fff9fb;
+      filter: drop-shadow(0 8px 16px rgba(92, 42, 62, 0.12));
+    }
+
+    .rect-branch.is-selected {
+      fill: #fff0f6;
+      stroke-width: 2.8;
+    }
+
+    .rect-sub {
+      fill: #ffffff;
+      stroke-width: 1.6;
+      filter: drop-shadow(0 3px 9px rgba(92, 42, 62, 0.05));
+      transition: all 0.18s ease;
+    }
+
+    .mm-node-group:hover .rect-sub {
+      fill: #fff7fa;
+    }
+
+    .rect-sub.is-selected {
+      fill: #ffe8f1;
+      stroke-width: 2.4;
+    }
+
+    .txt-center-title {
+      fill: #5c2a3e;
+      font-size: 16px;
+      font-weight: 800;
+      text-anchor: middle;
+    }
+
+    .txt-center-sub {
+      fill: #ff4f9a;
+      font-size: 11px;
+      font-weight: 700;
+      text-anchor: middle;
+    }
+
+    .txt-branch {
+      fill: #5c2a3e;
+      font-size: 13px;
+      font-weight: 800;
+      dominant-baseline: middle;
+    }
+
+    .txt-toggle {
+      font-size: 11px;
+      font-weight: 800;
+      dominant-baseline: middle;
+    }
+
+    .txt-sub {
+      fill: #5c2a3e;
+      font-size: 12px;
+      font-weight: 700;
+      dominant-baseline: middle;
+    }
+
+    .detail-panel {
+      padding: 20px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .detail-panel h2 {
+      font-size: 1.22rem;
+      margin: 10px 0 3px;
+      font-weight: 800;
+    }
+
+    .en-sub {
+      color: var(--accent);
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .info-card {
+      background: #fff8fb;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      font-size: 0.89rem;
+      line-height: 1.55;
+    }
+
+    .hint-foot {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a href="../index.html" class="pill-btn">← Trang chủ</a>
+      <div class="title-area">
+        <span class="badge">🌸 CHUYẾN DU HÀNH CƠ THỂ</span>
+        <h1>Sơ đồ Mind Map Khung Chữ Nhật</h1>
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" id="expand-all-btn" class="pill-btn">Mở hết</button>
+        <button type="button" id="collapse-all-btn" class="pill-btn">Thu gọn</button>
+      </div>
+    </header>
+
+    <nav id="route-bar" class="route-bar" aria-label="Chọn tuyến du hành"></nav>
+
+    <main class="grid">
+      <section class="panel">
+        <div class="stage-box">
+          <svg id="mindmap-svg" viewBox="0 0 1040 620" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <p class="hint-foot">Bấm vào từng ô chữ nhật nhánh chính để mở/thu gọn nhánh con • Bấm ô bất kỳ để xem chi tiết bên phải ✨</p>
+      </section>
+
+      <aside class="panel detail-panel" id="detail-panel">
+        <p class="muted">Chọn một khung trên sơ đồ để xem chi tiết nha chọng ✨</p>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const MAPS = [
+      {
+        id: 'humerus-map',
+        title: '🦴 Xương cánh tay',
+        center: {
+          id: 'humerus',
+          title: 'Xương cánh tay',
+          sub: 'Humerus • Trạm gốc',
+          en: 'Humerus • /ˈhjuː.mə.rəs/',
+          summary: 'Xương dài vùng cánh tay, khớp ổ chảo xương vai ở trên và xương quay – trụ ở dưới.',
+          clinical: 'Gãy 1/3 giữa thân xương dễ liên quan thần kinh quay chạy trong rãnh xoắn.'
+        },
+        branches: [
+          {
+            id: 'muscles-main',
+            label: 'Cơ bám',
+            color: '#9b5de5',
+            side: 'top-left',
+            en: 'Arm muscles',
+            summary: 'Nhóm cơ bám trên xương cánh tay tham gia vận động vai và khuỷu.',
+            clinical: 'Đánh giá sức cơ và tầm vận động sau chấn thương hoặc bất động.',
+            children: [
+              { id: 'biceps', label: 'Cơ nhị đầu', en: 'Biceps brachii', summary: 'Nguyên ủy: củ trên ổ chảo & mỏm quạ; bám tận: lồi củ quay.', clinical: 'Gấp khuỷu & ngửa cẳng tay; phản xạ gân liên quan C5–C6.' },
+              { id: 'triceps', label: 'Cơ tam đầu', en: 'Triceps brachii', summary: '3 đầu bám tận vào mỏm khuỷu xương trụ.', clinical: 'Duỗi khuỷu; cơ đối vận chính của cơ nhị đầu.' },
+              { id: 'brachialis', label: 'Cơ cánh tay', en: 'Brachialis', summary: 'Nằm sâu dưới cơ nhị đầu, bám lồi củ xương trụ.', clinical: 'Gấp khuỷu ổn định ở mọi tư thế sấp/ngửa cẳng tay.' }
+            ]
+          },
+          {
+            id: 'vessels-nerves',
+            label: 'Mạch & TK',
+            color: '#00a896',
+            side: 'top-right',
+            en: 'Vessels & Nerves',
+            summary: 'Mạch máu và dây thần kinh đi sát hoặc chui qua các rãnh xương cánh tay.',
+            clinical: 'Mốc giải phẫu quan trọng để tránh tổn thương thần kinh – mạch thứ phát.',
+            children: [
+              { id: 'radial-nerve', label: 'TK quay', en: 'Radial nerve', summary: 'Đi trong rãnh thần kinh quay mặt sau thân xương.', clinical: 'Tổn thương dễ gây dấu hiệu bàn tay rũ (wrist drop).' },
+              { id: 'musculocutaneous', label: 'TK cơ bì', en: 'Musculocutaneous n.', summary: 'Chi phối cơ cánh tay trước & cảm giác cẳng tay ngoài.', clinical: 'Tổn thương làm yếu gấp khuỷu và giảm cảm giác cẳng tay ngoài.' },
+              { id: 'deep-brachial', label: 'ĐM cánh tay sâu', en: 'Deep brachial a.', summary: 'Đi cùng thần kinh quay nuôi vùng cánh tay sau.', clinical: 'Góp phần tạo vòng nối mạch quanh khớp khuỷu.' }
+            ]
+          },
+          {
+            id: 'landmarks',
+            label: 'Mốc & Khớp',
+            color: '#e08e0b',
+            side: 'bottom-left',
+            en: 'Joints & Landmarks',
+            summary: 'Đầu trên khớp vai, đầu dưới khớp khuỷu và các mốc sờ nắn.',
+            clinical: 'Hỗ trợ định vị cấu trúc, sờ nắn và đo tầm vận động khớp chính xác.',
+            children: [
+              { id: 'shoulder-joint', label: 'Khớp ổ chảo-cánh tay', en: 'Glenohumeral joint', summary: 'Khớp chỏm cầu biên độ rộng nhất cơ thể.', clinical: 'Dễ trật khớp; cần tập kiểm soát khớp vai ổn định trong PHCN.' },
+              { id: 'elbow-joint', label: 'Khớp khuỷu', en: 'Elbow joint', summary: 'Gồm khớp cánh tay-trụ, cánh tay-quay và quay-trụ trên.', clinical: 'Dễ cứng khớp nếu bất động kéo dài sau chấn thương.' },
+              { id: 'deltoid-tuberosity', label: 'Lồi củ delta', en: 'Deltoid tuberosity', summary: 'Vùng bám của cơ delta ở mặt ngoài thân xương.', clinical: 'Mốc giải phẫu dễ nhận diện ở mặt ngoài cánh tay.' }
+            ]
+          },
+          {
+            id: 'function-rehab',
+            label: 'Chức năng PHCN',
+            color: '#2563eb',
+            side: 'bottom-right',
+            en: 'Function & Rehab',
+            summary: 'Vận động chức năng đưa tay tới vị trí và chống đỡ sinh hoạt.',
+            clinical: 'Mục tiêu PHCN là khôi phục tầm vận động, sức cơ và thao tác độc lập.',
+            children: [
+              { id: 'flex-ext-elbow', label: 'Gấp – Duỗi khuỷu', en: 'Flexion & Extension', summary: 'Đưa bàn tay lại gần hoặc ra xa thân mình.', clinical: 'Cần cho ăn uống, chải đầu, mặc áo và chống đỡ.' },
+              { id: 'forearm-rotation', label: 'Sấp – Ngửa cẳng tay', en: 'Pronation & Supination', summary: 'Xoay lòng bàn tay úp hoặc ngửa.', clinical: 'Quan trọng cho vặn nắm cửa, cầm thìa, thao tác đồ vật.' },
+              { id: 'crutch-support', label: 'Chống đỡ & Di chuyển', en: 'Weight-bearing & Transfer', summary: 'Dùng chi trên nâng đỡ khi chuyển tiếp hoặc dùng nạng.', clinical: 'Cần đủ sức cơ duỗi khuỷu và hạ vai.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'cardio-map',
+        title: '💓 Tim & Tuần hoàn',
+        center: {
+          id: 'heart-center',
+          title: 'Hệ tuần hoàn',
+          sub: 'Cardio • Trạm gốc',
+          en: 'Cardiovascular system',
+          summary: 'Tim bơm máu qua hệ động mạch – mao mạch – tĩnh mạch để trao đổi chất.',
+          clinical: 'Thích nghi tim mạch quyết định khả năng gắng sức của người bệnh.'
+        },
+        branches: [
+          {
+            id: 'heart-chambers',
+            label: 'Buồng & Van tim',
+            color: '#9b5de5',
+            side: 'top-left',
+            en: 'Chambers & Valves',
+            summary: '2 tâm nhĩ, 2 tâm thất và các van giữ dòng chảy một chiều.',
+            clinical: 'Hở/hẹp van làm tăng gánh buồng tim và giảm hiệu quả tống máu.',
+            children: [
+              { id: 'lv', label: 'Tâm thất trái', en: 'Left ventricle', summary: 'Bơm máu vào động mạch chủ nuôi toàn thân.', clinical: 'Thành cơ dày nhất để thắng kháng lực hệ thống.' },
+              { id: 'mitral', label: 'Van hai lá', en: 'Mitral valve', summary: 'Ngăn máu trào ngược từ thất trái về nhĩ trái khi tâm thu.', clinical: 'Nghe rõ nhất ở mỏm tim (khoang liên sườn 5 trái).' },
+              { id: 'aortic-valve', label: 'Van ĐM chủ', en: 'Aortic valve', summary: 'Mở khi tâm thu tống máu vào động mạch chủ.', clinical: 'Đóng lại đầu tâm trương tạo tiếng tim thứ hai.' }
+            ]
+          },
+          {
+            id: 'artery-tree',
+            label: 'Động mạch',
+            color: '#00a896',
+            side: 'top-right',
+            en: 'Arterial network',
+            summary: 'Dẫn máu áp lực cao từ tâm thất tới tiểu động mạch và mao mạch.',
+            clinical: 'Độ đàn hồi thành mạch giúp duy trì dòng chảy liên tục.',
+            children: [
+              { id: 'aorta', label: 'Động mạch chủ', en: 'Aorta', summary: 'Động mạch lớn nhất xuất phát từ thất trái.', clinical: 'Phân nhánh nuôi đầu cổ, chi trên, tạng và chi dưới.' },
+              { id: 'arterioles', label: 'Tiểu động mạch', en: 'Arterioles', summary: 'Điều hòa kháng lực ngoại biên và lưu lượng mô.', clinical: 'Co/giãn quyết định phân phối máu khi nghỉ hay vận động.' },
+              { id: 'capillaries', label: 'Mao mạch', en: 'Capillaries', summary: 'Thành mỏng nơi trao đổi khí, dinh dưỡng và chất thải.', clinical: 'Tăng huy động mao mạch ở cơ khi tập luyện.' }
+            ]
+          },
+          {
+            id: 'veins-return',
+            label: 'Tĩnh mạch hồi lưu',
+            color: '#e08e0b',
+            side: 'bottom-left',
+            en: 'Venous return',
+            summary: 'Đưa máu áp lực thấp về nhĩ phải nhờ van tĩnh mạch, bơm cơ và hô hấp.',
+            clinical: 'Bất động lâu dễ giảm hồi lưu tĩnh mạch và ứ trệ chi dưới.',
+            children: [
+              { id: 'venous-valves', label: 'Van tĩnh mạch', en: 'Venous valves', summary: 'Chống dòng máu chảy ngược xuống dưới.', clinical: 'Suy van dễ gây phù và nặng chân cuối ngày.' },
+              { id: 'calf-pump', label: 'Bơm cơ cẳng chân', en: 'Calf muscle pump', summary: 'Cơ bắp chân co bóp ép tĩnh mạch đẩy máu về tim.', clinical: 'Vận động cổ chân/đi bộ giúp cải thiện hồi lưu rõ rệt.' },
+              { id: 'vena-cava', label: 'Tĩnh mạch chủ', en: 'Vena cava', summary: 'Đổ máu tĩnh mạch toàn thân về tâm nhĩ phải.', clinical: 'Chịu ảnh hưởng của thay đổi áp lực lồng ngực khi thở.' }
+            ]
+          },
+          {
+            id: 'exercise-adapt',
+            label: 'Sinh lý & PHCN',
+            color: '#2563eb',
+            side: 'bottom-right',
+            en: 'Physiology & Rehab',
+            summary: 'Liên kết cung lượng tim, huyết áp và tiêu thụ oxy của cơ khi vận động.',
+            clinical: 'Theo dõi nhịp tim và huyết áp giúp kê đơn vận động an toàn.',
+            children: [
+              { id: 'cardiac-output', label: 'Cung lượng tim', en: 'Cardiac output', summary: 'Bằng nhịp tim nhân thể tích nhát bóp.', clinical: 'Tăng khi gắng sức để tăng tưới máu cơ hoạt động.' },
+              { id: 'vo2-muscle', label: 'Tiêu thụ O2 cơ', en: 'Muscle O2 uptake', summary: 'Cơ tăng rút oxy từ máu khi tăng cường độ vận động.', clinical: 'Cải thiện qua tập sức bền tim mạch – hô hấp.' },
+              { id: 'safe-load', label: 'Kiểm soát gắng sức', en: 'Exercise pacing', summary: 'Điều chỉnh cường độ và nghỉ hợp lý.', clinical: 'Tránh quá tải tim mạch trong giai đoạn phục hồi.' }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let currentMapIndex = 0;
+    let expandedBranches = new Set(['muscles-main', 'vessels-nerves', 'landmarks', 'function-rehab']);
+    let selectedInfo = null;
+
+    const svg = document.getElementById('mindmap-svg');
+    const routeBar = document.getElementById('route-bar');
+    const detailPanel = document.getElementById('detail-panel');
+
+    const CX = 520, CY = 310;
+    const CENTER_W = 166, CENTER_H = 74;
+    const BRANCH_W = 148, BRANCH_H = 38;
+    const SUB_W = 158, SUB_H = 32;
+
+    function getCurrentMap() {
+      return MAPS[currentMapIndex] || MAPS[0];
+    }
+
+    function selectItem(item, tagLabel, color) {
+      selectedInfo = { ...item, tagLabel, color };
+      renderDetail();
+      renderSvg();
+    }
+
+    function renderDetail() {
+      const m = getCurrentMap();
+      const item = selectedInfo || { ...m.center, label: m.center.title, tagLabel: 'Chủ đề chính', color: '#ff4f9a' };
+      detailPanel.innerHTML = `
+        <span class="badge" style="color:${item.color || '#ff4f9a'};background:#fff0f7">${item.tagLabel}</span>
+        <h2>${item.label}</h2>
+        <div class="en-sub">${item.en || ''}</div>
+        <div class="info-card"><strong>📌 Liên kết & Cấu trúc:</strong><br>${item.summary}</div>
+        <div class="info-card"><strong>🩺 Chức năng & Lâm sàng:</strong><br>${item.clinical}</div>
+      `;
+    }
+
+    function cubicCurve(x1, y1, x2, y2) {
+      const mx = (x1 + x2) / 2;
+      return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+    }
+
+    function renderSvg() {
+      const map = getCurrentMap();
+      const parts = [];
+
+      // Tọa độ các ô chữ nhật nhánh chính & nhánh con (bên trái / bên phải)
+      const layout = {
+        'top-left': {
+          bx: 235, by: 162,
+          side: 'left',
+          subX: 28,
+          subYs: [62, 162, 262]
+        },
+        'bottom-left': {
+          bx: 235, by: 452,
+          side: 'left',
+          subX: 28,
+          subYs: [368, 452, 536]
+        },
+        'top-right': {
+          bx: 657, by: 162,
+          side: 'right',
+          subX: 854,
+          subYs: [62, 162, 262]
+        },
+        'bottom-right': {
+          bx: 657, by: 452,
+          side: 'right',
+          subX: 854,
+          subYs: [368, 452, 536]
+        }
+      };
+
+      const centerLeftX = CX - CENTER_W / 2;
+      const centerRightX = CX + CENTER_W / 2;
+
+      map.branches.forEach((br) => {
+        const cfg = layout[br.side];
+        const isOpen = expandedBranches.has(br.id);
+        const isBrSel = selectedInfo && selectedInfo.id === br.id;
+
+        const branchMidY = cfg.by + BRANCH_H / 2;
+        const startX = cfg.side === 'left' ? centerLeftX : centerRightX;
+        const startY = CY + (cfg.by < CY ? -16 : 16);
+        const endBranchX = cfg.side === 'left' ? cfg.bx + BRANCH_W : cfg.bx;
+
+        // Dây nối từ khung trung tâm tới ô chữ nhật nhánh chính
+        parts.push(`
+          <path class="mm-link" d="${cubicCurve(startX, startY, endBranchX, branchMidY)}"
+            stroke="${br.color}" stroke-width="${isBrSel ? 4.5 : 3}" opacity="${isOpen ? 0.92 : 0.65}" />
+        `);
+
+        // Nếu nhánh đang mở: vẽ dây nối & các ô chữ nhật nhánh con có hiệu ứng pop-in
+        if (isOpen && Array.isArray(br.children)) {
+          br.children.forEach((ch, idx) => {
+            const sy = cfg.subYs[idx] ?? (cfg.by + (idx - 1) * 68);
+            const subMidY = sy + SUB_H / 2;
+            const linkStartX = cfg.side === 'left' ? cfg.bx : cfg.bx + BRANCH_W;
+            const linkEndX = cfg.side === 'left' ? cfg.subX + SUB_W : cfg.subX;
+            const isSubSel = selectedInfo && selectedInfo.id === ch.id;
+
+            parts.push(`
+              <path class="mm-link anim-node" d="${cubicCurve(linkStartX, branchMidY, linkEndX, subMidY)}"
+                stroke="${br.color}" stroke-width="${isSubSel ? 3.5 : 2.2}" opacity="${isSubSel ? 1 : 0.78}" />
+            `);
+
+            parts.push(`
+              <g class="mm-node-group anim-node" data-sub="${br.id}::${ch.id}">
+                <rect x="${cfg.subX}" y="${sy}" width="${SUB_W}" height="${SUB_H}" rx="11"
+                  class="rect-sub ${isSubSel ? 'is-selected' : ''}"
+                  stroke="${isSubSel ? '#ff2582' : br.color}" />
+                <text x="${cfg.subX + 12}" y="${sy + SUB_H / 2 + 0.5}" class="txt-sub">${ch.label}</text>
+              </g>
+            `);
+          });
+        }
+
+        // Ô chữ nhật nhánh chính + nút dấu +/- báo trạng thái đóng mở
+        const toggleText = isOpen ? '−' : '+';
+        parts.push(`
+          <g class="mm-node-group" data-branch="${br.id}">
+            <rect x="${cfg.bx}" y="${cfg.by}" width="${BRANCH_W}" height="${BRANCH_H}" rx="14"
+              class="rect-branch ${isBrSel ? 'is-selected' : ''}"
+              stroke="${isBrSel ? '#ff2582' : br.color}" />
+            <text x="${cfg.bx + 14}" y="${branchMidY + 0.5}" class="txt-branch">${br.label}</text>
+            <rect x="${cfg.bx + BRANCH_W - 30}" y="${cfg.by + 9}" width="20" height="20" rx="6"
+              fill="${isOpen ? br.color : '#fff5f8'}" stroke="${br.color}" stroke-width="1.4" />
+            <text x="${cfg.bx + BRANCH_W - 20}" y="${branchMidY + 0.5}" text-anchor="middle"
+              class="txt-toggle" fill="${isOpen ? '#ffffff' : br.color}">${toggleText}</text>
+          </g>
+        `);
+      });
+
+      // Khung chữ nhật bo tròn chủ đề chính ở giữa
+      const isCenterSel = selectedInfo && selectedInfo.id === map.center.id;
+      parts.push(`
+        <g class="mm-node-group" id="center-node">
+          <rect x="${centerLeftX}" y="${CY - CENTER_H / 2}" width="${CENTER_W}" height="${CENTER_H}" rx="20"
+            class="rect-center" style="stroke:${isCenterSel ? '#ff1f7a' : '#ff4f9a'}" />
+          <text x="${CX}" y="${CY - 4}" class="txt-center-title">${map.center.title}</text>
+          <text x="${CX}" y="${CY + 17}" class="txt-center-sub">${map.center.sub}</text>
+        </g>
+      `);
+
+      svg.innerHTML = parts.join('');
+
+      document.getElementById('center-node').onclick = () => {
+        selectItem({ ...map.center, label: map.center.title }, 'Chủ đề chính', '#ff4f9a');
+      };
+
+      svg.querySelectorAll('[data-branch]').forEach(el => {
+        el.onclick = () => {
+          const bid = el.getAttribute('data-branch');
+          const br = map.branches.find(b => b.id === bid);
+          if (!br) return;
+          if (expandedBranches.has(bid)) expandedBranches.delete(bid);
+          else expandedBranches.add(bid);
+          selectItem(br, 'Nhánh chính • ' + br.label, br.color);
+        };
+      });
+
+      svg.querySelectorAll('[data-sub]').forEach(el => {
+        el.onclick = () => {
+          const [bid, sid] = el.getAttribute('data-sub').split('::');
+          const br = map.branches.find(b => b.id === bid);
+          const ch = br?.children?.find(c => c.id === sid);
+          if (ch) selectItem(ch, 'Nhánh con • ' + br.label, br.color);
+        };
+      });
+    }
+
+    function renderRoutes() {
+      routeBar.innerHTML = MAPS.map((m, i) => `
+        <button type="button" class="route-btn ${i === currentMapIndex ? 'active' : ''}" data-idx="${i}">
+          ${m.title}
+        </button>
+      `).join('');
+
+      routeBar.querySelectorAll('[data-idx]').forEach(btn => {
+        btn.onclick = () => {
+          currentMapIndex = Number(btn.getAttribute('data-idx'));
+          expandedBranches = new Set(getCurrentMap().branches.map(b => b.id));
+          selectedInfo = null;
+          renderRoutes();
+          renderSvg();
+          renderDetail();
+        };
+      });
+    }
+
+    document.getElementById('expand-all-btn').onclick = () => {
+      expandedBranches = new Set(getCurrentMap().branches.map(b => b.id));
+      renderSvg();
+    };
+
+    document.getElementById('collapse-all-btn').onclick = () => {
+      expandedBranches = new Set();
+      renderSvg();
+    };
+
+    renderRoutes();
+    renderSvg();
+    renderDetail();
+  </script>
+</body>
+</html>

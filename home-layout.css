@@ -116,6 +116,61 @@
   #home-container { padding-top: 56px; }
 }
 
+html:fullscreen #exam-room-container {
+  width: 100%;
+  max-width: none !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-y: auto;
+  border-radius: 0;
+}
+
+#room-question-layout.exam-question-layout-hidden {
+  position: fixed !important;
+  top: 0 !important;
+  left: -100000px !important;
+  width: 100vw !important;
+  max-height: 100vh !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+
+.exam-result-panel {
+  color: var(--pk-ink);
+  background: var(--pk-card);
+  border: 2px solid var(--pk-line);
+  box-shadow: 4px 4px 0 var(--pk-shadow);
+}
+.exam-result-label { color: var(--pk-accent); }
+.exam-result-score { color: var(--pk-ink); }
+.exam-result-detail { color: var(--pk-ink-soft); }
+.exam-wrong-list {
+  display: grid;
+  gap: 12px;
+  max-height: 48vh;
+  overflow-y: auto;
+  padding: 2px;
+  text-align: left;
+}
+.exam-wrong-answer {
+  padding: 14px 16px;
+  border: 1px solid var(--pk-line);
+  border-left: 4px solid var(--pk-bad);
+  border-radius: 14px;
+  background: var(--pk-bg2);
+}
+.exam-wrong-question {
+  margin-bottom: 8px;
+  color: var(--pk-ink);
+  font-weight: 700;
+  white-space: pre-line;
+}
+.exam-wrong-user { color: var(--pk-bad); }
+.exam-wrong-correct { color: var(--pk-ok); }
+.exam-result-empty { color: var(--pk-ok); font-weight: 700; }
+
 /* ---------- Bố cục rộng cho các không gian (máy tính) ---------- */
 @media (min-width: 1024px) {
   #dashboard-container,
@@ -248,3 +303,121 @@
 .pf-pet-ic { font-size: 64px; } .pf-pet h4 { margin: 10px 0 6px; font-size: 18px; font-weight: 800; }
 .pf-pet p { font-size: 14px; color: var(--pk-ink-soft); line-height: 1.6; }
 @media (max-width: 480px) { .pf-stats { grid-template-columns: repeat(2, 1fr); } .pf-badges { grid-template-columns: 1fr; } }
+
+html:fullscreen {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+html:fullscreen body {
+  display: block !important;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+html:fullscreen #exam-room-container:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.2vh, 14px);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  max-width: none !important;
+  margin: 0;
+  padding: clamp(12px, 1.5vh, 20px);
+  overflow: hidden;
+  border-radius: 0;
+}
+
+html:fullscreen #room-header {
+  flex: 0 0 auto;
+  padding-bottom: 0;
+}
+
+html:fullscreen #room-question-layout {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+html:fullscreen #room-question-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 0;
+  gap: clamp(8px, 1.2vw, 16px);
+  overflow: hidden;
+}
+
+html:fullscreen #room-questions-area {
+  height: 100%;
+  min-height: 0;
+  max-height: none !important;
+}
+
+html:fullscreen #question-navigation {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+html:fullscreen #question-palette {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
+}
+
+html:fullscreen #room-submit-row {
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding-top: 10px;
+}
+
+html:fullscreen #room-result-box:not(.hidden) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 0;
+  overflow: hidden;
+}
+
+html:fullscreen #room-wrong-answers {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+@media (min-width: 1024px) {
+  html:fullscreen #exam-room-container #room-question-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px) !important;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  html:fullscreen #exam-room-container #question-navigation {
+    position: static;
+    align-self: stretch;
+  }
+}
+
+@media (max-width: 1023px) {
+  html:fullscreen #room-question-grid {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  html:fullscreen #question-navigation {
+    height: auto;
+    max-height: 28vh;
+  }
+}
