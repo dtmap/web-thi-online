@@ -25,6 +25,14 @@ export function phanTichVanBanDeThi(rawText) {
   const optRegex = /^(?:[\-\*\s]*)(\*?)([A-Da-d])[\.\)\:]\s*(.*)$/;
   const ansKeyRegex = /^(?:Đáp án|Answer|Key)\s*[\:\-]?\s*([A-Da-d])(?:[\.\:\-\s]+(.*))?$/i;
   const expRegex = /^(?:Giải thích|Lời giải|Hướng dẫn|Explanation)\s*[\:\-]?\s*(.*)$/i;
+  const chapterRegex = /^(?:Chương|Chapter)\s*[\:\-]\s*(.+)$/i;
+  const topicRegex = /^(?:Chủ đề|Chu de|Topic)\s*[\:\-]\s*(.+)$/i;
+  const difficultyRegex = /^(?:Độ khó|Do kho|Difficulty)\s*[\:\-]\s*(.+)$/i;
+  const difficultyMap = {
+    'dễ': 'easy', 'de': 'easy', 'easy': 'easy',
+    'trung bình': 'medium', 'trung binh': 'medium', 'medium': 'medium', 'tb': 'medium',
+    'khó': 'hard', 'kho': 'hard', 'hard': 'hard'
+  };
 
   for (const line of lines) {
     const cleanLine = line.replace(/\*\*/g, '').trim();
@@ -32,12 +40,22 @@ export function phanTichVanBanDeThi(rawText) {
     const qMatch = cleanLine.match(qHeaderRegex);
     if (qMatch) {
       if (currentQ && currentQ.text) questions.push(currentQ);
-      currentQ = { text: qMatch[1].trim(), options: ["", "", "", ""], correct: 0, imageUrl: "", audioUrl: "", explanation: "" };
+      currentQ = { text: qMatch[1].trim(), options: ["", "", "", ""], correct: 0, imageUrl: "", audioUrl: "", explanation: "", chapter: "", topic: "", difficulty: "" };
       readingExplanation = false;
       continue;
     }
 
     if (!currentQ) continue;
+
+    const chapterMatch = cleanLine.match(chapterRegex);
+    if (chapterMatch) { currentQ.chapter = chapterMatch[1].trim(); continue; }
+    const topicMatch = cleanLine.match(topicRegex);
+    if (topicMatch) { currentQ.topic = topicMatch[1].trim(); continue; }
+    const difficultyMatch = cleanLine.match(difficultyRegex);
+    if (difficultyMatch) {
+      currentQ.difficulty = difficultyMap[difficultyMatch[1].trim().toLowerCase()] || "";
+      continue;
+    }
 
     const expMatch = cleanLine.match(expRegex);
     if (expMatch) {
@@ -156,9 +174,10 @@ export async function xuLyFileTaiLen(file, { parseStatus, titleInput, questionsB
 
     const missingOptsCount = parsedQuestions.filter(q => q.options.some(o => !o)).length;
     const expCount = parsedQuestions.filter(q => q.explanation && q.explanation.trim()).length;
+    const topicCount = parsedQuestions.filter(q => q.topic && q.topic.trim()).length;
     parseStatus.className = "mt-2.5 text-xs font-semibold text-emerald-300 text-crisp";
     parseStatus.innerText = missingOptsCount === 0
-      ? `✅ Đã nhận diện ${parsedQuestions.length} câu hỏi (${expCount} câu có kèm lời giải chi tiết)!`
+      ? `✅ Đã nhận diện ${parsedQuestions.length} câu hỏi (${expCount} câu có lời giải, ${topicCount} câu đã gắn chủ đề)!`
       : `✅ Đã tách ${parsedQuestions.length} câu hỏi (${missingOptsCount} câu cần kiểm tra lại ô đáp án trống).`;
   } catch (err) {
     parseStatus.className = "mt-2.5 text-xs font-semibold text-rose-300 text-crisp";
