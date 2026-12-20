@@ -381,7 +381,7 @@ function injectGeminiWidget() {
       </form>
     </div>
 
-    <button type="button" id="gemini-tutor-fab" title="Hỏi dt ná>⩊<">
+    <button type="button" id="gemini-tutor-fab" title="Hỏi trợ lý AI" aria-label="Mở trợ lý AI">
       <img id="gem-fab-avatar-img" src="${getSavedAvatar()}" alt="Trợ lý AI">
     </button>
   `;

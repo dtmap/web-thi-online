@@ -27,7 +27,7 @@ export const I18N = {
     shuffleADesc: "Xáo trộn 4 lựa chọn và tự cập nhật đáp án đúng",
     cancelBtn: "Hủy",
     startNowBtn: "🚀 Bắt đầu ngay",
-    heroSubtitle: "TRỌNG 18 PROMAX.",
+    heroSubtitle: "Luyện trắc nghiệm, nhớ lâu hơn mỗi ngày.",
     loginTab: "Đăng nhập",
     registerTab: "Tạo tài khoản",
     fullNameLabel: "Họ và tên",
@@ -61,7 +61,7 @@ export const I18N = {
     shuffleADesc: "Randomize choices and auto-track correct answer",
     cancelBtn: "Cancel",
     startNowBtn: "🚀 Start Now",
-    heroSubtitle: "TRONG 18 PROMAX.",
+    heroSubtitle: "Practice quizzes, remember longer every day.",
     loginTab: "Sign In",
     registerTab: "Create Account",
     fullNameLabel: "Full Name",
@@ -392,7 +392,7 @@ export function applyFullPageLanguage(lang = currentLang) {
   try {
     document.title = lang === 'en'
       ? 'dtgetSinh - Smart Quiz & Exam Practice Platform'
-      : 'dtgetSinh - Hệ Thống Thi & Luyện Tập Trắc Nghiệm VIPPRO';
+      : 'dtgetSinh — Luyện trắc nghiệm & từ vựng cho sinh viên y dược';
     if (document.body) {
       processNodeTree(document.body, lang);
     }

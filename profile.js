@@ -4,7 +4,7 @@ import {
   collection, query, orderBy, limit, getDocs
 } from './firebase.js';
 
-const EXP_KEY = 'dtgetsinh_learn_exp';
+import { getExp, addExp, getStudyStats } from './study-core.js';
 const PROFILE_KEY = (uid) => `dtgetsinh_profile_${uid}`;
 
 function esc(s) {
@@ -53,14 +53,11 @@ async function saveProfile(uid, data) {
 }
 
 function getTotalExp() {
-  try { return parseInt(localStorage.getItem(EXP_KEY) || '0', 10) || 0; } catch (e) { return 0; }
+  return getExp();
 }
 
 function addBonusExp(amount) {
-  const cur = getTotalExp();
-  const next = cur + amount;
-  try { localStorage.setItem(EXP_KEY, String(next)); } catch (e) {}
-  return next;
+  return addExp(amount);
 }
 
 function levelInfo(exp) {
@@ -197,18 +194,14 @@ async function collectStats() {
     stats.starred = st.starredIds ? st.starredIds.size : 0;
     stats.bestGame = typeof st.getBestGameScore === 'function' ? st.getBestGameScore() : 0;
 
-    if (typeof st.getStreakMeta === 'function') {
-      const meta = st.getStreakMeta();
-      stats.streak = meta.count;
-      stats.bestStreak = meta.best;
-      stats.freezes = meta.freezes;
-      stats.learnedToday = meta.learnedToday;
-      stats.todayActions = meta.todayActions;
-      stats.goal = meta.goal;
-    } else {
-      stats.streak = typeof st.getDailyStreak === 'function' ? st.getDailyStreak() : 0;
-      stats.bestStreak = stats.streak;
-    }
+    const unified = getStudyStats();
+    stats.exp = unified.exp;
+    stats.streak = unified.streak;
+    stats.bestStreak = unified.bestStreak;
+    stats.freezes = unified.freezes;
+    stats.learnedToday = unified.learnedToday;
+    stats.todayActions = unified.todayActions;
+    stats.goal = unified.goal;
     if (typeof st.getRecent7DaysActivity === 'function') {
       stats.weekDays = st.getRecent7DaysActivity();
     }

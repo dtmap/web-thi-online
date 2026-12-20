@@ -216,6 +216,39 @@
       applySettingsLang(val);
     });
   });
+
+  // 5. Cỡ chữ + giảm chuyển động
+  const FONT_KEY = 'dtgetsinh_font_size_v1';
+  const MOTION_KEY = 'dtgetsinh_reduce_motion_v1';
+  const fontBtns = document.querySelectorAll('[data-font-size]');
+  function applyFontSize(size) {
+    const valid = ['small', 'normal', 'large'].includes(size) ? size : 'normal';
+    document.documentElement.classList.toggle('dtg-font-small', valid === 'small');
+    document.documentElement.classList.toggle('dtg-font-large', valid === 'large');
+    try { localStorage.setItem(FONT_KEY, valid); } catch (_) {}
+    fontBtns.forEach(b => b.classList.toggle('liquid-pill-active', b.getAttribute('data-font-size') === valid));
+  }
+  let savedFont = 'normal';
+  try { savedFont = localStorage.getItem(FONT_KEY) || 'normal'; } catch (_) {}
+  applyFontSize(savedFont);
+  fontBtns.forEach(b => b.addEventListener('click', () => applyFontSize(b.getAttribute('data-font-size'))));
+
+  const motionBtn = document.getElementById('btn-toggle-motion');
+  let reduceMotion = false;
+  try {
+    reduceMotion = localStorage.getItem(MOTION_KEY) === '1'
+      || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  } catch (_) {}
+  function applyMotion() {
+    document.documentElement.classList.toggle('dtg-reduce-motion', reduceMotion);
+    if (motionBtn) {
+      motionBtn.textContent = `Giảm chuyển động: ${reduceMotion ? 'Bật' : 'Tắt'}`;
+      motionBtn.classList.toggle('liquid-pill-active', reduceMotion);
+    }
+    try { localStorage.setItem(MOTION_KEY, reduceMotion ? '1' : '0'); } catch (_) {}
+  }
+  applyMotion();
+  motionBtn?.addEventListener('click', () => { reduceMotion = !reduceMotion; applyMotion(); });
 })();
   
 
@@ -329,93 +362,63 @@ btnBgm?.addEventListener("click", (e) => {
 syncBgmUI();
   
 
-// --- 4. Chuỗi Streak học tập theo ngày (T2 -> CN) ---
-const STREAK_KEY = "dtgetsinh_study_streak_v1";
+// --- 4. Chuỗi Streak: đọc từ study-core (một nguồn chung Azota/Quiz/Hồ sơ) ---
 const DAY_LABELS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
-function getLocalDateKey(date = new Date()) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function getMondayOfCurrentWeek(now = new Date()) {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diff);
-  return d;
-}
-
-function loadStreakData() {
+function readUnifiedStats() {
+  if (window.__dtgStudyStats) return window.__dtgStudyStats;
   try {
-    return JSON.parse(localStorage.getItem(STREAK_KEY)) || { count: 0, lastDate: "", history: [] };
-  } catch {
-    return { count: 0, lastDate: "", history: [] };
+    const uid = localStorage.getItem('dtgetsinh_active_uid_v1') || 'guest';
+    const streakRaw = JSON.parse(localStorage.getItem(`dtgetsinh_quiz_streak_v1_${uid}`) || '{}');
+    const daily = JSON.parse(localStorage.getItem(`dtgetsinh_quiz_daily_log_v1_${uid}`) || '{}');
+    const exp = parseInt(localStorage.getItem(`dtgetsinh_learn_exp_${uid}`) || localStorage.getItem('dtgetsinh_learn_exp') || '0', 10) || 0;
+    const key = (offset) => {
+      const d = new Date(); d.setDate(d.getDate() + offset);
+      return d.toLocaleDateString('en-CA');
+    };
+    const today = key(0), yesterday = key(-1);
+    const week = [];
+    for (let i = -6; i <= 0; i++) {
+      const entry = daily[key(i)] || { actions: 0 };
+      week.push({ date: key(i), actions: entry.actions || 0, active: (entry.actions || 0) > 0 });
+    }
+    return {
+      exp,
+      streak: (streakRaw.lastDate === today || streakRaw.lastDate === yesterday) ? (streakRaw.count || 1) : 0,
+      learnedToday: streakRaw.lastDate === today,
+      todayActions: (daily[today] || {}).actions || 0,
+      goal: parseInt(localStorage.getItem(`dtgetsinh_quiz_daily_goal_v1_${uid}`) || '15', 10) || 15,
+      week
+    };
+  } catch (_) {
+    return { exp: 0, streak: 0, learnedToday: false, todayActions: 0, goal: 15, week: [] };
   }
 }
-
-function saveStreakData(data) {
-  localStorage.setItem(STREAK_KEY, JSON.stringify(data));
-}
-
-window.recordStudyStreak = function () {
-  const today = getLocalDateKey();
-  const yesterdayDate = new Date();
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = getLocalDateKey(yesterdayDate);
-
-  const data = loadStreakData();
-  if (!data.history.includes(today)) {
-    data.history.push(today);
-    if (data.history.length > 60) data.history = data.history.slice(-60);
-  }
-
-  if (data.lastDate === today) {
-    // Đã ghi nhận streak hôm nay
-  } else if (data.lastDate === yesterday) {
-    data.count += 1;
-    data.lastDate = today;
-  } else {
-    data.count = 1;
-    data.lastDate = today;
-  }
-
-  saveStreakData(data);
-  renderStudyStreak();
-};
 
 function renderStudyStreak() {
   const titleEl = document.getElementById("streak-title");
   const subEl = document.getElementById("streak-subtitle");
   const weekEl = document.getElementById("streak-week-days");
   if (!titleEl || !subEl || !weekEl) return;
-
-  const today = getLocalDateKey();
-  const yesterdayDate = new Date();
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = getLocalDateKey(yesterdayDate);
-
-  const data = loadStreakData();
-  const activeCount = (data.lastDate === today || data.lastDate === yesterday) ? data.count : 0;
-  const doneToday = data.lastDate === today;
-
-  titleEl.textContent = `${activeCount} ngày streak`;
-  subEl.textContent = doneToday
-    ? "Hoàn thành xuất sắc luôn! 💖"
-    : (activeCount > 0
+  const stats = readUnifiedStats();
+  titleEl.textContent = `${stats.streak} ngày streak • ✨ ${stats.exp} EXP`;
+  subEl.textContent = stats.learnedToday
+    ? `Hôm nay đã học ${stats.todayActions}/${stats.goal} lượt. Hoàn thành xuất sắc luôn! 💖`
+    : (stats.streak > 0
         ? "Làm 1 đề hoặc ôn từ ngay để giữ chuỗi hôm nay nhé! 🔥"
         : "Bắt đầu học hôm nay để tạo chuỗi mới nào! ✨");
 
-  const monday = getMondayOfCurrentWeek();
+  // Tuần hiện tại T2 -> CN, đánh dấu theo nhật ký học chung.
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  monday.setDate(monday.getDate() + (now.getDay() === 0 ? -6 : 1 - now.getDay()));
+  const activeDates = new Set((stats.week || []).filter(d => d.active).map(d => d.date));
+  const todayKey = now.toLocaleDateString('en-CA');
   weekEl.innerHTML = DAY_LABELS.map((label, idx) => {
-    const cellDate = new Date(monday);
-    cellDate.setDate(monday.getDate() + idx);
-    const cellKey = getLocalDateKey(cellDate);
-    const isDone = data.history.includes(cellKey);
-    const isToday = cellKey === today;
-
+    const cell = new Date(monday); cell.setDate(monday.getDate() + idx);
+    const cellKey = cell.toLocaleDateString('en-CA');
+    const isDone = activeDates.has(cellKey);
+    const isToday = cellKey === todayKey;
     return `
       <div class="flex flex-col items-center gap-1.5">
         <span class="text-[11px] font-bold ${isToday ? "text-amber-300" : "text-white/75"} text-crisp">${label}</span>
@@ -423,20 +426,13 @@ function renderStudyStreak() {
           isDone
             ? "bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_0_12px_rgba(251,146,60,0.65)]"
             : "bg-white/15 border border-white/25 text-transparent"
-        }">
-          ✓
-        </div>
-      </div>
-    `;
+        }">✓</div>
+      </div>`;
   }).join("");
 }
-
-document.getElementById("btn-submit-exam")?.addEventListener("click", () => {
-  window.recordStudyStreak();
-});
-
+window.renderStudyStreak = renderStudyStreak;
+window.addEventListener('dtgetsinh:study-updated', renderStudyStreak);
 renderStudyStreak();
-  
 
 // --- 5. Đồng bộ nút Cài đặt (chỉ hiện ở Trang chủ) & Chế độ tập trung khi làm bài Quiz ---
 (function () {

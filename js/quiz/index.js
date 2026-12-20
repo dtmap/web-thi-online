@@ -1,3 +1,4 @@
+import { getDueReviews } from '../../study-core.js';
 import {
   DECK_STORAGE_KEY,
   STAR_STORAGE_KEY,
@@ -278,6 +279,16 @@ function launchPlayModeDirectly(mode, chosenIds = null) {
   else if (mode === 'blast') startBlastMode();
 }
 
+function prioritizeCards(pool) {
+  const dueIds = new Set(getDueReviews('word').map(e => String(e.id).replace(/^word:/, '')));
+  return [...pool].sort((a, b) => {
+    const score = it => (dueIds.has(it.id) ? 100 : 0)
+      + (starredIds.has(it.id) ? 20 : 0)
+      + (2 - (it.mastery || 0)) * 10;
+    return score(b) - score(a);
+  });
+}
+
 function openPlayModePicker(mode) {
   const allUnits = getPickerUnitNames();
   isPickerUnitDropdownOpen = false;
@@ -302,7 +313,8 @@ function openPlayModePicker(mode) {
   setCurrentQuizTab(mode);
   setRandomGameState(null);
   playPickerConfig.mode = mode;
-  playPickerConfig.selectedIds = new Set(basePool.map(it => it.id));
+  // Mặc định phiên ngắn 20 từ ưu tiên đến hạn/khó, tránh bắt học cả nghìn từ.
+  playPickerConfig.selectedIds = new Set(prioritizeCards(basePool).slice(0, 20).map(it => it.id));
   playPickerConfig.search = '';
   playPickerConfig.mastery = 'ALL';
   playPickerConfig.errorMsg = '';
@@ -565,6 +577,8 @@ function renderPlayWordPickerView(savedScroll = null) {
           <button type="button" id="picker-toggle-visible-btn" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs font-bold text-sky-200 text-crisp">
             ${allVisibleChecked ? '☐ Bỏ chọn list này' : `☑ Chọn list này (${visibleCards.length})`}
           </button>
+          <button type="button" data-picker-quick="10" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs font-bold text-amber-200 text-crisp">⚡ Phiên 10 từ</button>
+          <button type="button" data-picker-quick="20" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs font-bold text-amber-200 text-crisp">⚡ Phiên 20 từ</button>
           <button type="button" id="picker-select-all-pool-btn" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs font-bold text-emerald-200 text-crisp">
             ✦ Chọn tất cả (${basePool.length})
           </button>
@@ -732,6 +746,16 @@ function renderPlayWordPickerView(savedScroll = null) {
     playPickerConfig.errorMsg = '';
     renderPlayWordPickerView(s);
   };
+
+  document.querySelectorAll('[data-picker-quick]').forEach(btn => {
+    btn.onclick = () => {
+      const n = parseInt(btn.dataset.pickerQuick, 10) || 20;
+      const s = capturePickerScroll();
+      playPickerConfig.selectedIds = new Set(prioritizeCards(basePool).slice(0, n).map(it => it.id));
+      playPickerConfig.errorMsg = '';
+      renderPlayWordPickerView(s);
+    };
+  });
 
   document.getElementById('picker-select-all-pool-btn').onclick = () => {
     const s = capturePickerScroll();
@@ -915,6 +939,10 @@ export function initQuizSection() {
           document.getElementById('fc-next-btn')?.click();
         } else if (e.key === 'ArrowLeft') {
           document.getElementById('fc-prev-btn')?.click();
+        } else if (['1', '2', '3'].includes(e.key)) {
+          document.getElementById(`fc-rate-${parseInt(e.key, 10) - 1}`)?.click();
+        } else if (e.key.toLowerCase() === 's') {
+          document.getElementById('fc-speak-btn')?.click();
         }
       }
     });

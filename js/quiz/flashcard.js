@@ -1,3 +1,4 @@
+import { getDueReviews } from '../../study-core.js';
 import {
   quizItems,
   activeUnitFolder,
@@ -33,6 +34,21 @@ import { toggleStarItem } from './library.js';
 // Unit đang học ('ALL' hoặc tên unit) và mục đang xem (0 chưa học, 1 đang nhớ, 2 đã thuộc)
 let fcUnit = 'ALL';
 let fcView = 0;
+let fcSessionSize = 20; // 10 | 20 | 0 = tất cả
+let fcSessionIds = null;
+
+function pickSessionDeck(unit) {
+  const all = buildUnitDeck(unit);
+  if (!fcSessionSize || all.length <= fcSessionSize) { fcSessionIds = null; return all; }
+  const dueIds = new Set(getDueReviews('word').map(e => String(e.id).replace(/^word:/, '')));
+  const sorted = [...all].sort((a, b) => {
+    const score = it => (dueIds.has(it.id) ? 100 : 0) + (starredIds.has(it.id) ? 20 : 0) + (2 - (it.mastery || 0)) * 10;
+    return score(b) - score(a);
+  });
+  const picked = sorted.slice(0, fcSessionSize);
+  fcSessionIds = new Set(picked.map(it => it.id));
+  return picked;
+}
 
 const VIEW_META = [
   { lvl: 0, icon: '★', label: 'Chưa học', on: 'bg-rose-400/25 border-rose-300 text-rose-100' },
@@ -57,7 +73,7 @@ export function startFlashcardMode(focusCardId = null) {
   setCurrentQuizTab('flashcard');
   resetInteractiveModes();
   fcUnit = activeUnitFolder;
-  setFcDeck(buildUnitDeck(fcUnit));
+  setFcDeck(pickSessionDeck(fcUnit));
   fcView = 0;
   setFcIndex(0);
   if (focusCardId) {
@@ -78,7 +94,8 @@ export function renderFlashcardMode() {
   if (!stage) return;
 
   // Đồng bộ lại deck nếu số thẻ trong unit đã đổi (thêm/xóa từ)
-  const fresh = buildUnitDeck(fcUnit);
+  const freshAll = buildUnitDeck(fcUnit);
+  const fresh = fcSessionIds ? freshAll.filter(it => fcSessionIds.has(it.id)) : freshAll;
   if (fcDeck.length !== fresh.length || fcDeck.some(it => !quizItems.includes(it))) {
     const order = new Map(fcDeck.map((it, i) => [it.id, i]));
     setFcDeck([...fresh].sort((x, y) => (order.get(x.id) ?? 1e9) - (order.get(y.id) ?? 1e9)));
@@ -121,6 +138,12 @@ export function renderFlashcardMode() {
         <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" id="fc-voice-toggle" title="Đổi giọng US / UK" class="liquid-pill px-2.5 py-1 rounded-xl text-xs font-bold ${fcVoiceLang === 'en-GB' ? 'text-amber-200' : 'text-sky-200'} text-crisp">${fcVoiceLang === 'en-GB' ? 'UK' : 'US'}</button>
           <button type="button" id="fc-rate-btn" class="liquid-pill px-2.5 py-1 rounded-xl text-xs font-bold text-emerald-200 text-crisp">${fcSpeechRate}x</button>
+          <button type="button" id="fc-speak-btn" title="Phát âm (phím S)" aria-label="Phát âm thẻ hiện tại" class="liquid-pill px-3 py-1 rounded-xl text-xs font-bold text-sky-200 text-crisp">🔊 Nghe</button>
+          <select id="fc-session-size" aria-label="Số thẻ mỗi phiên" class="liquid-input px-2 py-1 rounded-xl text-xs font-bold text-white bg-slate-900/90 border border-white/35 outline-none cursor-pointer">
+            <option value="10" ${fcSessionSize === 10 ? 'selected' : ''}>Phiên 10</option>
+            <option value="20" ${fcSessionSize === 20 ? 'selected' : ''}>Phiên 20</option>
+            <option value="0" ${fcSessionSize === 0 ? 'selected' : ''}>Tất cả</option>
+          </select>
           <button type="button" id="fc-shuffle-btn" class="liquid-pill px-3 py-1 rounded-xl text-xs font-bold text-white/85 text-crisp">🔀 Trộn</button>
           <button type="button" id="fc-exit-card" title="Thoát flashcard" aria-label="Thoát flashcard" class="w-7 h-7 rounded-full bg-slate-900/75 hover:bg-rose-500/35 border border-white/25 text-rose-300 text-xs font-extrabold flex items-center justify-center transition cursor-pointer">✕</button>
         </div>
@@ -128,9 +151,22 @@ export function renderFlashcardMode() {
       <div class="grid grid-cols-3 gap-2">${viewTabsHtml}</div>`;
 
   const bindHeader = () => {
+    document.getElementById('fc-session-size').onchange = (e) => {
+      fcSessionSize = parseInt(e.target.value, 10) || 0;
+      setFcDeck(pickSessionDeck(fcUnit));
+      setFcIndex(0);
+      setFcFlipped(false);
+      triggerQuizRender();
+    };
+    const speakBtn = document.getElementById('fc-speak-btn');
+    if (speakBtn) speakBtn.onclick = (e) => {
+      e.stopPropagation();
+      const cur = getViewDeck()[fcIndex];
+      if (cur) speakText(cur.front, fcVoiceLang, fcSpeechRate);
+    };
     document.getElementById('fc-unit-select').onchange = (e) => {
       fcUnit = e.target.value;
-      setFcDeck(buildUnitDeck(fcUnit));
+      setFcDeck(pickSessionDeck(fcUnit));
       setFcIndex(0);
       setFcFlipped(false);
       triggerQuizRender();
@@ -253,6 +289,7 @@ export function renderFlashcardMode() {
         </button>
       </div>
 
+      <p class="text-center text-[11px] text-white/65 text-crisp">Bấm vào thẻ hoặc phím Space để lật • ←/→ chuyển thẻ • 1/2/3 chấm mức • S phát âm</p>
       <div class="flex items-center justify-between gap-3 pt-1">
         <button type="button" id="fc-prev-btn" class="liquid-pill px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white text-crisp">← Thẻ trước</button>
         <button type="button" id="fc-next-btn" class="liquid-pill px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white text-crisp">Thẻ sau →</button>

@@ -1,5 +1,24 @@
 // Sổ tay câu sai — tự động lưu các câu làm sai, hỗ trợ lọc theo đề/môn, làm lại & xóa từng câu đã thuộc
 import { moChonCheDoVaTronDe } from './exam-room.js';
+import { scheduleReview, removeReview } from './study-core.js';
+
+function startOfDayMs(offsetDays = 0) {
+  const d = new Date(); d.setHours(0,0,0,0);
+  return d.getTime() + offsetDays * 86400000;
+}
+export function isWrongDue(item) {
+  return !item.dueAt || item.dueAt <= startOfDayMs(1) - 1;
+}
+export function getWrongNotebookStats() {
+  loadNotebookFromStorage();
+  const due = notebookCache.filter(isWrongDue).length;
+  return { total: notebookCache.length, due };
+}
+function dueLabel(item) {
+  if (isWrongDue(item)) return '⏰ Đến hạn ôn hôm nay';
+  const days = Math.ceil((item.dueAt - startOfDayMs(0)) / 86400000);
+  return `🗓️ Ôn lại sau ${days} ngày`;
+}
 
 const STORAGE_KEY_BASE = 'dtgetsinh_wrong_notebook_v1';
 let activeAccountUid = null;
@@ -54,9 +73,10 @@ export function setWrongNotebookAccount(uid) {
 export function updateWrongBadgeCount() {
   const badge = document.getElementById('nav-wrong-count');
   if (!badge) return;
-  const count = notebookCache.length;
-  badge.textContent = String(count);
-  badge.classList.toggle('hidden', count === 0);
+  const due = notebookCache.filter(isWrongDue).length;
+  badge.textContent = String(due);
+  badge.title = due > 0 ? `${due} câu đến hạn ôn hôm nay (tổng ${notebookCache.length} câu trong sổ)` : 'Chưa có câu nào đến hạn ôn hôm nay';
+  badge.classList.toggle('hidden', due === 0);
 }
 
 export function addWrongQuestionsManual(examTitle, wrongList) {
@@ -77,15 +97,25 @@ export function addWrongQuestionsManual(examTitle, wrongList) {
       explanation: String(q?.explanation || '').trim(),
       lastWrongChoice: stripAnswerMarker(q?.userChoice || (Number.isInteger(q?.selected) ? opts[q.selected] : '')),
       wrongCount: 1,
+      reps: 0,
+      intervalDays: 1,
+      dueAt: startOfDayMs(1),
       updatedAt: Date.now()
     };
     const fp = normalizeQuestionFingerprint(entry);
     const idx = notebookCache.findIndex(x => normalizeQuestionFingerprint(x) === fp);
     if (idx >= 0) {
-      notebookCache[idx].wrongCount = (notebookCache[idx].wrongCount || 1) + 1;
-      notebookCache[idx].updatedAt = Date.now();
+      const item = notebookCache[idx];
+      item.wrongCount = (item.wrongCount || 1) + 1;
+      item.reps = 0;
+      item.intervalDays = 1;
+      item.dueAt = startOfDayMs(1);
+      item.lastWrongChoice = entry.lastWrongChoice || item.lastWrongChoice;
+      item.updatedAt = Date.now();
+      scheduleReview(`question:${item.id}`, { type: 'question', correct: false, title: item.question });
     } else {
       notebookCache.unshift(entry);
+      scheduleReview(`question:${entry.id}`, { type: 'question', correct: false, title: entry.question });
     }
     count++;
   });
@@ -94,12 +124,16 @@ export function addWrongQuestionsManual(examTitle, wrongList) {
 }
 
 export function removeWrongQuestionById(id) {
+  removeReview(`question:${id}`);
   notebookCache = notebookCache.filter(item => item.id !== id);
   persistNotebookToStorage();
   renderWrongNotebook();
 }
 
 export function clearAllWrongQuestions(filterExam = 'ALL') {
+  notebookCache
+    .filter(item => filterExam === 'ALL' || item.examTitle === filterExam)
+    .forEach(item => removeReview(`question:${item.id}`));
   if (filterExam === 'ALL') {
     notebookCache = [];
   } else {
@@ -119,7 +153,7 @@ function escapeHtml(str) {
 
 function getFilteredWrongItems() {
   const kw = searchKeyword.trim().toLowerCase();
-  return notebookCache.filter(item => {
+  return [...notebookCache].sort((a, b) => (a.dueAt || 0) - (b.dueAt || 0)).filter(item => {
     if (activeSourceFilter !== 'ALL' && item.examTitle !== activeSourceFilter) return false;
     if (!kw) return true;
     const hay = `${item.question} ${(item.options || []).join(' ')} ${item.explanation || ''} ${item.examTitle || ''}`.toLowerCase();
@@ -180,7 +214,7 @@ export function renderWrongNotebook() {
   if (summaryEl) {
     summaryEl.textContent = notebookCache.length === 0
       ? 'Chưa có câu sai nào được lưu — làm đề xong hệ thống sẽ tự gom câu sai vào đây!'
-      : `Đang hiển thị ${filtered.length}/${notebookCache.length} câu cần ôn lại`;
+      : `Đang hiển thị ${filtered.length}/${notebookCache.length} câu • ${notebookCache.filter(isWrongDue).length} câu đến hạn ôn hôm nay (sai hôm nay thì mai mới đến hạn, đúng thì giãn dần 1→3→7→14 ngày)`;
   }
 
   if (btnPracticeAll) {
@@ -241,6 +275,9 @@ export function renderWrongNotebook() {
               </span>
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/20 border border-sky-300/35 text-sky-200">
                 📄 ${escapeHtml(item.examTitle || 'Đề luyện tập')}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isWrongDue(item) ? 'bg-amber-400/25 border border-amber-300/50 text-amber-200' : 'bg-white/10 border border-white/25 text-white/80'}">
+                ${dueLabel(item)}${item.reps ? ` • đúng ${item.reps} lượt ôn` : ''}
               </span>
             </div>
             <p class="text-sm font-bold text-white leading-relaxed pt-1 text-crisp">${escapeHtml(item.question)}</p>
@@ -320,9 +357,11 @@ export function initWrongNotebook() {
   const btnPracticeAll = document.getElementById('btn-practice-wrong-notebook');
   if (btnPracticeAll) {
     btnPracticeAll.onclick = () => {
-      const items = getFilteredWrongItems();
-      if (items.length === 0) return;
-      const label = activeSourceFilter === 'ALL' ? `${items.length} câu` : activeSourceFilter;
+      const all = getFilteredWrongItems();
+      if (all.length === 0) return;
+      const due = all.filter(isWrongDue);
+      const items = (due.length > 0 ? due : all).slice(0, 20);
+      const label = due.length > 0 ? `${items.length} câu đến hạn` : `${items.length} câu`;
       startPracticeWrongQuestions(items, label);
     };
   }
@@ -350,12 +389,22 @@ export function initWrongNotebook() {
       const { examTitle, wrongQuestions = [], correctQuestions = [] } = event.detail || {};
       loadNotebookFromStorage();
 
-      // Làm đúng khi ôn lại thì gỡ khỏi sổ; vẫn sai thì addWrongQuestionsManual
-      // sẽ tăng số lần sai của đúng câu đó thay vì tạo bản trùng.
+      // Làm đúng khi ôn lại: giãn lịch SRS 1→3→7→14→30 ngày thay vì xóa ngay,
+      // để chắc chắn nhớ lâu. Muốn xóa hẳn thì bấm "Đã thuộc & Xóa" trong sổ.
+      // Vẫn sai thì addWrongQuestionsManual tăng số lần sai, hẹn mai ôn lại.
       if (correctQuestions.length > 0) {
         const correctFingerprints = new Set(correctQuestions.map(normalizeQuestionFingerprint));
-        notebookCache = notebookCache.filter((item) => !correctFingerprints.has(normalizeQuestionFingerprint(item)));
-        persistNotebookToStorage();
+        let changed = false;
+        notebookCache.forEach((item) => {
+          if (!correctFingerprints.has(normalizeQuestionFingerprint(item))) return;
+          const entry = scheduleReview(`question:${item.id}`, { type: 'question', correct: true, title: item.question });
+          item.reps = entry.reps;
+          item.intervalDays = entry.intervalDays;
+          item.dueAt = entry.dueAt;
+          item.lastCorrectAt = Date.now();
+          changed = true;
+        });
+        if (changed) persistNotebookToStorage();
       }
 
       const savedCount = addWrongQuestionsManual(examTitle, wrongQuestions);

@@ -1,3 +1,4 @@
+import { getExp, recordStudyActivity, scheduleReview } from '../../../study-core.js';
 import {
   learnState,
   setLearnState,
@@ -76,16 +77,15 @@ function saveGroupPref(mode, size) {
   try { localStorage.setItem(GROUP_KEY, JSON.stringify({ mode, size })); } catch (e) {}
 }
 
-// ---- EXP & nhật ký kết quả ----
-const EXP_KEY = 'dtgetsinh_learn_exp';
+// ---- EXP & nhật ký kết quả (một nguồn chung ở study-core) ----
 const EXP_FIRST_TRY = 10;
 const EXP_RETRY = 5;
 
 function getTotalExp() {
-  try { return parseInt(localStorage.getItem(EXP_KEY) || '0', 10) || 0; } catch (e) { return 0; }
+  return getExp();
 }
 function addTotalExp(n) {
-  try { localStorage.setItem(EXP_KEY, String(getTotalExp() + n)); } catch (e) {}
+  recordStudyActivity({ exp: n, actions: 1, source: 'learn' });
 }
 
 function logAnswer(card, isRight) {
@@ -99,7 +99,9 @@ function logAnswer(card, isRight) {
     addTotalExp(gain);
   } else {
     row.wrongs += 1;
+    scheduleReview(`word:${card.id}`, { type: 'word', correct: false, title: card.front });
   }
+  if (isRight) scheduleReview(`word:${card.id}`, { type: 'word', correct: row.wrongs === 0, title: card.front });
 }
 
 // Tổng kết: danh sách từ đúng / từ sai + EXP cho các id đã chọn

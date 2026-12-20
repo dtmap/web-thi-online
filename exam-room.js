@@ -1,5 +1,7 @@
 import { db, collection, addDoc } from './firebase.js';
 import { renderMathIn, showGlassModal } from './ui.js';
+import { renderResultReview, bindResultReviewFilters, escapeHtml as escReview } from './result-review.js';
+import { recordStudyActivity, saveLastResult, saveExamDraft, clearExamDraft } from './study-core.js';
 
 let pendingExamForSetup = null;
 let selectedSessionMode = 'exam';
@@ -12,6 +14,29 @@ let timerInterval = null;
 let isSubmitted = false;
 let examInterrupted = false;
 let getContextFn = () => ({ currentUser: null, lastEmailRecipient: '' });
+let sessionStartedAt = 0;
+let currentQuestionIndex = 0;
+let warnedFiveMinutes = false;
+let lastResultDetail = null;
+let reviewFilter = 'all';
+
+export function isListeningQuestion(text) {
+  return /you will hear|listen(ing)? (to|and)|nghe (đoạn|bài|audio)|câu nghe/i.test(String(text || ''));
+}
+function persistDraft() {
+  if (!activeExam || isSubmitted || activeExam.isGuestTrial || activeExam.isPreview) return;
+  if (Object.keys(userAnswers).length === 0 && Object.keys(flaggedQuestions).length === 0) return;
+  saveExamDraft({
+    examId: activeExam.id || '',
+    title: activeExam.title || '',
+    duration: activeExam.duration || 45,
+    sessionMode: activeExam.sessionMode,
+    questions: activeExam.questions,
+    userAnswers,
+    flaggedQuestions,
+    startedAt: sessionStartedAt
+  });
+}
 
 export function shuffleArray(arr) {
   const copy = [...arr];
@@ -106,7 +131,12 @@ function capNhatDieuHuongVaTienDo() {
   if (!activeExam) return;
   const total = activeExam.questions.length;
   const answeredCount = Object.keys(userAnswers).length;
-  document.getElementById('answered-progress').innerText = `${answeredCount}/${total} đã làm`;
+  const pct = total ? Math.round((answeredCount / total) * 100) : 0;
+  document.getElementById('answered-progress').innerText = `${answeredCount}/${total} đã làm (${pct}%)`;
+  const bar = document.getElementById('room-progress-bar');
+  if (bar) bar.style.width = `${pct}%`;
+  const firstBtn = document.getElementById('btn-first-unanswered');
+  if (firstBtn) firstBtn.classList.toggle('hidden', answeredCount >= total);
 
   const palette = document.getElementById('question-palette');
   palette.innerHTML = "";
@@ -137,6 +167,7 @@ function capNhatDieuHuongVaTienDo() {
     btn.className = cls;
 
     btn.onclick = () => {
+      currentQuestionIndex = i;
       const targetCard = document.getElementById(`room-q-card-${i}`);
       if (targetCard) targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
@@ -158,19 +189,21 @@ function renderRoomQuestions() {
     const qBox = document.createElement('div');
     qBox.id = `room-q-card-${qIdx}`;
     qBox.className = `p-4 rounded-2xl bg-slate-950/35 border space-y-3 transition-all ${isFlagged ? 'border-amber-300/80 shadow-[0_0_15px_rgba(251,191,36,0.2)]' : 'border-white/25'}`;
-    const formattedText = q.text.replace(/\n/g, '<br>');
+    const formattedText = escReview(q.text).replace(/\n/g, '<br>');
 
     let mediaHtml = "";
     if (q.imageUrl) {
-      mediaHtml += `<div class="mt-2"><img src="${q.imageUrl}" alt="Hình minh họa câu ${qIdx + 1}" class="max-h-60 rounded-xl border border-white/25 object-contain mx-auto"></div>`;
+      mediaHtml += `<div class="mt-2"><img src="${escReview(q.imageUrl)}" alt="Hình minh họa câu ${qIdx + 1}" class="max-h-60 rounded-xl border border-white/25 object-contain mx-auto"></div>`;
     }
     if (q.audioUrl) {
-      mediaHtml += `<div class="mt-2"><audio controls class="w-full h-9 rounded-lg"><source src="${q.audioUrl}">Trình duyệt không hỗ trợ audio.</audio></div>`;
+      mediaHtml += `<div class="mt-2"><audio controls preload="none" class="w-full h-9 rounded-lg" src="${escReview(q.audioUrl)}">Trình duyệt không hỗ trợ audio.</audio></div>`;
+    } else if (isListeningQuestion(q.text)) {
+      mediaHtml += `<div class="mt-2 p-2.5 rounded-xl bg-rose-500/15 border border-rose-300/40 text-[11px] font-semibold text-rose-200 text-crisp">⚠️ Câu nghe này đang thiếu file audio. Báo người soạn đề gắn audio vào nha.</div>`;
     }
 
     let explanationHtml = "";
     if (showFeedbackNow && q.explanation && q.explanation.trim()) {
-      const formattedExp = q.explanation.replace(/\n/g, '<br>');
+      const formattedExp = escReview(q.explanation).replace(/\n/g, '<br>');
       explanationHtml = `
         <div class="mt-3 p-3.5 rounded-xl bg-amber-950/40 border border-amber-300/40 text-xs text-amber-100 leading-relaxed text-crisp">
           <p class="font-bold text-amber-300 mb-1">💡 Giải thích đáp án (${labels[q.correct]}):</p>
@@ -196,6 +229,8 @@ function renderRoomQuestions() {
     qBox.querySelector('.btn-flag-q').onclick = () => {
       flaggedQuestions[qIdx] = !flaggedQuestions[qIdx];
       if (!flaggedQuestions[qIdx]) delete flaggedQuestions[qIdx];
+      currentQuestionIndex = qIdx;
+      persistDraft();
       renderRoomQuestions();
       capNhatDieuHuongVaTienDo();
     };
@@ -208,7 +243,7 @@ function renderRoomQuestions() {
       btn.className = `opt-btn liquid-pill ${isSelected && !showFeedbackNow ? 'liquid-pill-active' : ''} p-3 rounded-xl text-left text-xs text-white flex items-center gap-2.5 text-crisp`;
       btn.dataset.q = qIdx;
       btn.dataset.o = oIdx;
-      btn.innerHTML = `<span class="w-6 h-6 rounded-lg bg-white/15 border border-white/35 flex items-center justify-center font-bold shrink-0">${labels[oIdx]}</span><span>${optText}</span>`;
+      btn.innerHTML = `<span class="w-6 h-6 rounded-lg bg-white/15 border border-white/35 flex items-center justify-center font-bold shrink-0">${labels[oIdx]}</span><span>${escReview(optText)}</span>`;
 
       if (showFeedbackNow) {
         if (oIdx === q.correct) {
@@ -235,6 +270,8 @@ function renderRoomQuestions() {
         // thì không được đổi đáp án để làm đẹp điểm nữa.
         if (isSubmitted || (isPractice && userAnswers[qIdx] !== undefined)) return;
         userAnswers[qIdx] = oIdx;
+        currentQuestionIndex = qIdx;
+        persistDraft();
         if (isPractice) {
           renderRoomQuestions();
         } else {
@@ -252,44 +289,15 @@ function renderRoomQuestions() {
   renderMathIn(area);
 }
 
-function renderWrongAnswerSummary(results) {
+function renderResultDetail() {
   const area = document.getElementById('room-wrong-answers');
-  area.innerHTML = '';
-
-  if (results.length === 0) {
-    const emptyMessage = document.createElement('p');
-    emptyMessage.className = 'exam-result-empty';
-    emptyMessage.textContent = 'Không có câu sai. Bạn đã trả lời đúng tất cả!';
-    area.appendChild(emptyMessage);
-    return;
-  }
-
-  results.forEach(({ question, questionNumber, selected }) => {
-    const card = document.createElement('article');
-    card.className = 'exam-wrong-answer';
-
-    const prompt = document.createElement('p');
-    prompt.className = 'exam-wrong-question';
-    prompt.textContent = `Câu ${questionNumber}: ${question.text}`;
-
-    const selectedAnswer = document.createElement('p');
-    selectedAnswer.className = 'exam-wrong-user';
-    selectedAnswer.textContent = selected === undefined
-      ? 'cậu chưa chọn đáp án.'
-      : `cậu chọn: ${String.fromCharCode(65 + selected)}. ${question.options[selected]}`;
-
-    const correctAnswer = document.createElement('p');
-    correctAnswer.className = 'exam-wrong-correct';
-    correctAnswer.textContent = `Đáp án đúng: ${String.fromCharCode(65 + question.correct)}. ${question.options[question.correct]}`;
-
-    card.append(prompt, selectedAnswer, correctAnswer);
-    area.appendChild(card);
-  });
-
+  if (!area || !lastResultDetail) return;
+  area.innerHTML = renderResultReview(lastResultDetail, reviewFilter);
+  bindResultReviewFilters(area, (f) => { reviewFilter = f; renderResultDetail(); });
   renderMathIn(area);
 }
 
-export function vaoPhongThiThang(examData, doShuffleQ, doShuffleA, mode = 'exam', customQuestions = null) {
+export function vaoPhongThiThang(examData, doShuffleQ, doShuffleA, mode = 'exam', customQuestions = null, resume = null) {
   const prepared = customQuestions || buildPreparedQuestions(examData.questions, doShuffleQ, doShuffleA);
   activeExam = {
     ...examData,
@@ -302,12 +310,19 @@ export function vaoPhongThiThang(examData, doShuffleQ, doShuffleA, mode = 'exam'
   examInterrupted = false;
   tabSwitchCount = 0;
   lastLeaveTime = 0;
-  userAnswers = {};
-  flaggedQuestions = {};
+  userAnswers = resume?.userAnswers ? { ...resume.userAnswers } : {};
+  flaggedQuestions = resume?.flaggedQuestions ? { ...resume.flaggedQuestions } : {};
+  sessionStartedAt = resume?.startedAt || Date.now();
+  currentQuestionIndex = 0;
+  warnedFiveMinutes = false;
+  lastResultDetail = null;
+  reviewFilter = 'all';
 
   const isPractice = mode === 'practice';
   document.getElementById('auth-container').classList.add('hidden');
   document.getElementById('dashboard-container').classList.add('hidden');
+  document.getElementById('home-container')?.classList.add('hidden');
+  document.getElementById('quiz-mode-container')?.classList.add('hidden');
   const roomContainer = document.getElementById('exam-room-container');
   roomContainer.classList.remove('hidden');
 
@@ -343,6 +358,15 @@ export function vaoPhongThiThang(examData, doShuffleQ, doShuffleA, mode = 'exam'
       const m = Math.floor(secondsLeft / 60).toString().padStart(2, '0');
       const s = (secondsLeft % 60).toString().padStart(2, '0');
       timerEl.innerText = `${m}:${s}`;
+      const timerBox = document.getElementById('timer-box');
+      if (secondsLeft <= 300 && secondsLeft > 0) {
+        timerEl.classList.add('text-rose-300');
+        timerBox?.classList.add('border-rose-300/70');
+        if (!warnedFiveMinutes && secondsLeft <= 300) {
+          warnedFiveMinutes = true;
+          showGlassModal({ title: '⏰ Sắp hết giờ', message: 'Còn 5 phút nữa là hết giờ làm bài. Kiểm tra các câu chưa làm và câu phân vân nha!', icon: '⏰', confirmText: 'Làm tiếp' });
+        }
+      }
       if (secondsLeft <= 0) {
         clearInterval(timerInterval);
         chamDiemBaiThi();
@@ -407,8 +431,36 @@ async function chamDiemBaiThi() {
     }
   }));
 
+  const durationSec = sessionStartedAt ? Math.max(0, Math.round((Date.now() - sessionStartedAt) / 1000)) : 0;
+  const percent = total ? Math.round((correctCount / total) * 100) : 0;
+  lastResultDetail = {
+    examId: activeExam.id || '',
+    examTitle: activeExam.title,
+    mode: activeExam.sessionMode,
+    questions: activeExam.questions.map(q => ({
+      text: q.text, options: [...q.options], correct: q.correct,
+      explanation: q.explanation || '', imageUrl: q.imageUrl || '', audioUrl: q.audioUrl || ''
+    })),
+    answers: activeExam.questions.map((_, i) => (userAnswers[i] === undefined ? -1 : userAnswers[i])),
+    correctCount,
+    wrongCount: wrongQuestionResults.filter(r => r.selected !== undefined).length,
+    unansweredCount: wrongQuestionResults.filter(r => r.selected === undefined).length,
+    totalQuestions: total,
+    score: total ? Math.round((correctCount / total) * 100) / 10 : 0,
+    percent,
+    durationSec,
+    tabSwitches: tabSwitchCount,
+    timestampMs: Date.now()
+  };
+  clearExamDraft();
+  if (currentUser && !activeExam.isPreview) {
+    // Một nguồn streak/EXP chung: làm đề cũng cộng như học từ.
+    const expGain = Math.min(50, 10 + correctCount * 2);
+    recordStudyActivity({ exp: expGain, actions: Math.max(1, Math.round(total / 5)), source: 'exam' });
+    saveLastResult(lastResultDetail);
+  }
   renderRoomQuestions();
-  renderWrongAnswerSummary(wrongQuestionResults);
+  renderResultDetail();
   const questionLayout = document.getElementById('room-question-layout');
   questionLayout.classList.add('exam-question-layout-hidden');
   questionLayout.setAttribute('inert', '');
@@ -423,10 +475,10 @@ async function chamDiemBaiThi() {
     : examInterrupted ? "Bài thi đã kết thúc" : "Kết quả bài thi chính thức";
   document.getElementById('room-score-text').innerText = isPractice ? `Đúng ${correctCount}/${total} câu` : `${score} / 10 điểm`;
   document.getElementById('room-detail-text').innerText = isPractice
-    ? `Sai ${wrongQuestionsList.length} trên tổng số ${total} câu.`
+    ? `Đúng ${correctCount}/${total} câu (${percent}%) • Sai ${lastResultDetail.wrongCount} • Chưa làm ${lastResultDetail.unansweredCount}. Xem lại từng câu kèm lời giải ở dưới nha.`
     : examInterrupted
       ? "Bài thi đã tự nộp do rời toàn màn hình hoặc chuyển tab."
-      : `Bạn trả lời đúng ${correctCount} trên tổng số ${total} câu hỏi`;
+      : `Bạn trả lời đúng ${correctCount} trên tổng số ${total} câu hỏi (${percent}%). Xem lại từng câu kèm lời giải ở dưới nha.`;
 
   const btnRetryWrong = document.getElementById('btn-retry-wrong');
   if (wrongQuestionsList.length > 0) {
@@ -474,20 +526,16 @@ async function chamDiemBaiThi() {
   document.getElementById('room-result-box').classList.remove('hidden');
   document.getElementById('btn-submit-exam').classList.add('hidden');
 
-  try {
-    await addDoc(collection(db, "results"), {
-      examId: activeExam.id || '',
-      examTitle: activeExam.title,
-      userId: currentUser ? currentUser.uid : 'guest',
-      userName: currentUser ? (currentUser.displayName || currentUser.email) : 'Thí sinh khách',
-      mode: activeExam.sessionMode,
-      score,
-      correctCount,
-      totalQuestions: total,
-      tabSwitches: tabSwitchCount,
-      timestampMs: Date.now()
-    });
-  } catch (_) {}
+  if (!activeExam.isGuestTrial && !activeExam.isPreview) {
+    try {
+      await addDoc(collection(db, "results"), {
+        ...lastResultDetail,
+        score,
+        userId: currentUser ? currentUser.uid : 'guest',
+        userName: currentUser ? (currentUser.displayName || currentUser.email) : 'Thí sinh khách'
+      });
+    } catch (_) {}
+  }
 }
 
 export function initExamRoomEvents(contextGetter) {
@@ -551,7 +599,40 @@ export function initExamRoomEvents(contextGetter) {
   document.addEventListener('copy', (e) => { if (isStrictExamActive()) e.preventDefault(); });
   document.addEventListener('paste', (e) => { if (isStrictExamActive()) e.preventDefault(); });
 
+  document.getElementById('btn-first-unanswered')?.addEventListener('click', () => {
+    if (!activeExam) return;
+    const idx = activeExam.questions.findIndex((_, i) => userAnswers[i] === undefined);
+    if (idx >= 0) {
+      currentQuestionIndex = idx;
+      document.getElementById(`room-q-card-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+
   document.addEventListener('keydown', (e) => {
+    const inRoom = !document.getElementById('exam-room-container').classList.contains('hidden');
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+    if (inRoom && activeExam && !isSubmitted && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const key = e.key.toLowerCase();
+      const optIdx = ['a', 'b', 'c', 'd'].indexOf(key);
+      const numIdx = ['1', '2', '3', '4'].indexOf(key);
+      const pick = optIdx >= 0 ? optIdx : numIdx;
+      if (pick >= 0) {
+        const btn = document.querySelector(`.opt-btn[data-q="${currentQuestionIndex}"][data-o="${pick}"]`);
+        if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
+        currentQuestionIndex = Math.max(0, Math.min(activeExam.questions.length - 1, currentQuestionIndex + delta));
+        document.getElementById(`room-q-card-${currentQuestionIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (key === 'f') {
+        document.querySelector(`#room-q-card-${currentQuestionIndex} .btn-flag-q`)?.click();
+        return;
+      }
+    }
     if (!isStrictExamActive()) return;
     if (
       e.key === 'F12' ||
@@ -624,7 +705,8 @@ export function initExamRoomEvents(contextGetter) {
     document.getElementById('exam-room-container').classList.add('hidden');
     window.history.replaceState({}, document.title, window.location.pathname);
     const { currentUser } = getContextFn();
-    if (currentUser) {
+    window.dispatchEvent(new CustomEvent('dtgetsinh:exam-exited', { detail: { submitted: isSubmitted } }));
+    if (currentUser && !activeExam?.isGuestTrial) {
       document.getElementById('dashboard-container').classList.remove('hidden');
     } else {
       document.getElementById('auth-container').classList.remove('hidden');

@@ -7,8 +7,11 @@ import {
 } from './firebase.js';
 import { currentLang, I18N, initThemeAndLang, showGlassModal } from './ui.js';
 import { xuLyFileTaiLen } from './parser.js';
-import { moChonCheDoVaTronDe, initExamRoomEvents } from './exam-room.js';
+import { moChonCheDoVaTronDe, initExamRoomEvents, vaoPhongThiThang, isListeningQuestion, stripAnswerMarker, hasAnswerMarker } from './exam-room.js';
 import { initWrongNotebook, renderWrongNotebook, setWrongNotebookAccount } from './wrong-notebook.js';
+import { setStudyAccount, getExamDraft, clearExamDraft, refreshStudyStats } from './study-core.js';
+import { renderTodayDashboard } from './today-dashboard.js';
+import { renderResultReview, bindResultReviewFilters, escapeHtml as escHtml } from './result-review.js';
 
 let initQuizSectionFn = null;
 let stopQuizTimersFn = null;
@@ -35,6 +38,9 @@ const DEFAULT_FOLDERS = ["Sinh học", "Hóa học", "Giải phẫu", "Sinh lý 
 const EXAM_FOLDERS_STORAGE_KEY = 'dtgetsinh_exam_folders_v1';
 let savedExamFolders = [];
 let editingExamId = null;
+let allCachedResults = [];
+let historyDetailFilter = 'all';
+let historyDetailRecord = null;
 
 function getExamFoldersStorageKey(uid = currentUser?.uid) {
   return `${EXAM_FOLDERS_STORAGE_KEY}_${uid || 'guest'}`;
@@ -263,6 +269,71 @@ initExamRoomEvents(() => ({ currentUser, lastEmailRecipient }));
 initWrongNotebook();
 loadQuizBridge();
 
+function refreshTodayDashboards() {
+  ['today-home', 'today-dashboard'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    renderTodayDashboard(el);
+    el.querySelectorAll('[data-today-action]').forEach(btn => {
+      btn.onclick = () => handleTodayAction(btn.dataset.todayAction);
+    });
+  });
+}
+function handleTodayAction(action) {
+  if (action === 'continue-draft') {
+    const draft = getExamDraft();
+    if (draft) {
+      vaoPhongThiThang(
+        { id: draft.examId, title: draft.title, duration: draft.duration },
+        false, false, draft.sessionMode || 'practice', draft.questions,
+        { userAnswers: draft.userAnswers, flaggedQuestions: draft.flaggedQuestions, startedAt: draft.startedAt }
+      );
+    }
+    return;
+  }
+  if (action === 'review-wrong') { switchDashboardTab('wrong'); return; }
+  if (action === 'review-words') { openQuizModeView(); return; }
+  if (action === 'open-history') { switchDashboardTab('history'); return; }
+  switchDashboardTab('exams');
+}
+window.addEventListener('dtgetsinh:study-updated', () => refreshTodayDashboards());
+window.addEventListener('dtgetsinh:exam-exited', () => {
+  refreshTodayDashboards();
+  taiDanhSachDeThi().catch(() => {});
+});
+
+// --- Làm thử cho khách + trang thông tin ---
+const GUEST_TRIAL_EXAM = {
+  id: 'guest-trial',
+  title: 'Làm thử dtgetSinh (8 câu)',
+  duration: 10,
+  isGuestTrial: true,
+  questions: [
+    { text: 'Xương nào sau đây thuộc xương sọ não?', options: ['Xương trán', 'Xương gò má', 'Xương hàm trên', 'Xương mũi'], correct: 0, explanation: '8 xương sọ não gồm trán, đỉnh (2), thái dương (2), chẩm, bướm và sàng. Gò má, hàm trên, mũi là xương mặt.' },
+    { text: 'Khớp thái dương – hàm thuộc loại khớp nào?', options: ['Khớp bất động', 'Khớp động (khớp hoạt dịch)', 'Khớp sụn', 'Khớp sợi'], correct: 1, explanation: 'Khớp thái dương – hàm là khớp hoạt dịch, cho phép há miệng, đưa hàm ra trước và sang bên.' },
+    { text: 'Đơn vị cấu tạo và chức năng cơ bản của cơ thể sống là gì?', options: ['Mô', 'Cơ quan', 'Tế bào', 'Hệ cơ quan'], correct: 2, explanation: 'Tế bào là đơn vị cấu tạo và chức năng cơ bản; nhiều tế bào giống nhau tạo thành mô.' },
+    { text: 'Bào quan nào tạo phần lớn ATP cho tế bào?', options: ['Ribosome', 'Bộ máy Golgi', 'Lưới nội chất trơn', 'Ti thể'], correct: 3, explanation: 'Ti thể thực hiện hô hấp tế bào, tạo phần lớn ATP.' },
+    { text: 'In rehabilitation, "range of motion" (ROM) means:', options: ['Tầm vận động của khớp', 'Sức mạnh cơ', 'Thăng bằng đứng', 'Cảm giác sâu'], correct: 0, explanation: 'ROM = range of motion, tầm vận động của một khớp, thường đo bằng thước đo góc (goniometer).' },
+    { text: 'Which word means "đau" in a clinical context?', options: ['Edema', 'Pain', 'Fracture', 'Sprain'], correct: 1, explanation: 'Pain = đau. Edema = phù, fracture = gãy xương, sprain = bong gân.' },
+    { text: 'Xương móng (hyoid bone) có đặc điểm nào?', options: ['Khớp trực tiếp với xương thái dương', 'Là xương dài nhất cơ thể', 'Không khớp trực tiếp với xương nào khác', 'Nằm trong hộp sọ'], correct: 2, explanation: 'Xương móng treo bởi cơ và dây chằng ở cổ, không khớp trực tiếp với xương nào.' },
+    { text: 'Đốt sống cổ điển hình có đặc điểm nhận diện nào?', options: ['Mỏm gai chẻ đôi và lỗ mỏm ngang', 'Thân đốt sống lớn nhất', 'Không có mỏm gai', 'Có hố sườn trên thân'], correct: 0, explanation: 'Đốt sống cổ điển hình có lỗ ở mỏm ngang (cho động mạch đốt sống đi qua) và mỏm gai thường chẻ đôi.' }
+  ]
+};
+document.getElementById('btn-guest-trial')?.addEventListener('click', () => {
+  vaoPhongThiThang(GUEST_TRIAL_EXAM, false, true, 'practice');
+});
+const INFO_PAGES = {
+  about: ['Giới thiệu dtgetSinh', 'dtgetSinh là web luyện trắc nghiệm và từ vựng cho sinh viên y dược: soạn đề từ Word/PDF/Markdown, làm bài có lời giải, sổ tay câu sai hẹn ôn theo lịch SRS, và kho flashcard chuyên ngành.'],
+  terms: ['Điều khoản sử dụng', 'Dùng dtgetSinh cho mục đích học tập. Nội dung đề và từ vựng do người dùng tự soạn/tải lên và tự chịu trách nhiệm về bản quyền của nội dung đó. Không dùng chế độ Thi thật để gian lận trong kỳ thi chính thức.'],
+  privacy: ['Bảo mật', 'dtgetSinh dùng Firebase để đăng nhập và lưu đề, kết quả, kho từ của tài khoản. Dữ liệu học tập chỉ dùng để hiển thị tiến độ cho chính cậu. Liên hệ dev qua Facebook nếu muốn xóa dữ liệu tài khoản.']
+};
+document.querySelectorAll('[data-info-page]').forEach(btn => {
+  btn.onclick = () => {
+    const [title, message] = INFO_PAGES[btn.dataset.infoPage] || INFO_PAGES.about;
+    showGlassModal({ title, message, icon: '🌸', confirmText: 'Đã hiểu' });
+  };
+});
+
 // =========================================================
 // CHUYỂN TAB TRÊN DASHBOARD (CÁC ĐỀ ĐÃ SOẠN / SOẠN ĐỀ / LỊCH SỬ / QUIZ)
 // =========================================================
@@ -330,6 +401,13 @@ function resetKhungSoanDeMoi() {
 }
 
 function switchDashboardTab(tabName) {
+  if (tabName !== 'exams') {
+    const searchInput = document.getElementById('search-exam-input');
+    if (searchInput && searchInput.value) {
+      searchInput.value = '';
+      document.getElementById('btn-clear-search-exam')?.classList.add('hidden');
+    }
+  }
   if (navWrong) {
     navWrong.className = tabName === 'wrong'
       ? "liquid-pill liquid-pill-active px-4 py-2.5 rounded-2xl text-xs font-bold text-amber-200 border-amber-300/60 text-crisp flex items-center gap-1.5"
@@ -365,7 +443,7 @@ function switchDashboardTab(tabName) {
       folderEl.value = activeFolderFilter;
     }
     if (questionsBuilder && questionsBuilder.children.length === 0) {
-      themKhungCauHoi();
+      if (!restoreExamBuilderDraft()) themKhungCauHoi();
     }
   }
   if (tabName === 'history') {
@@ -596,26 +674,29 @@ function themKhungCauHoi(duLieu = null) {
   const imgUrl = duLieu ? (duLieu.imageUrl || "") : "";
   const audioUrl = duLieu ? (duLieu.audioUrl || "") : "";
   const explanation = duLieu ? (duLieu.explanation || "") : "";
-  const selectedCorrect = duLieu && duLieu.correct !== null && duLieu.correct !== undefined ? duLieu.correct : 0;
+  const hasCorrect = Boolean(duLieu && Number.isInteger(duLieu.correct));
+  const selectedCorrect = hasCorrect ? duLieu.correct : -1;
 
+  const labels = ['A', 'B', 'C', 'D'];
   const div = document.createElement('div');
   div.className = "p-4 rounded-2xl bg-white/10 border border-white/25 space-y-3 question-item";
   div.dataset.correct = selectedCorrect;
+  div.dataset.correctChosen = hasCorrect ? '1' : '';
 
-  const labels = ['A', 'B', 'C', 'D'];
   const lineCount = (qText.match(/\n/g) || []).length + 1;
   const rowsAttr = Math.min(Math.max(lineCount, 2), 8);
 
   div.innerHTML = `
-    <div class="flex items-center justify-between">
+    <div class="flex items-center justify-between gap-2">
       <span class="q-number-label text-xs font-bold text-sky-200 text-crisp">Câu ${index}</span>
-      <button type="button" class="text-[11px] text-rose-300 hover:underline btn-remove-q">Xóa câu này</button>
+      <span class="q-correct-status text-[11px] font-bold ${hasCorrect ? 'text-emerald-300' : 'text-amber-300'} text-crisp">${hasCorrect ? `✓ Đáp án đúng: ${labels[selectedCorrect]}` : '⚠ Chưa chọn đáp án đúng — bấm A/B/C/D'}</span>
+      <button type="button" class="text-[11px] text-rose-300 hover:underline btn-remove-q shrink-0">Xóa câu này</button>
     </div>
-    <textarea rows="${rowsAttr}" placeholder="Nhập nội dung câu hỏi (có thể gõ LaTeX như $x^2 + y^2 = R^2$)..." class="q-text liquid-input w-full px-3 py-2 rounded-xl text-xs text-white placeholder-white/50 outline-none leading-relaxed">${qText}</textarea>
+    <textarea rows="${rowsAttr}" placeholder="Nhập nội dung câu hỏi (có thể gõ LaTeX như $x^2 + y^2 = R^2$)..." class="q-text liquid-input w-full px-3 py-2 rounded-xl text-xs text-white placeholder-white/50 outline-none leading-relaxed">${escHtml(qText)}</textarea>
     
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-      <input type="url" value="${imgUrl.replace(/"/g, '&quot;')}" placeholder="🖼️ Link hình ảnh minh họa (tùy chọn)..." class="q-img-url liquid-input px-3 py-1.5 rounded-xl text-[11px] text-white placeholder-white/50 outline-none">
-      <input type="url" value="${audioUrl.replace(/"/g, '&quot;')}" placeholder="🎧 Link file nghe Audio .mp3/.wav (tùy chọn)..." class="q-audio-url liquid-input px-3 py-1.5 rounded-xl text-[11px] text-white placeholder-white/50 outline-none">
+      <input type="url" value="${escHtml(imgUrl)}" placeholder="🖼️ Link hình ảnh minh họa (tùy chọn)..." class="q-img-url liquid-input px-3 py-1.5 rounded-xl text-[11px] text-white placeholder-white/50 outline-none">
+      <input type="url" value="${escHtml(audioUrl)}" placeholder="🎧 Link file nghe Audio .mp3/.wav (tùy chọn)..." class="q-audio-url liquid-input px-3 py-1.5 rounded-xl text-[11px] text-white placeholder-white/50 outline-none">
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -625,13 +706,13 @@ function themKhungCauHoi(duLieu = null) {
             class="btn-pick-ans w-7 h-7 rounded-lg text-xs font-bold shrink-0 border transition-all ${selectedCorrect === i ? 'bg-emerald-500 border-emerald-200 text-white shadow-[0_0_10px_rgba(16,185,129,0.7)]' : 'bg-white/15 border-white/35 text-white/80 hover:bg-white/25'}">
             ${labels[i]}
           </button>
-          <input type="text" value="${(opts[i] || '').replace(/"/g, '&quot;')}" placeholder="Đáp án ${labels[i]}" class="q-opt-${i} liquid-input flex-1 px-3 py-1.5 rounded-xl text-xs text-white placeholder-white/50 outline-none">
+          <input type="text" value="${escHtml(opts[i] || '')}" placeholder="Đáp án ${labels[i]}" class="q-opt-${i} liquid-input flex-1 px-3 py-1.5 rounded-xl text-xs text-white placeholder-white/50 outline-none">
         </div>
       `).join('')}
     </div>
 
     <div>
-      <textarea rows="2" placeholder="💡 Giải thích đáp án / Lời giải chi tiết (tùy chọn, hỗ trợ LaTeX $...$)..." class="q-explanation liquid-input w-full px-3 py-2 rounded-xl text-xs text-amber-100 placeholder-white/50 outline-none leading-relaxed">${explanation}</textarea>
+      <textarea rows="2" placeholder="💡 Giải thích đáp án / Lời giải chi tiết (tùy chọn, hỗ trợ LaTeX $...$)..." class="q-explanation liquid-input w-full px-3 py-2 rounded-xl text-xs text-amber-100 placeholder-white/50 outline-none leading-relaxed">${escHtml(explanation)}</textarea>
     </div>
   `;
 
@@ -640,6 +721,13 @@ function themKhungCauHoi(duLieu = null) {
     btn.onclick = () => {
       const idx = parseInt(btn.dataset.optIdx, 10);
       div.dataset.correct = idx;
+      div.dataset.correctChosen = '1';
+      const statusEl = div.querySelector('.q-correct-status');
+      if (statusEl) {
+        statusEl.textContent = `✓ Đáp án đúng: ${labels[idx]}`;
+        statusEl.className = 'q-correct-status text-[11px] font-bold text-emerald-300 text-crisp';
+      }
+      scheduleExamDraftSave();
       pickBtns.forEach((b, bIdx) => {
         b.className = bIdx === idx
           ? "btn-pick-ans w-7 h-7 rounded-lg text-xs font-bold shrink-0 border transition-all bg-emerald-500 border-emerald-200 text-white shadow-[0_0_10px_rgba(16,185,129,0.7)]"
@@ -650,11 +738,19 @@ function themKhungCauHoi(duLieu = null) {
 
   const removeBtn = div.querySelector('.btn-remove-q');
   if (removeBtn) {
-    removeBtn.onclick = () => {
+    removeBtn.onclick = async () => {
+      const ok = await showGlassModal({
+        title: 'Xóa câu hỏi này?',
+        message: 'Câu hỏi sẽ bị gỡ khỏi đề đang soạn. Nháp tự động vẫn giữ bản trước khi xóa trong ít phút.',
+        icon: '🗑️', isConfirm: true, confirmText: 'Xóa câu', cancelText: 'Giữ lại'
+      });
+      if (!ok) return;
       div.remove();
       capNhatSoThuTuCauHoi();
+      scheduleExamDraftSave();
     };
   }
+  div.addEventListener('input', scheduleExamDraftSave);
 
   questionsBuilder.appendChild(div);
 }
@@ -714,6 +810,160 @@ if (btnAddQuestion) {
   btnAddQuestion.onclick = () => themKhungCauHoi();
 }
 
+function collectBuilderQuestions({ forPreview = false } = {}) {
+  const items = document.querySelectorAll('.question-item');
+  const questions = [];
+  const warnings = [];
+  const seenPrompts = new Set();
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const qText = item.querySelector('.q-text')?.value.trim() || '';
+    const imageUrl = item.querySelector('.q-img-url')?.value.trim() || '';
+    const audioUrl = item.querySelector('.q-audio-url')?.value.trim() || '';
+    const explanation = item.querySelector('.q-explanation')?.value.trim() || '';
+    const rawOpts = [0, 1, 2, 3].map(n => item.querySelector(`.q-opt-${n}`)?.value.trim() || '');
+    const opts = rawOpts.map(o => stripAnswerMarker(o));
+    const correct = parseInt(item.dataset.correct || '-1', 10);
+    const fail = (msg) => ({ error: `Câu ${i + 1}: ${msg}`, questionIndex: i });
+    if (!qText) return fail('thiếu nội dung câu hỏi.');
+    if (opts.some(o => !o)) return fail('thiếu đáp án A, B, C hoặc D.');
+    if (!item.dataset.correctChosen || correct < 0 || correct > 3) return fail('chưa chọn đáp án đúng (bấm nút A/B/C/D cạnh phương án đúng).');
+    const normOpts = opts.map(o => o.toLowerCase().replace(/\s+/g, ' '));
+    if (new Set(normOpts).size !== normOpts.length) return fail('có hai phương án trùng nhau.');
+    if (rawOpts.some(hasAnswerMarker)) warnings.push(`Câu ${i + 1}: phương án còn dấu * đánh dấu đáp án — hệ thống sẽ tự bỏ dấu khi lưu.`);
+    const promptKey = qText.toLowerCase().replace(/\s+/g, ' ');
+    if (seenPrompts.has(promptKey)) warnings.push(`Câu ${i + 1}: trùng nội dung với một câu trước đó.`);
+    seenPrompts.add(promptKey);
+    if (isListeningQuestion(qText) && !audioUrl) warnings.push(`Câu ${i + 1}: câu nghe nhưng chưa gắn link audio.`);
+    if ((imageUrl && !/^https?:\/\//i.test(imageUrl)) || (audioUrl && !/^https?:\/\//i.test(audioUrl))) {
+      return fail('link ảnh/audio phải bắt đầu bằng http:// hoặc https://');
+    }
+    questions.push({ text: qText, options: opts, correct, imageUrl, audioUrl, explanation });
+  }
+  if (questions.length === 0) return { error: 'Đề thi trống — cần ít nhất 1 câu hỏi.', questionIndex: -1 };
+  return { questions, warnings };
+}
+
+function focusBuilderQuestion(index) {
+  const item = document.querySelectorAll('.question-item')[index];
+  if (item) {
+    item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    item.classList.add('ring-2', 'ring-rose-400');
+    setTimeout(() => item.classList.remove('ring-2', 'ring-rose-400'), 2400);
+  }
+}
+
+// --- Nháp soạn đề tự động ---
+let examDraftSaveTimer = null;
+function examDraftKey() {
+  return `dtgetsinh_exam_builder_draft_${currentUser?.uid || 'guest'}_${editingExamId || 'new'}`;
+}
+function scheduleExamDraftSave() {
+  clearTimeout(examDraftSaveTimer);
+  examDraftSaveTimer = setTimeout(saveExamBuilderDraft, 700);
+}
+function saveExamBuilderDraft() {
+  try {
+    const title = document.getElementById('exam-title')?.value || '';
+    const items = [...document.querySelectorAll('.question-item')].map(item => ({
+      text: item.querySelector('.q-text')?.value || '',
+      options: [0, 1, 2, 3].map(n => item.querySelector(`.q-opt-${n}`)?.value || ''),
+      correct: item.dataset.correctChosen ? parseInt(item.dataset.correct, 10) : null,
+      imageUrl: item.querySelector('.q-img-url')?.value || '',
+      audioUrl: item.querySelector('.q-audio-url')?.value || '',
+      explanation: item.querySelector('.q-explanation')?.value || ''
+    }));
+    const hasContent = title.trim() || items.some(q => q.text.trim() || q.options.some(o => o.trim()));
+    const statusEl = document.getElementById('exam-draft-status');
+    if (!hasContent) {
+      localStorage.removeItem(examDraftKey());
+      if (statusEl) statusEl.textContent = '';
+      return;
+    }
+    localStorage.setItem(examDraftKey(), JSON.stringify({
+      title,
+      folder: document.getElementById('exam-folder')?.value || '',
+      duration: document.getElementById('exam-duration')?.value || 45,
+      questions: items,
+      savedAt: Date.now()
+    }));
+    if (statusEl) statusEl.textContent = `💾 Đã lưu nháp tự động lúc ${new Date().toLocaleTimeString('vi-VN')}`;
+  } catch (_) {}
+}
+function restoreExamBuilderDraft() {
+  try {
+    const raw = localStorage.getItem(examDraftKey());
+    if (!raw) return false;
+    const draft = JSON.parse(raw);
+    if (!draft || !Array.isArray(draft.questions) || draft.questions.length === 0) return false;
+    if (Date.now() - (draft.savedAt || 0) > 7 * 86400000) return false;
+    const titleEl = document.getElementById('exam-title');
+    if (titleEl && !titleEl.value) titleEl.value = draft.title || '';
+    const folderEl = document.getElementById('exam-folder');
+    if (folderEl && !folderEl.value) folderEl.value = draft.folder || '';
+    const durationEl = document.getElementById('exam-duration');
+    if (durationEl && draft.duration) durationEl.value = draft.duration;
+    if (questionsBuilder) {
+      questionsBuilder.innerHTML = '';
+      draft.questions.forEach(q => themKhungCauHoi(q));
+    }
+    const statusEl = document.getElementById('exam-draft-status');
+    if (statusEl) statusEl.textContent = `↩ Đã khôi phục nháp lưu lúc ${new Date(draft.savedAt).toLocaleString('vi-VN')}`;
+    return true;
+  } catch (_) { return false; }
+}
+function clearExamBuilderDraft() {
+  try { localStorage.removeItem(examDraftKey()); } catch (_) {}
+  const statusEl = document.getElementById('exam-draft-status');
+  if (statusEl) statusEl.textContent = '';
+}
+['exam-title', 'exam-folder', 'exam-duration'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input', scheduleExamDraftSave);
+});
+
+document.getElementById('btn-preview-exam')?.addEventListener('click', async () => {
+  const title = document.getElementById('exam-title')?.value.trim() || 'Đề xem trước';
+  const result = collectBuilderQuestions({ forPreview: true });
+  if (result.error) {
+    await showGlassModal({ title: 'Đề chưa hợp lệ', message: result.error, icon: '⚠️' });
+    focusBuilderQuestion(result.questionIndex);
+    return;
+  }
+  vaoPhongThiThang(
+    { id: 'preview', title: `👀 Xem trước: ${title}`, duration: parseInt(document.getElementById('exam-duration')?.value, 10) || 45, isPreview: true, questions: result.questions },
+    false, false, 'practice'
+  );
+});
+
+document.getElementById('btn-download-template')?.addEventListener('click', () => {
+  const template = [
+    '# Tên đề thi của cậu',
+    '',
+    'Câu 1: Nội dung câu hỏi?',
+    'A. Phương án A',
+    'B. Phương án B',
+    '*C. Phương án đúng (đánh dấu * ở đầu)',
+    'D. Phương án D',
+    'Giải thích: Vì sao đáp án đúng...',
+    '',
+    'Câu 2: You will hear a conversation. What does the man mean?',
+    'A. ...',
+    '*B. ...',
+    'C. ...',
+    'D. ...',
+    'Giải thích: ...',
+    '',
+    '<!-- Câu nghe nhớ gắn link audio ở khung soạn đề sau khi tải file lên. -->'
+  ].join('\n');
+  const blob = new Blob([template], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'mau-soan-de-dtgetsinh.md';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
 const btnSaveExam = document.getElementById('btn-save-exam');
 if (btnSaveExam) {
   btnSaveExam.onclick = async () => {
@@ -738,36 +988,21 @@ if (btnSaveExam) {
       return;
     }
 
-    const items = document.querySelectorAll('.question-item');
-    const questions = [];
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      const qText = item.querySelector('.q-text')?.value.trim() || '';
-      const imageUrl = item.querySelector('.q-img-url')?.value.trim() || '';
-      const audioUrl = item.querySelector('.q-audio-url')?.value.trim() || '';
-      const explanation = item.querySelector('.q-explanation')?.value.trim() || '';
-      const opts = [
-        item.querySelector('.q-opt-0')?.value.trim() || '',
-        item.querySelector('.q-opt-1')?.value.trim() || '',
-        item.querySelector('.q-opt-2')?.value.trim() || '',
-        item.querySelector('.q-opt-3')?.value.trim() || ''
-      ];
-      const correct = parseInt(item.dataset.correct || "0", 10);
-      if (!qText || opts.some(o => !o)) {
-        await showGlassModal({
-          title: `Thiếu dữ liệu ở Câu ${i + 1}`,
-          message: `câu ${i + 1} đang thiếu nội dung hoặc thiếu đáp án A, B, C, D. chọng điền đủ rồi lưu nha!`,
-          icon: "⚠️"
-        });
-        return;
-      }
-      questions.push({ text: qText, options: opts, correct, imageUrl, audioUrl, explanation });
-    }
-
-    if (questions.length === 0) {
-      await showGlassModal({ title: "Đề thi trống", message: "cần ít nhất 1 câu hỏi để lưu!", icon: "⚠️" });
+    const collected = collectBuilderQuestions();
+    if (collected.error) {
+      await showGlassModal({ title: 'Đề chưa hợp lệ', message: collected.error, icon: '⚠️' });
+      focusBuilderQuestion(collected.questionIndex);
       return;
     }
+    if (collected.warnings.length > 0) {
+      const proceed = await showGlassModal({
+        title: 'Đề có điểm cần kiểm tra',
+        message: collected.warnings.map(w => `• ${escHtml(w)}`).join('<br>') + '<br><br>Vẫn lưu đề chứ cậu?',
+        icon: '⚠️', isConfirm: true, confirmText: 'Vẫn lưu', cancelText: 'Quay lại sửa'
+      });
+      if (!proceed) return;
+    }
+    const questions = collected.questions;
 
     const saveTextEl = document.getElementById('btn-save-exam-text');
     if (saveTextEl) saveTextEl.innerText = "⏳ đang lưu lên đám mây...";
@@ -831,6 +1066,7 @@ if (btnSaveExam) {
       }
 
       activeFolderFilter = folder;
+      clearExamBuilderDraft();
       resetKhungSoanDeMoi();
       switchDashboardTab('exams');
       await taiDanhSachDeThi();
@@ -973,19 +1209,67 @@ function moChuyenThuMucNhanh(examId, examData) {
   }
 }
 
+function examResultStats(examId) {
+  const mine = allCachedResults.filter(r => r.examId === examId);
+  if (!mine.length) return null;
+  const best = Math.max(...mine.map(r => Number(r.score) || 0));
+  const last = mine.reduce((a, b) => ((b.timestampMs || 0) > (a.timestampMs || 0) ? b : a));
+  return { attempts: mine.length, best, lastAt: last.timestampMs || 0, lastScore: Number(last.score) || 0 };
+}
+
+async function taiCacheKetQua() {
+  try {
+    const snap = await getDocs(collection(db, "results"));
+    const records = [];
+    snap.forEach(d => {
+      const item = d.data();
+      if (!currentUser || item.userId === currentUser.uid) records.push({ id: d.id, ...item });
+    });
+    records.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+    allCachedResults = records;
+  } catch (_) { /* giữ cache cũ */ }
+  return allCachedResults;
+}
+
 function renderFilteredExams() {
   const listEl = document.getElementById('exams-list');
   if (!listEl) return;
   const keyword = document.getElementById('search-exam-input')?.value.trim().toLowerCase() || '';
+  const sortMode = document.getElementById('exam-sort-select')?.value || 'recent';
+  const statusFilter = document.getElementById('exam-status-filter')?.value || 'ALL';
+  document.getElementById('btn-clear-search-exam')?.classList.toggle('hidden', !keyword);
 
   const filtered = allCachedExams.filter(ex => {
     const matchFolder = activeFolderFilter === 'ALL' || getNormalizedFolder(ex) === activeFolderFilter;
-    const matchKeyword = (ex.title || '').toLowerCase().includes(keyword);
-    return matchFolder && matchKeyword;
+    const hay = `${ex.title || ''} ${getNormalizedFolder(ex)} ${ex.authorName || ''}`.toLowerCase();
+    const matchKeyword = !keyword || hay.includes(keyword);
+    const stats = examResultStats(ex.id);
+    const matchStatus = statusFilter === 'ALL'
+      || (statusFilter === 'done' && stats)
+      || (statusFilter === 'not-done' && !stats)
+      || (statusFilter === 'mine' && currentUser && ex.authorId === currentUser.uid);
+    return matchFolder && matchKeyword && matchStatus;
+  });
+  filtered.sort((a, b) => {
+    if (sortMode === 'name') return (a.title || '').localeCompare(b.title || '', 'vi');
+    if (sortMode === 'best') return (examResultStats(b.id)?.best ?? -1) - (examResultStats(a.id)?.best ?? -1);
+    if (sortMode === 'not-done') return (examResultStats(a.id) ? 1 : 0) - (examResultStats(b.id) ? 1 : 0);
+    const ta = a.createdAt?.seconds || a.updatedAt?.seconds || 0;
+    const tb = b.createdAt?.seconds || b.updatedAt?.seconds || 0;
+    return tb - ta;
   });
 
   if (filtered.length === 0) {
-    listEl.innerHTML = `<p class="text-xs text-white/80 text-crisp">hongg có đề thi nào trong ngăn thư mục này.</p>`;
+    listEl.innerHTML = `
+      <div class="p-5 rounded-2xl panel-glass text-center space-y-2.5 md:col-span-2">
+        <p class="text-xs text-white/85 text-crisp">${keyword ? `Không tìm thấy đề nào khớp “${escHtml(keyword)}”.` : 'Chưa có đề thi nào trong ngăn thư mục này.'}</p>
+        ${keyword ? '<button type="button" id="btn-clear-search-empty" class="liquid-pill px-4 py-2 rounded-xl text-xs font-bold text-sky-200 text-crisp">✕ Xóa từ khóa</button>' : ''}
+      </div>`;
+    document.getElementById('btn-clear-search-empty')?.addEventListener('click', () => {
+      const input = document.getElementById('search-exam-input');
+      if (input) input.value = '';
+      renderFilteredExams();
+    });
     return;
   }
 
@@ -1005,17 +1289,19 @@ function renderFilteredExams() {
             <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-400/30 border border-indigo-300/45 text-indigo-100 font-semibold text-crisp">📂 ${folderName}</span>
             <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-400/25 border border-sky-300/40 text-sky-100 font-medium text-crisp">⏱ ${data.duration}p • ${(data.questions || []).length} câu</span>
             ${hasExp ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/40 text-amber-100 text-crisp">💡 Giải thích</span>` : ''}
+            ${(() => { const st = examResultStats(examId); return st
+              ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 text-crisp">🏆 Cao nhất ${st.best}/10 • ${st.attempts} lần làm${st.lastAt ? ` • gần nhất ${new Date(st.lastAt).toLocaleDateString('vi-VN')}` : ''}</span>`
+              : '<span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 border border-white/25 text-white/80 text-crisp">Chưa làm</span>'; })()}
           </div>
           ${canManage ? `
             <div class="flex items-center gap-2 shrink-0">
               <button class="btn-move-folder text-[11px] font-semibold text-sky-200 hover:underline text-crisp" title="Chuyển sang thư mục khác">📂 Ngăn</button>
               <button class="btn-edit-exam text-[11px] font-semibold text-amber-200 hover:underline text-crisp">✏️ Sửa</button>
-              <button class="btn-del-exam text-[11px] text-rose-300 hover:underline text-crisp">Xóa</button>
             </div>
           ` : ''}
         </div>
-        <h4 class="text-sm font-bold text-white mt-2 text-crisp">${data.title}</h4>
-        <p class="text-[11px] text-white/75 mt-0.5 text-crisp">Người tạo: ${data.authorName || 'Thành viên'}</p>
+        <h4 class="text-sm font-bold text-white mt-2 text-crisp">${escHtml(data.title)}</h4>
+        <p class="text-[11px] text-white/75 mt-0.5 text-crisp">Người tạo: ${escHtml(data.authorName || 'Thành viên')}</p>
       </div>
       <div class="flex items-center gap-2 pt-2">
         <button class="btn-start-exam liquid-btn-primary flex-1 py-2 rounded-xl text-xs font-semibold text-white text-crisp">
@@ -1024,6 +1310,7 @@ function renderFilteredExams() {
         <button class="btn-copy-link liquid-pill px-3 py-2 rounded-xl text-xs font-medium text-white text-crisp" title="Copy link gửi cho người khác cùng làm">
           🔗 Copy link
         </button>
+        ${canManage ? '<button class="btn-del-exam liquid-pill px-3 py-2 rounded-xl text-xs font-medium text-rose-300 border-rose-300/40 text-crisp" title="Xóa đề (có thể hoàn tác)">🗑️</button>' : ''}
       </div>
     `;
 
@@ -1078,8 +1365,22 @@ function renderFilteredExams() {
             return;
           }
           if (editingExamId === examId) resetKhungSoanDeMoi();
+          const backup = { ...data };
+          delete backup.id;
           await deleteDoc(doc(db, "exams", examId));
           await taiDanhSachDeThi();
+          const undo = await showGlassModal({
+            title: "Đã xóa đề thi",
+            message: `Đề <strong>"${escHtml(data.title)}"</strong> đã bị xóa. Bấm nhầm thì hoàn tác ngay nha!`,
+            icon: "🗑️",
+            isConfirm: true,
+            confirmText: "↩ Hoàn tác",
+            cancelText: "Đã hiểu"
+          });
+          if (undo) {
+            await addDoc(collection(db, "exams"), { ...backup, restoredAt: serverTimestamp() });
+            await taiDanhSachDeThi();
+          }
         }
       };
     }
@@ -1110,6 +1411,13 @@ async function taiDanhSachDeThi() {
 
 const searchExamInput = document.getElementById('search-exam-input');
 if (searchExamInput) searchExamInput.oninput = () => renderFilteredExams();
+document.getElementById('btn-clear-search-exam')?.addEventListener('click', () => {
+  if (searchExamInput) searchExamInput.value = '';
+  renderFilteredExams();
+  searchExamInput?.focus();
+});
+document.getElementById('exam-sort-select')?.addEventListener('change', () => renderFilteredExams());
+document.getElementById('exam-status-filter')?.addEventListener('change', () => renderFilteredExams());
 
 const btnRefreshExams = document.getElementById('btn-refresh-exams');
 if (btnRefreshExams) btnRefreshExams.onclick = () => taiDanhSachDeThi();
@@ -1117,29 +1425,47 @@ if (btnRefreshExams) btnRefreshExams.onclick = () => taiDanhSachDeThi();
 // =========================================================
 // MỤC 3: LỊCH SỬ & KẾT QUẢ LÀM BÀI
 // =========================================================
+function renderHistoryDetail() {
+  const box = document.getElementById('history-detail');
+  if (!box || !historyDetailRecord) return;
+  const r = historyDetailRecord;
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="p-4 sm:p-5 rounded-3xl panel-glass border border-sky-300/30 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h4 class="text-sm font-extrabold text-white text-crisp">${escHtml(r.examTitle || 'Bài làm')}</h4>
+          <p class="text-[11px] text-white/75 text-crisp">${r.mode === 'practice' ? '📖 Luyện tập' : '🎯 Thi thật'} • ${r.timestampMs ? new Date(r.timestampMs).toLocaleString('vi-VN') : ''} • Đúng ${r.correctCount}/${r.totalQuestions}</p>
+        </div>
+        <button type="button" id="btn-close-history-detail" class="liquid-pill px-3.5 py-2 rounded-xl text-xs font-bold text-white text-crisp">✕ Đóng</button>
+      </div>
+      <div id="history-detail-body"></div>
+    </div>`;
+  const body = box.querySelector('#history-detail-body');
+  body.innerHTML = renderResultReview(r, historyDetailFilter);
+  bindResultReviewFilters(body, (f) => { historyDetailFilter = f; renderHistoryDetail(); });
+  box.querySelector('#btn-close-history-detail').onclick = () => {
+    historyDetailRecord = null;
+    box.classList.add('hidden');
+    box.innerHTML = '';
+  };
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function taiLichSuLamBai() {
   const histEl = document.getElementById('history-list');
   if (!histEl) return;
   histEl.innerHTML = `<p class="text-xs text-white/75 text-crisp">⏳ Đang tải lịch sử làm bài...</p>`;
   try {
-    const snap = await getDocs(collection(db, "results"));
-    const records = [];
-    snap.forEach(d => {
-      const item = d.data();
-      if (!currentUser || item.userId === currentUser.uid) {
-        records.push({ id: d.id, ...item });
-      }
-    });
-    records.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
-
+    const records = await taiCacheKetQua();
     if (records.length === 0) {
       histEl.innerHTML = `<p class="text-xs text-white/80 text-crisp">Chưa có bài làm nào được ghi nhận.</p>`;
       return;
     }
-
     histEl.innerHTML = "";
     records.slice(0, 30).forEach(r => {
       const dateStr = r.timestampMs ? new Date(r.timestampMs).toLocaleString('vi-VN') : '';
+      const hasDetail = Array.isArray(r.questions) && r.questions.length > 0;
       const row = document.createElement('div');
       row.className = "liquid-pill p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3";
       row.innerHTML = `
@@ -1150,17 +1476,23 @@ async function taiLichSuLamBai() {
             </span>
             <span class="text-[11px] text-white/70 text-crisp">${dateStr}</span>
           </div>
-          <h4 class="text-sm font-bold text-white mt-1 text-crisp">${r.examTitle}</h4>
-          <p class="text-[11px] text-white/80 text-crisp">Thí sinh: ${r.userName || 'Khách'} • Đúng ${r.correctCount}/${r.totalQuestions} câu • Rời tab: ${r.tabSwitches || 0} lần</p>
+          <h4 class="text-sm font-bold text-white mt-1 text-crisp">${escHtml(r.examTitle || '')}</h4>
+          <p class="text-[11px] text-white/80 text-crisp">Đúng ${r.correctCount}/${r.totalQuestions} câu${r.percent !== undefined ? ` (${r.percent}%)` : ''} • Rời tab: ${r.tabSwitches || 0} lần${hasDetail ? '' : ' • bài cũ chưa có chi tiết'}</p>
         </div>
-        <div class="text-right">
+        <div class="flex items-center gap-3">
           <span class="text-lg font-extrabold text-sky-300 text-crisp">${r.mode === 'practice' ? `${r.correctCount}/${r.totalQuestions}` : `${r.score} đ`}</span>
+          <button type="button" class="btn-history-detail liquid-pill px-3.5 py-2 rounded-xl text-xs font-bold text-sky-200 text-crisp">👀 Xem lại</button>
         </div>
       `;
+      row.querySelector('.btn-history-detail').onclick = () => {
+        historyDetailRecord = r;
+        historyDetailFilter = 'all';
+        renderHistoryDetail();
+      };
       histEl.appendChild(row);
     });
   } catch (err) {
-    histEl.innerHTML = `<p class="text-xs text-rose-300 text-crisp">❌ Lỗi tải lịch sử: ${err.message}</p>`;
+    histEl.innerHTML = `<p class="text-xs text-rose-300 text-crisp">❌ Lỗi tải lịch sử: ${escHtml(err.message)}</p>`;
   }
 }
 
@@ -1231,7 +1563,7 @@ async function nhanBoTheTuLinkChiaSe() {
     return false;
   }
 
-  const stateMod = await import('./state.js');
+  const stateMod = await import('./js/quiz/state.js');
   const existingKeys = new Set(
     (stateMod.quizItems || []).map(it =>
       `${String(it.front || '').trim().toLowerCase()}||${String(it.back || '').trim().toLowerCase()}`
@@ -1314,6 +1646,7 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     currentUser = user;
+    setStudyAccount(user.uid);
     loadSavedExamFolders(user.uid);
     setWrongNotebookAccount(user.uid);
     if (typeof switchQuizAccountContextFn === 'function') {
@@ -1357,8 +1690,10 @@ onAuthStateChanged(auth, async (user) => {
     getQuizCloudOnce(user.uid).catch(() => {});
     await Promise.all([
       taiDanhSachDeThi(),
+      taiCacheKetQua(),
       applyQuizCloudIfReady(user.uid)
     ]);
+    refreshTodayDashboards();
 
     const openedDirect = await kiemTraLinkThiTrucTiep();
     if (openedDirect) {
@@ -1367,7 +1702,9 @@ onAuthStateChanged(auth, async (user) => {
     }
   } else {
     currentUser = null;
+    setStudyAccount(null);
     savedExamFolders = [];
+    allCachedResults = [];
     setWrongNotebookAccount(null);
     resetQuizCloudState();
     homeContainer?.classList.add('hidden');

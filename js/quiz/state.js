@@ -1,3 +1,5 @@
+import { recordStudyActivity, scheduleReview, buyStreakFreeze as buyFreezeCore, getStudyStats } from '../../study-core.js';
+
 export const DECK_STORAGE_KEY = 'dtgetsinh_quiz_deck_v1';
 export const STAR_STORAGE_KEY = 'dtgetsinh_quiz_starred_v1';
 export const FOLDER_STORAGE_KEY = 'dtgetsinh_quiz_folders_v1';
@@ -153,10 +155,24 @@ export function normalizeFolders(folders, items = []) {
   return [...set];
 }
 
+export function dedupeQuizCards(cards) {
+  const byKey = new Map();
+  (cards || []).forEach(card => {
+    const key = [card.front, card.back, card.topic]
+      .map(v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ')).join('||');
+    if (!key.replace(/\|/g, '')) return;
+    const prev = byKey.get(key);
+    if (!prev) { byKey.set(key, card); return; }
+    const score = c => (c.mastery || 0) * 10 + (c.ipa ? 2 : 0) + (c.explanation ? 1 : 0) + (c.imageUrl ? 1 : 0);
+    if (score(card) > score(prev)) byKey.set(key, { ...card, id: prev.id });
+  });
+  return [...byKey.values()];
+}
+
 export function loadQuizDeck() {
   const raw = readJsonStorage(DECK_STORAGE_KEY, []);
   if (Array.isArray(raw) && raw.length > 0) {
-    return raw.map(sanitizeCard);
+    return dedupeQuizCards(raw.map(sanitizeCard));
   }
   return [];
 }
@@ -508,15 +524,7 @@ export function getStreakMeta() {
 }
 
 export function buyStreakFreeze() {
-  const EXP_KEY = 'dtgetsinh_learn_exp';
-  const curExp = Math.max(0, parseInt(localStorage.getItem(EXP_KEY) || '0', 10) || 0);
-  const raw = readJsonStorage(STREAK_STORAGE_KEY, {});
-  const freezes = Math.max(0, Math.min(2, raw.freezes || 0));
-  if (freezes >= 2) return { ok: false, reason: 'max' };
-  if (curExp < 80) return { ok: false, reason: 'exp' };
-  try { localStorage.setItem(EXP_KEY, String(curExp - 80)); } catch (_) {}
-  writeJsonStorage(STREAK_STORAGE_KEY, { ...raw, freezes: freezes + 1 });
-  return { ok: true, freezes: freezes + 1 };
+  return buyFreezeCore();
 }
 
 export function getRecent7DaysActivity() {
@@ -544,31 +552,15 @@ export function getRecent7DaysActivity() {
 }
 
 export function recordDailyActivity(expGained = 5) {
-  const today = localDateKey(0);
-  const yesterday = localDateKey(-1);
-  const twoDaysAgo = localDateKey(-2);
-  const raw = readJsonStorage(STREAK_STORAGE_KEY, {});
-  bumpDailyLog(1, expGained);
+  // Ủy quyền cho study-core để Azota/Quiz/Hồ sơ dùng chung một streak/EXP.
+  // expGained ở đây chỉ là EXP hiển thị trong nhật ký ngày; EXP tổng do
+  // nơi gọi cộng riêng (Learn) hoặc mặc định +5 khi chấm thẻ.
+  const stats = recordStudyActivity({ exp: 0, actions: 1, source: 'quiz' });
+  return stats.streak;
+}
 
-  if (raw.lastDate === today) {
-    const count = raw.count || 1;
-    const best = Math.max(count, raw.best || 0);
-    if (best !== raw.best) writeJsonStorage(STREAK_STORAGE_KEY, { ...raw, best });
-    return count;
-  }
-
-  let nextCount = 1;
-  let freezes = Math.max(0, Math.min(2, raw.freezes || 0));
-  if (raw.lastDate === yesterday) {
-    nextCount = (raw.count || 1) + 1;
-  } else if (raw.lastDate === twoDaysAgo && freezes > 0) {
-    // Tự động kích hoạt khiên bảo vệ nếu nghỉ đúng 1 ngày
-    freezes -= 1;
-    nextCount = (raw.count || 1) + 1;
-  }
-  const best = Math.max(nextCount, raw.best || 0);
-  writeJsonStorage(STREAK_STORAGE_KEY, { lastDate: today, count: nextCount, best, freezes });
-  return nextCount;
+export function getUnifiedStudyStats() {
+  return getStudyStats();
 }
 
 export function getDailyStreak() {
@@ -664,9 +656,12 @@ export function getAllUnits() {
 export function setCardMastery(id, level) {
   const idx = quizItems.findIndex(it => it.id === id);
   if (idx < 0) return;
-  quizItems[idx].mastery = Math.max(0, Math.min(2, level));
+  const lvl = Math.max(0, Math.min(2, level));
+  quizItems[idx].mastery = lvl;
   saveQuizDeck();
   recordDailyActivity();
+  // SRS cho từ khó: chưa học/đang nhớ -> mai ôn lại; đã thuộc -> giãn dần.
+  scheduleReview(`word:${id}`, { type: 'word', correct: lvl === 2, title: quizItems[idx].front });
 }
 
 export function speakText(text, lang = 'en-US', rate = fcSpeechRate) {

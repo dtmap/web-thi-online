@@ -6,7 +6,8 @@
   <meta name="color-scheme" content="light only">
   <meta name="darkreader-lock">
   <meta name="supported-color-schemes" content="light">
-  <title>dtgetSinh - Hệ Thống Thi & Luyện Tập Trắc Nghiệm VIPPRO</title>
+  <title>dtgetSinh — Luyện trắc nghiệm & từ vựng cho sinh viên y dược</title>
+  <meta name="description" content="dtgetSinh: soạn đề từ Word/PDF, luyện trắc nghiệm có lời giải, sổ tay câu sai ôn theo lịch SRS và học từ vựng chuyên ngành.">
   <!-- Tailwind đã build sẵn (tailwind.css). Nếu thiếu file thì tự dùng bản CDN để web không bị vỡ -->
   <link rel="stylesheet" href="tailwind.css" onerror="var s=document.createElement('script');s.src='https://cdn.tailwindcss.com';document.head.appendChild(s);">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -127,7 +128,18 @@
         </button>
       </div>
 
-      <!-- 4. Ngôn ngữ hiển thị -->
+      <!-- 4. Cỡ chữ & giảm chuyển động -->
+      <div class="p-3 rounded-2xl panel-glass space-y-2">
+        <p class="text-xs font-bold text-white text-crisp">Cỡ chữ</p>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-font-size="small" class="liquid-pill py-1.5 px-2 rounded-xl text-[11px] font-bold text-center text-crisp">Nhỏ</button>
+          <button type="button" data-font-size="normal" class="liquid-pill py-1.5 px-2 rounded-xl text-[11px] font-bold text-center text-crisp">Vừa</button>
+          <button type="button" data-font-size="large" class="liquid-pill py-1.5 px-2 rounded-xl text-[11px] font-bold text-center text-crisp">Lớn</button>
+        </div>
+        <button type="button" id="btn-toggle-motion" class="liquid-pill w-full py-1.5 rounded-xl text-[11px] font-bold text-crisp">Giảm chuyển động: Tắt</button>
+      </div>
+
+      <!-- 5. Ngôn ngữ hiển thị -->
       <div class="flex items-center justify-between gap-2 p-3 rounded-2xl panel-glass">
         <div>
           <p class="text-xs font-bold text-white text-crisp" data-setting-label="langTitle">🌐 Ngôn ngữ</p>
@@ -264,6 +276,7 @@
             <span>dtgetSinh-Edu</span>
           </div>
           <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wider uppercase bg-white/10 border border-white/25 text-sky-100/95 text-crisp">
+            Cho sinh viên y dược
           </span>
         </div>
 
@@ -271,11 +284,11 @@
           dtgetSinh
         </h1>
 
-        <p class="mt-3 text-white/90 text-xs font-semibold uppercase tracking-[0.2em] text-crisp" data-i18n="heroSubtitle">
-          TRỌNG 18 PROMAX.
+        <p class="mt-3 text-white/95 text-sm font-bold leading-snug text-crisp">
+          Luyện trắc nghiệm, nhớ lâu hơn mỗi ngày.
         </p>
-
-        <p class="mt-3 text-white/80 text-xs leading-relaxed max-w-xs text-crisp">
+        <p class="mt-2 text-white/85 text-xs leading-relaxed max-w-xs text-crisp">
+          Soạn đề từ Word/PDF, làm bài có lời giải, câu sai tự vào sổ tay và được hẹn ôn lại đúng lúc sắp quên. Kèm kho từ vựng chuyên ngành học theo thẻ.
         </p>
       </div>
 
@@ -295,6 +308,10 @@
             <p class="text-[11px] text-white/85 leading-snug mt-0.5 text-crisp">Hiển thị lời giải chi tiết, ảnh minh họa và audio từng câu</p>
           </div>
         </div>
+        <button type="button" id="btn-guest-trial" class="liquid-btn-primary w-full py-3 rounded-2xl text-sm font-extrabold text-white text-crisp">
+          ▶ Làm thử 8 câu — không cần tài khoản
+        </button>
+        <p class="text-[11px] text-white/75 text-center text-crisp">Giải phẫu • Sinh học • Tiếng Anh chuyên ngành, có lời giải ngay</p>
       </div>
     </div>
 
@@ -311,17 +328,17 @@
 
       <form id="auth-form" class="space-y-3.5">
         <div id="field-name" class="hidden">
-          <label class="block text-xs font-medium text-white/95 mb-1.5 text-crisp" data-i18n="fullNameLabel">Họ và tên</label>
-          <input type="text" id="fullname" placeholder="Ví dụ: Lê Nguyễn Đức Trọng" class="liquid-input w-full px-4 py-2.5 rounded-2xl text-white placeholder-white/55 outline-none text-sm transition-all">
+          <label class="block text-xs font-medium text-white/95 mb-1.5 text-crisp" data-i18n="fullNameLabel">Họ và tên <span class="text-rose-300">*</span></label>
+          <input type="text" id="fullname" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="name" class="liquid-input w-full px-4 py-2.5 rounded-2xl text-white placeholder-white/55 outline-none text-sm transition-all">
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-white/95 mb-1.5 text-crisp">Email</label>
+          <label class="block text-xs font-medium text-white/95 mb-1.5 text-crisp">Email <span class="text-rose-300">*</span></label>
           <input type="email" id="email" required placeholder="nhapemail@gmail.com" class="liquid-input w-full px-4 py-2.5 rounded-2xl text-white placeholder-white/55 outline-none text-sm transition-all">
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-white/95 mb-1.5 text-crisp" data-i18n="passwordLabel">Mật khẩu</label>
+          <label class="block text-xs font-medium text-white/95 mb-1.5 text-crisp" data-i18n="passwordLabel">Mật khẩu <span class="text-rose-300">*</span></label>
           <div class="relative">
             <input type="password" id="password" required autocomplete="current-password" placeholder="Mật khẩu của cậu..." class="liquid-input w-full px-4 py-2.5 pr-16 rounded-2xl text-white placeholder-white/55 outline-none text-sm transition-all">
             <button type="button" id="btn-toggle-password" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-[11px] font-bold text-white/85 hover:text-white hover:bg-white/15 transition" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
@@ -353,6 +370,12 @@
         </svg>
         <span data-i18n="googleBtn">Tiếp tục với Google</span>
       </button>
+      <footer class="mt-6 pt-4 border-t border-white/15 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-semibold text-white/75 text-crisp">
+        <button type="button" data-info-page="about" class="hover:text-white hover:underline">Giới thiệu</button>
+        <a href="https://www.facebook.com/ductrong.lenguyen.3/" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline">Liên hệ</a>
+        <button type="button" data-info-page="terms" class="hover:text-white hover:underline">Điều khoản</button>
+        <button type="button" data-info-page="privacy" class="hover:text-white hover:underline">Bảo mật</button>
+      </footer>
     </div>
   </div>
 
@@ -368,10 +391,12 @@
         <div>
           <p class="home-eyebrow">dtgetSinh ✿ đồ kì đố ki</p>
           <h2 id="home-user-name" class="home-hello">Xin chào!</h2>
-          <p id="home-user-email" class="home-email"></p>
+          <p id="home-user-email" class="home-email hidden"></p>
         </div>
       </div>
     </header>
+
+    <section id="today-home" class="max-w-3xl mx-auto w-full px-1 pb-2"></section>
 
     <section class="home-hero">
        <h1 class="home-title">Chào mừng đến với <span class="home-brand">dtgetSinh</span></h1>
@@ -401,7 +426,7 @@
     </section>
 
     <footer class="home-foot">
-      <span>🌸phù quà phú qua</span>
+      <span>🌸 Học ít mà đều, nhớ lâu hơn học dồn.</span>
       <a href="https://www.facebook.com/ductrong.lenguyen.3/" target="_blank" rel="noopener noreferrer" class="home-dev-chat" title="Nhắn tin cho dev">💬 Chat với dev</a>
     </footer>
   </div>
@@ -426,6 +451,8 @@
 
       <div id="streak-week-days" class="grid grid-cols-7 gap-2 sm:gap-2.5 text-center"></div>
     </div>
+
+    <div id="today-dashboard" class="mt-4"></div>
 
     <!-- QUAY VỀ MÀN HÌNH CHÍNH -->
     <div class="mt-4 flex flex-wrap items-center gap-2.5">
@@ -463,8 +490,23 @@
         <div id="folder-tabs-bar" class="flex flex-wrap items-center gap-2"></div>
       </div>
 
-      <div class="relative">
-        <input type="text" id="search-exam-input" placeholder="🔍 Tìm kiếm tên đề thi trong ngăn hiện tại..." class="liquid-input w-full px-4 py-2 rounded-xl text-xs text-white placeholder-white/60 outline-none">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative flex-1 min-w-[200px]">
+          <input type="text" id="search-exam-input" placeholder="🔍 Tìm theo tên đề hoặc môn học..." class="liquid-input w-full px-4 py-2.5 pr-10 rounded-xl text-xs text-white placeholder-white/60 outline-none">
+          <button type="button" id="btn-clear-search-exam" aria-label="Xóa từ khóa tìm kiếm" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold text-white">✕</button>
+        </div>
+        <select id="exam-sort-select" aria-label="Sắp xếp đề" class="liquid-input px-3 py-2.5 rounded-xl text-xs font-semibold text-white outline-none cursor-pointer">
+          <option value="recent" class="bg-slate-900">Mới nhất</option>
+          <option value="name" class="bg-slate-900">Tên A–Z</option>
+          <option value="best" class="bg-slate-900">Điểm cao nhất</option>
+          <option value="not-done" class="bg-slate-900">Chưa làm trước</option>
+        </select>
+        <select id="exam-status-filter" aria-label="Lọc theo trạng thái" class="liquid-input px-3 py-2.5 rounded-xl text-xs font-semibold text-white outline-none cursor-pointer">
+          <option value="ALL" class="bg-slate-900">Mọi trạng thái</option>
+          <option value="done" class="bg-slate-900">Đã làm</option>
+          <option value="not-done" class="bg-slate-900">Chưa làm</option>
+          <option value="mine" class="bg-slate-900">Đề của tôi</option>
+        </select>
       </div>
 
       <div id="exams-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -526,10 +568,15 @@
 
       <div id="questions-builder" class="space-y-4 max-h-[52vh] overflow-y-auto pr-1"></div>
 
+      <p id="exam-draft-status" class="text-[11px] font-semibold text-white/70 text-crisp" aria-live="polite"></p>
       <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/20">
-        <button type="button" id="btn-add-question" class="liquid-pill px-4 py-2 rounded-xl text-xs font-semibold text-sky-200 text-crisp">
-          + <span data-i18n="addQBtn">Thêm câu hỏi thủ công</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-add-question" class="liquid-pill px-4 py-2 rounded-xl text-xs font-semibold text-sky-200 text-crisp">
+            + <span data-i18n="addQBtn">Thêm câu hỏi thủ công</span>
+          </button>
+          <button type="button" id="btn-preview-exam" class="liquid-pill px-4 py-2 rounded-xl text-xs font-semibold text-amber-200 text-crisp">👀 Xem trước như học sinh</button>
+          <button type="button" id="btn-download-template" class="liquid-pill px-4 py-2 rounded-xl text-xs font-semibold text-emerald-200 text-crisp">⬇ File mẫu .md</button>
+        </div>
         <button type="button" id="btn-save-exam" class="liquid-btn-primary px-6 py-2.5 rounded-xl text-xs font-bold text-white text-crisp">
           💾 <span id="btn-save-exam-text" data-i18n="publishBtn">Xuất bản & Lưu đề thi</span>
         </button>
@@ -542,6 +589,7 @@
         <h3 class="text-xs font-bold uppercase tracking-wider text-sky-200 text-crisp" data-i18n="historyHeading">Bảng điểm & Lịch sử làm bài gần đây</h3>
         <button id="btn-refresh-history" class="liquid-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-white text-crisp">↻ Cập nhật</button>
       </div>
+      <div id="history-detail" class="hidden"></div>
       <div id="history-list" class="space-y-3">
         <p class="text-xs text-white/75 text-crisp">Chưa có lịch sử làm bài nào.</p>
       </div>
@@ -670,7 +718,12 @@
             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-white/15 border border-white/30 inline-block"></span> Chưa làm</span>
           </div>
 
+          <div class="h-2 rounded-full bg-white/10 overflow-hidden" role="progressbar" aria-label="Tiến độ làm bài">
+            <div id="room-progress-bar" class="h-full rounded-full bg-gradient-to-r from-sky-300 to-emerald-300 transition-all" style="width:0%"></div>
+          </div>
           <div id="question-palette" class="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-5 gap-2 max-h-[300px] overflow-y-auto pr-1"></div>
+          <button type="button" id="btn-first-unanswered" class="liquid-pill w-full py-2 rounded-xl text-xs font-bold text-amber-200 text-crisp">➡ Đến câu chưa làm đầu tiên</button>
+          <p class="text-[10px] leading-relaxed text-white/65 text-crisp">Phím tắt: A/B/C/D hoặc 1–4 chọn đáp án câu hiện tại • ↑/↓ chuyển câu • F đánh dấu phân vân</p>
         </div>
       </div>
 

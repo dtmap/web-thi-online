@@ -46,3 +46,33 @@
   width: 100%;
 }
   
+
+
+/* --- Accessibility (P2.6) --- */
+#sakura-petals-layer { z-index: 1; }
+html.dtg-font-small { font-size: 14px; }
+html.dtg-font-large { font-size: 18px; }
+html.dtg-reduce-motion *, html.dtg-reduce-motion *::before, html.dtg-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html.dtg-reduce-motion #sakura-petals-layer { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  #sakura-petals-layer { display: none !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+:focus-visible {
+  outline: 3px solid #7dd3fc !important;
+  outline-offset: 2px;
+}
+/* Chữ phụ hồng nhạt -> đậm hơn để đủ tương phản trên nền kính */
+.text-pink-200, .text-rose-200 { color: #ffe4e6 !important; }
+.text-white\/60, .text-white\/65, .text-white\/70 { color: rgba(255,255,255,0.82) !important; }
+/* Vùng bấm tối thiểu cho nút chính */
+button.liquid-pill, button.liquid-btn-primary { min-height: 40px; }

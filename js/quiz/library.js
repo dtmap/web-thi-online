@@ -408,9 +408,14 @@ export function bulkImportQuizCards(rawText) {
   let folderChanged = false;
   let lastUnit = defaultUnit;
 
+  const existingKeys = new Set(quizItems.map(it =>
+    [it.front, it.back, it.topic].map(v => String(v || '').trim().toLowerCase()).join('||')));
   lines.forEach(line => {
     const c = parseBulkLine(line);
     if (!c) return;
+    const dupKey = [c.front, c.back, defaultUnit].map(v => String(v || '').trim().toLowerCase()).join('||');
+    if (existingKeys.has(dupKey)) return; // gộp từ trùng, không nhân bản
+    existingKeys.add(dupKey);
     const uName = defaultUnit;
     if (!customFolders.includes(uName)) {
       customFolders.push(uName);
@@ -469,7 +474,9 @@ function renderMainDropdownRows(items) {
       <span class="text-xs font-bold text-white/65">${items.length} từ</span>
     </div>
   `;
-  const rowsHtml = items.map(it => {
+  const RENDER_LIMIT = 120;
+  const shownItems = items.slice(0, RENDER_LIMIT);
+  const rowsHtml = shownItems.map(it => {
     const isStarred = starredIds.has(it.id);
     const isChecked = selectedCardIds.has(it.id);
     const isSelectedDetail = !isMultiSelectMode && selectedDetailCardId === it.id;
@@ -492,7 +499,10 @@ function renderMainDropdownRows(items) {
       </div>
     `;
   }).join('');
-  return headingHtml + rowsHtml;
+  const moreHtml = items.length > RENDER_LIMIT
+    ? `<div class="px-4 py-3 text-center text-xs text-white/70">Đang hiện ${RENDER_LIMIT}/${items.length} từ cho nhẹ máy — gõ tìm kiếm để lọc tiếp nha.</div>`
+    : '';
+  return headingHtml + rowsHtml + moreHtml;
 }
 
 function renderCreateFolderModal() {
@@ -682,6 +692,7 @@ export function renderLibraryView(onlyStarred = false) {
             <div class="flex items-center gap-2">
               <h3 class="text-base sm:text-lg font-extrabold text-white text-crisp">${onlyStarred ? 'Từ gắn sao' : 'Từ của tuii'}</h3>
               <span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-300/15 border border-amber-200/30 text-amber-200 font-bold text-crisp">🔥 ${streak} ngày</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-sky-300/15 border border-sky-200/30 text-sky-200 font-bold text-crisp">✨ ${(window.__dtgStudyStats?.exp ?? 0)} EXP</span>
             </div>
             <p class="text-xs sm:text-sm text-white/75 text-crisp">Đã thuộc ${mastered}/${baseList.length} từ (${masteryPct}%) • ⭐ ${starredIds.size} gắn sao</p>
           </div>
