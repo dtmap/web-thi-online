@@ -202,12 +202,12 @@ function renderRoomQuestions() {
     }
 
     let explanationHtml = "";
-    if (showFeedbackNow && q.explanation && q.explanation.trim()) {
+    if (showFeedbackNow && chosen !== undefined) {
       const formattedExp = escReview(q.explanation).replace(/\n/g, '<br>');
       explanationHtml = `
         <div class="mt-3 p-3.5 rounded-xl bg-amber-950/40 border border-amber-300/40 text-xs text-amber-100 leading-relaxed text-crisp">
-          <p class="font-bold text-amber-300 mb-1">💡 Giải thích đáp án (${labels[q.correct]}):</p>
-          <div>${formattedExp}</div>
+          <p class="font-bold ${chosen === q.correct ? 'text-emerald-300' : 'text-rose-300'} mb-1">${chosen === undefined ? '○ Chưa làm' : chosen === q.correct ? '✓ Đúng rồi!' : '✕ Chưa đúng'} — đáp án đúng là ${labels[q.correct]}</p>
+          ${formattedExp ? `<p class="font-bold text-amber-300 mb-1">💡 Giải thích:</p><div>${formattedExp}</div>` : ''}
         </div>
       `;
     }
@@ -243,7 +243,12 @@ function renderRoomQuestions() {
       btn.className = `opt-btn liquid-pill ${isSelected && !showFeedbackNow ? 'liquid-pill-active' : ''} p-3 rounded-xl text-left text-xs text-white flex items-center gap-2.5 text-crisp`;
       btn.dataset.q = qIdx;
       btn.dataset.o = oIdx;
-      btn.innerHTML = `<span class="w-6 h-6 rounded-lg bg-white/15 border border-white/35 flex items-center justify-center font-bold shrink-0">${labels[oIdx]}</span><span>${escReview(optText)}</span>`;
+      const feedbackBadge = showFeedbackNow && oIdx === q.correct
+        ? '<span class="ml-auto shrink-0 font-extrabold text-emerald-300">✓ đúng</span>'
+        : showFeedbackNow && oIdx === chosen && chosen !== q.correct
+          ? '<span class="ml-auto shrink-0 font-extrabold text-rose-300">✕ cậu chọn</span>'
+          : '';
+      btn.innerHTML = `<span class="w-6 h-6 rounded-lg bg-white/15 border border-white/35 flex items-center justify-center font-bold shrink-0">${labels[oIdx]}</span><span>${escReview(optText)}</span>${feedbackBadge}`;
 
       if (showFeedbackNow) {
         if (oIdx === q.correct) {
@@ -483,7 +488,7 @@ async function chamDiemBaiThi() {
   const btnRetryWrong = document.getElementById('btn-retry-wrong');
   if (wrongQuestionsList.length > 0) {
     btnRetryWrong.classList.remove('hidden');
-    btnRetryWrong.innerText = `🔁 Luyện lại ${wrongQuestionsList.length} câu làm sai`;
+    btnRetryWrong.innerText = `🔁 Luyện lại ${wrongQuestionsList.length} câu sai/chưa làm`;
     btnRetryWrong.onclick = async () => {
       if (document.fullscreenElement === document.documentElement) {
         try {
