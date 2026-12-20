@@ -13,7 +13,7 @@ import {
   triggerQuizRender,
   triggerSubTabSync
 } from '../state.js';
-import { recordStudyActivity } from '../../study-core.js';
+import { recordStudyActivity } from '../../../study-core.js';
 
 const SIZE = 8;
 const BEST_KEY = 'dtgetsinh_blast_best_v1';

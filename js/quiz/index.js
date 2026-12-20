@@ -127,7 +127,15 @@ function loadBlastModule() {
   if (!blastModPromise) {
     blastModPromise = import('./modes/blast.js').catch((err) => {
       blastModPromise = null;
-      console.warn('Không nạp được ./modes/blast.js (kiểm tra file có nằm trong js/quiz/modes/ không):', err);
+      console.error('Không nạp được ./modes/blast.js:', err);
+      const stage = document.getElementById('quiz-stage');
+      if (stage) {
+        stage.innerHTML = `<div class="p-6 rounded-3xl bg-slate-950/50 border border-rose-300/40 text-center space-y-3">
+          <div class="text-3xl">😵</div>
+          <p class="text-sm font-bold text-white text-crisp">Block Blast chưa nạp được, cậu tải lại trang giúp tớ nha.</p>
+          <button type="button" onclick="location.reload()" class="px-5 py-2.5 rounded-full text-xs font-extrabold bg-sky-200 text-slate-950">↻ Tải lại trang</button>
+        </div>`;
+      }
       return null;
     });
   }
