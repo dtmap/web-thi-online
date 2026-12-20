@@ -122,10 +122,32 @@ function formatLiteMarkdown(text) {
     .replace(/\n/g, '<br>');
 }
 
+// Chế độ dự phòng khi chưa có API key: dùng ngữ cảnh câu đang xem + lời giải sẵn có,
+// không bịa kiến thức ngoài màn hình. Có key thì vẫn dùng Gemini như cũ.
+function offlineTutorReply(userPrompt, attachContext) {
+  const ctx = attachContext ? extractCurrentStudyContext() : '';
+  const lines = [];
+  const explanationMatch = ctx.match(/Giải thích[^:\n]*:\s*([\s\S]{0,600})/);
+  const questionMatch = ctx.match(/Câu hỏi đang xem:\n([\s\S]{0,500})/);
+  lines.push('Tớ đang ở **chế độ dự phòng** (chưa có Gemini API Key) nên chỉ phân tích dựa trên nội dung đang hiện trên màn hình thôi nha.');
+  if (questionMatch) {
+    lines.push(`**Câu cậu đang xem:**\n${questionMatch[1].trim().slice(0, 400)}`);
+  }
+  if (explanationMatch) {
+    lines.push(`**Lời giải của đề:** ${explanationMatch[1].trim().slice(0, 500)}`);
+    lines.push('Cách nhớ: gạch chân từ khóa trong lời giải, rồi tự nói lại vì sao 3 phương án còn lại sai. Câu này sẽ vào sổ tay câu sai và được hẹn ôn lại nếu cậu làm sai.');
+  } else if (questionMatch) {
+    lines.push('Đề chưa có lời giải sẵn cho câu này. Cậu thử: 1) gạch từ khóa trong đề, 2) loại phương án chứa từ tuyệt đối như "luôn luôn/không bao giờ" nếu không chắc, 3) chọn đáp án khớp nhất với định nghĩa gốc.');
+  } else {
+    lines.push(`Cậu hỏi: "${userPrompt.slice(0, 200)}"\nMở một câu hỏi hoặc thẻ từ rồi bấm hỏi lại, tớ sẽ bám đúng nội dung đó. Muốn tớ giải thích sâu mọi chủ đề thì dán Gemini API Key trong ⚙️ Cài đặt (miễn phí ở Google AI Studio).`);
+  }
+  return lines.join('\n\n');
+}
+
 async function callGeminiAPI(userPrompt, attachContext) {
   const apiKey = getSavedKey();
   if (!apiKey) {
-    throw new Error('NO_KEY');
+    return offlineTutorReply(userPrompt, attachContext);
   }
 
   const contextText = attachContext ? extractCurrentStudyContext() : '';
@@ -428,7 +450,7 @@ function injectGeminiWidget() {
 
   function refreshKeyIndicator() {
     const hasKey = Boolean(getSavedKey());
-    statusSub.textContent = hasKey ? `Sẵn sàng • ${getSavedModel()}` : 'Chưa nhập API Key (bấm ⚙️ Cài đặt)';
+    statusSub.textContent = hasKey ? `Sẵn sàng • ${getSavedModel()}` : 'Chế độ dự phòng — dán API Key để hỏi sâu hơn';
     keyDrawer.classList.toggle('hidden', hasKey);
   }
 
@@ -647,12 +669,6 @@ function injectGeminiWidget() {
     const text = promptInput.value.trim();
     if (!text) return;
 
-    if (!getSavedKey()) {
-      keyDrawer.classList.remove('hidden');
-      keyInput.focus();
-      appendMessage('ai', '⚠️ Cậu dán Gemini API Key vào ô phía trên rồi bấm **Lưu** trước nhé!', true);
-      return;
-    }
 
     promptInput.value = '';
     appendMessage('user', text, false);

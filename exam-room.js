@@ -89,6 +89,9 @@ export function buildPreparedQuestions(rawQuestions, doShuffleQ, doShuffleA) {
       imageUrl: q.imageUrl || "",
       audioUrl: q.audioUrl || "",
       explanation: q.explanation || "",
+      chapter: q.chapter || "",
+      topic: q.topic || "",
+      difficulty: q.difficulty || "",
       options: indexedOpts.map(o => o.text),
       correct: newCorrect >= 0 ? newCorrect : 0
     };
@@ -425,6 +428,7 @@ async function chamDiemBaiThi() {
   window.dispatchEvent(new CustomEvent('dtgetsinh:exam-submitted', {
     detail: {
       examTitle: activeExam.title,
+    folder: activeExam.folder || '',
       mode: activeExam.sessionMode,
       wrongQuestions: wrongQuestionResults
         .filter(({ selected }) => selected !== undefined)
@@ -441,10 +445,12 @@ async function chamDiemBaiThi() {
   lastResultDetail = {
     examId: activeExam.id || '',
     examTitle: activeExam.title,
+    folder: activeExam.folder || '',
     mode: activeExam.sessionMode,
     questions: activeExam.questions.map(q => ({
       text: q.text, options: [...q.options], correct: q.correct,
-      explanation: q.explanation || '', imageUrl: q.imageUrl || '', audioUrl: q.audioUrl || ''
+      explanation: q.explanation || '', imageUrl: q.imageUrl || '', audioUrl: q.audioUrl || '',
+      chapter: q.chapter || '', topic: q.topic || '', difficulty: q.difficulty || ''
     })),
     answers: activeExam.questions.map((_, i) => (userAnswers[i] === undefined ? -1 : userAnswers[i])),
     correctCount,

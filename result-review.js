@@ -79,7 +79,7 @@ export function renderResultReview(detail, filter = 'all') {
     return `
       <article class="p-4 rounded-2xl bg-slate-950/35 border border-white/15 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-200 text-crisp">Câu ${i + 1}</span>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-200 text-crisp">Câu ${i + 1}${(q.topic || q.chapter) ? ` • ${escapeHtml(q.topic || q.chapter)}` : ''}${q.difficulty ? ` • ${q.difficulty === 'easy' ? 'Dễ' : q.difficulty === 'hard' ? 'Khó' : 'Trung bình'}` : ''}</span>
           ${badge}
         </div>
         <p class="text-xs sm:text-sm font-semibold text-white leading-relaxed text-crisp">${escapeHtml(q.text || q.question || '')}</p>

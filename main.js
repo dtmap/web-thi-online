@@ -5,7 +5,7 @@ import {
   signOut, sendEmailVerification, sendPasswordResetEmail,
   collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp
 } from './firebase.js';
-import { currentLang, I18N, initThemeAndLang, showGlassModal } from './ui.js';
+import { currentLang, I18N, initThemeAndLang, showGlassModal, renderMathIn } from './ui.js';
 import { xuLyFileTaiLen } from './parser.js';
 import { moChonCheDoVaTronDe, initExamRoomEvents, vaoPhongThiThang, isListeningQuestion, stripAnswerMarker, hasAnswerMarker } from './exam-room.js';
 import { initWrongNotebook, renderWrongNotebook, setWrongNotebookAccount } from './wrong-notebook.js';
@@ -401,6 +401,7 @@ function resetKhungSoanDeMoi() {
 }
 
 function switchDashboardTab(tabName) {
+  window.__dtgSetRoute?.(`azota/${tabName}`);
   if (tabName !== 'exams') {
     const searchInput = document.getElementById('search-exam-input');
     if (searchInput && searchInput.value) {
@@ -452,6 +453,7 @@ function switchDashboardTab(tabName) {
 }
 
 function openQuizModeView() {
+  window.__dtgSetRoute?.('quiz');
   if (modeSwitchAzota) {
     modeSwitchAzota.className = "liquid-pill px-4 py-2 rounded-2xl text-xs font-extrabold text-white text-crisp";
   }
@@ -472,6 +474,7 @@ function openQuizModeView() {
 
 if (modeSwitchAzota) modeSwitchAzota.onclick = () => switchDashboardTab('exams');
 function showHome() {
+  window.__dtgSetRoute?.('home');
   if (typeof stopQuizTimersFn === 'function') stopQuizTimersFn();
   document.getElementById('exam-room-container')?.classList.add('hidden');
   dashContainer?.classList.add('hidden');
@@ -674,6 +677,9 @@ function themKhungCauHoi(duLieu = null) {
   const imgUrl = duLieu ? (duLieu.imageUrl || "") : "";
   const audioUrl = duLieu ? (duLieu.audioUrl || "") : "";
   const explanation = duLieu ? (duLieu.explanation || "") : "";
+  const chapter = duLieu ? (duLieu.chapter || "") : "";
+  const topic = duLieu ? (duLieu.topic || "") : "";
+  const difficulty = duLieu ? (duLieu.difficulty || "") : "";
   const hasCorrect = Boolean(duLieu && Number.isInteger(duLieu.correct));
   const selectedCorrect = hasCorrect ? duLieu.correct : -1;
 
@@ -713,6 +719,16 @@ function themKhungCauHoi(duLieu = null) {
 
     <div>
       <textarea rows="2" placeholder="💡 Giải thích đáp án / Lời giải chi tiết (tùy chọn, hỗ trợ LaTeX $...$)..." class="q-explanation liquid-input w-full px-3 py-2 rounded-xl text-xs text-amber-100 placeholder-white/50 outline-none leading-relaxed">${escHtml(explanation)}</textarea>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input type="text" value="${escHtml(chapter)}" placeholder="📚 Chương (vd: Xương đầu mặt)" class="q-chapter liquid-input px-3 py-1.5 rounded-xl text-[11px] text-white placeholder-white/50 outline-none">
+        <input type="text" value="${escHtml(topic)}" placeholder="🏷️ Chủ đề (vd: Xương sọ não)" class="q-topic liquid-input px-3 py-1.5 rounded-xl text-[11px] text-white placeholder-white/50 outline-none">
+        <select class="q-difficulty liquid-input px-3 py-1.5 rounded-xl text-[11px] text-white outline-none" aria-label="Độ khó">
+          <option value="" ${difficulty === '' ? 'selected' : ''}>Độ khó: chưa gắn</option>
+          <option value="easy" ${difficulty === 'easy' ? 'selected' : ''}>Dễ</option>
+          <option value="medium" ${difficulty === 'medium' ? 'selected' : ''}>Trung bình</option>
+          <option value="hard" ${difficulty === 'hard' ? 'selected' : ''}>Khó</option>
+        </select>
+      </div>
     </div>
   `;
 
@@ -838,7 +854,12 @@ function collectBuilderQuestions({ forPreview = false } = {}) {
     if ((imageUrl && !/^https?:\/\//i.test(imageUrl)) || (audioUrl && !/^https?:\/\//i.test(audioUrl))) {
       return fail('link ảnh/audio phải bắt đầu bằng http:// hoặc https://');
     }
-    questions.push({ text: qText, options: opts, correct, imageUrl, audioUrl, explanation });
+    questions.push({
+      text: qText, options: opts, correct, imageUrl, audioUrl, explanation,
+      chapter: item.querySelector('.q-chapter')?.value.trim() || '',
+      topic: item.querySelector('.q-topic')?.value.trim() || '',
+      difficulty: item.querySelector('.q-difficulty')?.value || ''
+    });
   }
   if (questions.length === 0) return { error: 'Đề thi trống — cần ít nhất 1 câu hỏi.', questionIndex: -1 };
   return { questions, warnings };
@@ -871,7 +892,10 @@ function saveExamBuilderDraft() {
       correct: item.dataset.correctChosen ? parseInt(item.dataset.correct, 10) : null,
       imageUrl: item.querySelector('.q-img-url')?.value || '',
       audioUrl: item.querySelector('.q-audio-url')?.value || '',
-      explanation: item.querySelector('.q-explanation')?.value || ''
+      explanation: item.querySelector('.q-explanation')?.value || '',
+      chapter: item.querySelector('.q-chapter')?.value || '',
+      topic: item.querySelector('.q-topic')?.value || '',
+      difficulty: item.querySelector('.q-difficulty')?.value || ''
     }));
     const hasContent = title.trim() || items.some(q => q.text.trim() || q.options.some(o => o.trim()));
     const statusEl = document.getElementById('exam-draft-status');
@@ -1444,6 +1468,7 @@ function renderHistoryDetail() {
   const body = box.querySelector('#history-detail-body');
   body.innerHTML = renderResultReview(r, historyDetailFilter);
   bindResultReviewFilters(body, (f) => { historyDetailFilter = f; renderHistoryDetail(); });
+  renderMathIn(body);
   box.querySelector('#btn-close-history-detail').onclick = () => {
     historyDetailRecord = null;
     box.classList.add('hidden');
@@ -1458,6 +1483,7 @@ async function taiLichSuLamBai() {
   histEl.innerHTML = `<p class="text-xs text-white/75 text-crisp">⏳ Đang tải lịch sử làm bài...</p>`;
   try {
     const records = await taiCacheKetQua();
+    renderWeaknessReport();
     if (records.length === 0) {
       histEl.innerHTML = `<p class="text-xs text-white/80 text-crisp">Chưa có bài làm nào được ghi nhận.</p>`;
       return;
@@ -1694,6 +1720,8 @@ onAuthStateChanged(auth, async (user) => {
       applyQuizCloudIfReady(user.uid)
     ]);
     refreshTodayDashboards();
+    window.__dtgRenderWeakness?.();
+    window.__dtgApplyRoute?.();
 
     const openedDirect = await kiemTraLinkThiTrucTiep();
     if (openedDirect) {
@@ -1720,3 +1748,94 @@ onAuthStateChanged(auth, async (user) => {
     }
   }
 });
+
+// =========================================================
+// P3: BÁO CÁO ĐIỂM YẾU + FUNNEL + ĐỊNH TUYẾN URL (hash)
+// =========================================================
+export function computeWeakness(records) {
+  const groups = new Map();
+  (records || []).forEach(r => {
+    if (!Array.isArray(r.questions) || !Array.isArray(r.answers)) return;
+    r.questions.forEach((q, i) => {
+      const label = (q.topic || q.chapter || r.folder || 'Chưa gắn chủ đề').trim() || 'Chưa gắn chủ đề';
+      const g = groups.get(label) || { label, total: 0, correct: 0, wrong: 0, unanswered: 0 };
+      g.total += 1;
+      if (r.answers[i] === q.correct) g.correct += 1;
+      else if (r.answers[i] === -1 || r.answers[i] === undefined) g.unanswered += 1;
+      else g.wrong += 1;
+      groups.set(label, g);
+    });
+  });
+  return [...groups.values()]
+    .map(g => ({ ...g, accuracy: g.total ? Math.round((g.correct / g.total) * 100) : 0 }))
+    .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total);
+}
+
+function renderWeaknessReport() {
+  const box = document.getElementById('weakness-report');
+  if (!box) return;
+  const rows = computeWeakness(allCachedResults).filter(g => g.total >= 3);
+  if (rows.length === 0) {
+    box.innerHTML = `<div class="p-4 rounded-2xl panel-glass text-xs text-white/80 text-crisp">📊 <strong>Báo cáo điểm yếu:</strong> làm thêm vài đề có gắn chương/chủ đề, tớ sẽ chỉ ra phần cậu yếu nhất ở đây.</div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div class="p-4 sm:p-5 rounded-3xl panel-glass space-y-3">
+      <h4 class="text-sm font-extrabold text-white text-crisp">📊 Điểm yếu theo chủ đề <span class="text-[11px] font-semibold text-white/70">(yếu nhất lên đầu)</span></h4>
+      ${rows.slice(0, 8).map(g => `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-crisp">
+            <span class="font-bold text-white">${escHtml(g.label)}</span>
+            <span class="text-white/80">Đúng ${g.correct}/${g.total} • ${g.accuracy}%${g.wrong ? ` • sai ${g.wrong}` : ''}${g.unanswered ? ` • bỏ ${g.unanswered}` : ''}</span>
+          </div>
+          <div class="h-2 rounded-full bg-white/15 overflow-hidden">
+            <div class="h-full rounded-full ${g.accuracy < 50 ? 'bg-rose-400' : g.accuracy < 75 ? 'bg-amber-400' : 'bg-emerald-400'}" style="width:${g.accuracy}%"></div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+window.addEventListener('dtgetsinh:exam-exited', () => renderWeaknessReport());
+
+// Funnel cục bộ: đếm các mốc chính trên máy này (không gửi đi đâu).
+function trackFunnel(event) {
+  try {
+    const key = 'dtgetsinh_funnel_v1';
+    const data = JSON.parse(localStorage.getItem(key) || '{}');
+    data[event] = (data[event] || 0) + 1;
+    data.lastEventAt = Date.now();
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (_) {}
+}
+document.getElementById('btn-guest-trial')?.addEventListener('click', () => trackFunnel('guest_trial_start'));
+window.addEventListener('dtgetsinh:exam-submitted', (e) => {
+  trackFunnel(e.detail?.isGuestTrial ? 'guest_trial_submit' : 'exam_submit');
+});
+
+// Định tuyến hash: #/home, #/azota/exams|create|history|wrong, #/quiz
+let applyingRoute = false;
+function setRoute(route) {
+  if (applyingRoute) return;
+  const target = `#/${route}`;
+  if (location.hash !== target) history.replaceState(null, '', target);
+}
+function applyRoute() {
+  if (!currentUser) return;
+  const route = location.hash.replace(/^#\//, '');
+  applyingRoute = true;
+  try {
+    if (route.startsWith('azota/')) {
+      const tab = route.split('/')[1];
+      switchDashboardTab(['exams', 'create', 'history', 'wrong'].includes(tab) ? tab : 'exams');
+    } else if (route === 'quiz') {
+      openQuizModeView();
+    } else if (route === 'home') {
+      showHome();
+    }
+  } finally {
+    applyingRoute = false;
+  }
+}
+window.addEventListener('hashchange', applyRoute);
+window.__dtgSetRoute = setRoute;
+window.__dtgApplyRoute = applyRoute;
+window.__dtgRenderWeakness = renderWeaknessReport;

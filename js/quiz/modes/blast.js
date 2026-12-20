@@ -13,10 +13,10 @@ import {
   triggerQuizRender,
   triggerSubTabSync
 } from '../state.js';
+import { recordStudyActivity } from '../../study-core.js';
 
 const SIZE = 8;
 const BEST_KEY = 'dtgetsinh_blast_best_v1';
-const EXP_KEY = 'dtgetsinh_learn_exp';
 const EXP_PER_CORRECT = 5;
 const COLORS = ['#ff8fb3', '#ffb86b', '#7ad6a4', '#7cc4ff', '#c59bff', '#ff7a7a', '#ffd95e'];
 
@@ -54,7 +54,7 @@ function saveBest(s) {
   try { if (s > bestScore()) localStorage.setItem(BEST_KEY, String(s)); } catch (e) {}
 }
 function addExp(n) {
-  try { localStorage.setItem(EXP_KEY, String((parseInt(localStorage.getItem(EXP_KEY) || '0', 10) || 0) + n)); } catch (e) {}
+  recordStudyActivity({ exp: n, actions: 1, source: 'blast' });
 }
 
 function newPiece() {
