@@ -38,6 +38,66 @@ const SHAPES = [
 
 let B = null; // trạng thái ván chơi
 
+const reducedMotion = () => document.documentElement.classList.contains('dtg-reduce-motion');
+function vibrate(pattern) { try { navigator.vibrate?.(pattern); } catch (_) {} }
+
+let audioCtx = null;
+function blastSound(kind) {
+  try {
+    if (localStorage.getItem('dtgetsinh_blast_sound_v1') === '0') return;
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const notes = {
+      pick: [520], place: [330, 440], invalid: [180],
+      clear1: [660, 880], clear2: [660, 880, 1100], clear3: [660, 880, 1100, 1320],
+      combo: [880, 1100, 1320, 1560], over: [392, 330, 262]
+    }[kind] || [440];
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const t = audioCtx.currentTime + i * 0.07;
+      gain.gain.setValueAtTime(0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.24);
+    });
+  } catch (_) {}
+}
+
+// Khối bóng 3D kiểu Block Blast: sáng trên, đậm dưới, viền trong.
+function blockBg(color) {
+  return `linear-gradient(180deg, ${color} 0%, ${color} 55%, rgba(0,0,0,.22) 130%)`;
+}
+const BLOCK_SHADOW = 'inset 0 2px 0 rgba(255,255,255,.55), inset 0 -4px 0 rgba(0,0,0,.22), inset 2px 0 0 rgba(255,255,255,.18), 0 2px 4px rgba(0,0,0,.25)';
+
+function ensureBlastCss() {
+  if (document.getElementById('blast-fx-css')) return;
+  const style = document.createElement('style');
+  style.id = 'blast-fx-css';
+  style.textContent = `
+    @keyframes blast-pop { 0% { transform: scale(.4); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+    @keyframes blast-clear { 0% { transform: scale(1); filter: brightness(2.2); } 45% { transform: scale(1.22); filter: brightness(2.8); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
+    @keyframes blast-particle { 0% { transform: translate(0,0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+    @keyframes blast-float { 0% { transform: translate(-50%,-50%) scale(.6); opacity: 0; } 25% { transform: translate(-50%,-70%) scale(1.15); opacity: 1; } 100% { transform: translate(-50%,-160%) scale(1); opacity: 0; } }
+    @keyframes blast-tray-in { 0% { transform: translateY(26px) scale(.7); opacity: 0; } 60% { transform: translateY(-6px) scale(1.06); opacity: 1; } 100% { transform: translateY(0) scale(1); } }
+    @keyframes blast-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    @keyframes blast-score-pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+    .blast-cell-pop { animation: blast-pop .28s cubic-bezier(.34,1.56,.64,1) both; }
+    .blast-cell-clear { animation: blast-clear .34s ease-in both; z-index: 3; }
+    .blast-particle { position: absolute; width: 9px; height: 9px; border-radius: 3px; pointer-events: none; z-index: 6; animation: blast-particle .55s ease-out both; }
+    .blast-float-text { position: absolute; left: 50%; top: 46%; z-index: 8; pointer-events: none; font-weight: 900; text-align: center; text-shadow: 0 3px 0 rgba(0,0,0,.25), 0 6px 18px rgba(0,0,0,.35); animation: blast-float 1.05s ease-out both; white-space: nowrap; }
+    .blast-tray-in { animation: blast-tray-in .45s cubic-bezier(.34,1.56,.64,1) both; }
+    .blast-shake { animation: blast-shake .3s ease both; }
+    .blast-score-pop { display: inline-block; animation: blast-score-pop .35s ease both; }
+    html.dtg-reduce-motion .blast-cell-pop, html.dtg-reduce-motion .blast-cell-clear,
+    html.dtg-reduce-motion .blast-particle, html.dtg-reduce-motion .blast-float-text,
+    html.dtg-reduce-motion .blast-tray-in, html.dtg-reduce-motion .blast-shake { animation: none !important; }
+  `;
+  document.head.appendChild(style);
+}
+
 function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -137,7 +197,14 @@ function startNewGame() {
     bannerSub: '',
     flash: '',
     question: null,
-    drag: null
+    drag: null,
+    placedCells: new Set(),
+    clearingCells: new Set(),
+    clearing: false,
+    floatText: '',
+    floatSub: '',
+    trayAnimAt: Date.now(),
+    shakeAt: 0
   };
   nextQuestion();
 }
@@ -210,6 +277,8 @@ function answer(optionId) {
     }
 
     B.tray = newTray();
+    B.trayAnimAt = Date.now();
+    blastSound('clear1');
     B.flash = '✓ Chính xác! +' + EXP_PER_CORRECT + ' EXP — nhận 3 khối mới';
     nextQuestion();
     if (B.tray.every(p => !p || !fitsAnywhere(B.board, p))) {
@@ -272,23 +341,35 @@ function getMultiClearLabel(linesCleared, combo) {
 
 function place(pieceIdx, r, c) {
   const piece = B.tray[pieceIdx];
-  if (!piece || !canPlace(B.board, piece, r, c)) return false;
+  if (!piece || B.clearing || !canPlace(B.board, piece, r, c)) return false;
+  B.placedCells = new Set(piece.cells.map(([dr, dc]) => `${r + dr}-${c + dc}`));
   piece.cells.forEach(([dr, dc]) => { B.board[r + dr][c + dc] = piece.color; });
   B.tray[pieceIdx] = null;
   if (trayEmpty()) B.flash = '';
+  blastSound('place');
+  vibrate(12);
 
-  // Xoá hàng / cột đầy
   const fullRows = [], fullCols = [];
   for (let i = 0; i < SIZE; i++) {
     if (B.board[i].every(Boolean)) fullRows.push(i);
     if (B.board.every(row => row[i])) fullCols.push(i);
   }
-  fullRows.forEach(i => { for (let j = 0; j < SIZE; j++) B.board[i][j] = null; });
-  fullCols.forEach(j => { for (let i = 0; i < SIZE; i++) B.board[i][j] = null; });
-
-  // 2. Chấm điểm theo Combo & Xóa nhiều hàng/cột cùng lúc
   const n = fullRows.length + fullCols.length;
   let gained = piece.cells.length;
+
+  const finishTurn = () => {
+    B.clearing = false;
+    B.clearingCells = new Set();
+    B.placedCells = new Set();
+    if (trayEmpty()) {
+      triggerQuizRender();
+    } else if (B.tray.every(p => !p || !fitsAnywhere(B.board, p))) {
+      triggerRescueOrEndGame();
+    } else {
+      triggerQuizRender();
+    }
+  };
+
   if (n > 0) {
     B.combo += 1;
     if (B.combo > B.maxCombo) B.maxCombo = B.combo;
@@ -296,24 +377,79 @@ function place(pieceIdx, r, c) {
     const comboBonus = (B.combo - 1) * 15;
     gained += multiBonus + comboBonus;
     B.lines += n;
-    B.bannerText = getMultiClearLabel(n, B.combo) || `+${gained} ĐIỂM!`;
-    B.bannerSub = `+${gained} điểm (${n} hàng/cột${B.combo > 1 ? `, chuỗi x${B.combo}` : ''})`;
+    B.floatText = getMultiClearLabel(n, B.combo) || `+${gained}`;
+    B.floatSub = `+${gained} điểm`;
+    B.bannerText = '';
+    B.bannerSub = '';
+    B.score += gained;
+    saveBest(B.score);
+    blastSound(B.combo >= 2 ? 'combo' : n >= 3 ? 'clear3' : n === 2 ? 'clear2' : 'clear1');
+    vibrate(n >= 2 || B.combo >= 2 ? [25, 40, 45] : 30);
+
+    const clearing = new Set();
+    fullRows.forEach(i => { for (let j = 0; j < SIZE; j++) clearing.add(`${i}-${j}`); });
+    fullCols.forEach(j => { for (let i = 0; i < SIZE; i++) clearing.add(`${i}-${j}`); });
+    B.clearingCells = clearing;
+    B.clearing = true;
+    triggerQuizRender();
+    spawnParticles(clearing);
+    setTimeout(() => {
+      if (!B) return;
+      clearing.forEach(key => {
+        const [rr, cc] = key.split('-').map(Number);
+        B.board[rr][cc] = null;
+      });
+      const allClear = B.board.every(row => row.every(cell => !cell));
+      if (allClear) {
+        B.score += 100;
+        B.floatText = 'ALL CLEAR! 🌈';
+        B.floatSub = '+100 điểm thưởng';
+        saveBest(B.score);
+        blastSound('combo');
+        vibrate([30, 50, 30, 50, 80]);
+      }
+      finishTurn();
+    }, reducedMotion() ? 30 : 360);
   } else {
     B.combo = 0;
     B.bannerText = '';
     B.bannerSub = '';
+    B.floatText = '';
+    B.floatSub = '';
+    B.score += gained;
+    saveBest(B.score);
+    triggerQuizRender();
+    setTimeout(() => { if (B) { B.placedCells = new Set(); } }, 320);
+    if (!trayEmpty() && B.tray.every(p => !p || !fitsAnywhere(B.board, p))) {
+      triggerRescueOrEndGame();
+    }
   }
-  B.score += gained;
-  saveBest(B.score);
-
-  if (trayEmpty()) {
-    // Hết khối: mở câu hỏi từ vựng để nhận bộ mới
-  } else if (B.tray.every(p => !p || !fitsAnywhere(B.board, p))) {
-    triggerRescueOrEndGame();
-    return true;
-  }
-  triggerQuizRender();
   return true;
+}
+
+function spawnParticles(clearing) {
+  if (reducedMotion()) return;
+  const boardEl = document.getElementById('blast-board');
+  if (!boardEl) return;
+  const rect = boardEl.getBoundingClientRect();
+  const cs = rect.width / SIZE;
+  clearing.forEach(key => {
+    const [rr, cc] = key.split('-').map(Number);
+    const color = B.board[rr][cc] || '#ffd95e';
+    for (let i = 0; i < 3; i++) {
+      const p = document.createElement('div');
+      p.className = 'blast-particle';
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 26 + Math.random() * 44;
+      p.style.left = `${(cc + 0.5) * cs - 4}px`;
+      p.style.top = `${(rr + 0.5) * cs - 4}px`;
+      p.style.background = color;
+      p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+      p.style.setProperty('--dy', `${Math.sin(angle) * dist - 18}px`);
+      boardEl.appendChild(p);
+      setTimeout(() => p.remove(), 600);
+    }
+  });
 }
 
 // ----- 3. Kéo thả + Bóng mờ Preview + Highlight hàng/cột sắp nổ -----
@@ -331,6 +467,8 @@ function clearPreview() {
     el.style.boxShadow = el.dataset.shadow || '';
     el.style.background = el.dataset.bg || '';
     el.style.transform = '';
+    el.style.filter = '';
+    el.style.opacity = '';
   });
 }
 
@@ -342,9 +480,11 @@ function showPreview(piece, r, c, ok) {
     hoverSet.add(`${rr}-${cc}`);
     const el = document.querySelector(`#blast-board [data-cell="${rr}-${cc}"]`);
     if (el) {
-      el.style.background = ok ? piece.color : 'rgba(244, 63, 94, 0.32)';
-      el.style.opacity = ok ? '0.52' : '0.85';
-      el.style.outline = ok ? '2px solid #ffffff' : '2px dashed #fb7185';
+      el.style.background = ok ? blockBg(piece.color) : 'rgba(244, 63, 94, 0.35)';
+      el.style.opacity = ok ? '0.75' : '0.9';
+      el.style.boxShadow = ok ? BLOCK_SHADOW : '';
+      el.style.outline = ok ? '2px solid rgba(255,255,255,.9)' : '2px dashed #fb7185';
+      el.style.transform = ok ? 'scale(1.04)' : '';
     }
   });
 
@@ -364,10 +504,11 @@ function showPreview(piece, r, c, ok) {
           if (willClearRows.has(rr) || willClearCols.has(cc)) {
             const cellEl = document.querySelector(`#blast-board [data-cell="${rr}-${cc}"]`);
             if (cellEl) {
-              cellEl.style.outline = '2px solid #fde047';
-              cellEl.style.boxShadow = '0 0 10px rgba(253, 224, 71, 0.85)';
+              cellEl.style.outline = '2px solid #ffffff';
+              cellEl.style.boxShadow = '0 0 14px rgba(255,255,255,.95), inset 0 0 12px rgba(255,255,255,.75)';
+              cellEl.style.filter = 'brightness(1.45)';
               if (!hoverSet.has(`${rr}-${cc}`)) {
-                cellEl.style.transform = 'scale(0.95)';
+                cellEl.style.transform = 'scale(1.05)';
               }
             }
           }
@@ -392,10 +533,11 @@ function startDrag(e, idx) {
   const maxC = Math.max(...piece.cells.map(c => c[1])) + 1;
 
   const ghost = document.createElement('div');
-  ghost.style.cssText = `position:fixed;left:0;top:0;z-index:99999;pointer-events:none;width:${maxC * cs}px;height:${maxR * cs}px;will-change:transform;opacity:.92;filter:drop-shadow(0 8px 16px rgba(107,47,69,.28))`;
+  blastSound('pick');
+  ghost.style.cssText = `position:fixed;left:0;top:0;z-index:99999;pointer-events:none;width:${maxC * cs}px;height:${maxR * cs}px;will-change:transform;opacity:.97;filter:drop-shadow(0 14px 20px rgba(0,0,0,.4))`;
   piece.cells.forEach(([dr, dc]) => {
     const cell = document.createElement('div');
-    cell.style.cssText = `position:absolute;left:${dc * cs}px;top:${dr * cs}px;width:${cs - 2}px;height:${cs - 2}px;border-radius:6px;background:${piece.color};box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)`;
+    cell.style.cssText = `position:absolute;left:${dc * cs}px;top:${dr * cs}px;width:${cs - 2}px;height:${cs - 2}px;border-radius:7px;background:${blockBg(piece.color)};box-shadow:${BLOCK_SHADOW}`;
     ghost.appendChild(cell);
   });
   document.body.appendChild(ghost);
@@ -409,7 +551,7 @@ function startDrag(e, idx) {
   let last = null;
   const move = (ev) => {
     const x = ev.clientX, y = ev.clientY - liftY;
-    ghost.style.transform = `translate(${x - (maxC * cs) / 2}px, ${y - (maxR * cs) / 2}px)`;
+    ghost.style.transform = `translate(${x - (maxC * cs) / 2}px, ${y - (maxR * cs) / 2}px) scale(1.07)`;
     const topLeftX = x - (maxC * cs) / 2 + cs / 2;
     const topLeftY = y - (maxR * cs) / 2 + cs / 2;
     const cell = cellFromPoint(topLeftX, topLeftY);
@@ -429,7 +571,15 @@ function startDrag(e, idx) {
     document.querySelectorAll('#blast-board [data-cell]').forEach(el => { el.style.opacity = ''; });
     clearPreview();
     if (srcEl) srcEl.style.opacity = '';
-    if (last && B && !B.over && !B.rescueMode) place(idx, last.r, last.c);
+    if (last && B && !B.over && !B.rescueMode) {
+      const placed = place(idx, last.r, last.c);
+      if (!placed && B.tray[idx]) {
+        blastSound('invalid');
+        vibrate([20, 30, 20]);
+        B.shakeAt = Date.now();
+        triggerQuizRender();
+      }
+    }
   };
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up);
@@ -445,15 +595,16 @@ function trayPieceHtml(piece, idx) {
   const maxC = Math.max(...piece.cells.map(c => c[1])) + 1;
   const canFit = fitsAnywhere(B.board, piece);
   const cells = piece.cells.map(([r, c]) =>
-    `<div style="position:absolute;left:${c * cs}px;top:${r * cs}px;width:${cs - 2}px;height:${cs - 2}px;border-radius:4px;background:${piece.color};box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)"></div>`
+    `<div style="position:absolute;left:${c * cs}px;top:${r * cs}px;width:${cs - 2}px;height:${cs - 2}px;border-radius:5px;background:${blockBg(piece.color)};box-shadow:${BLOCK_SHADOW}"></div>`
   ).join('');
   return `
-    <div data-blast-piece="${idx}" title="${canFit ? 'Kéo thả vào bảng' : 'Không còn chỗ đặt khối này'}" style="width:92px;height:92px;display:flex;align-items:center;justify-content:center;cursor:${canFit ? 'grab' : 'not-allowed'};opacity:${canFit ? '1' : '0.42'};touch-action:none;user-select:none;transition:transform .12s ease">
+    <div data-blast-piece="${idx}" class="${Date.now() - (B.trayAnimAt || 0) < 600 ? 'blast-tray-in' : ''}" title="${canFit ? 'Kéo thả vào bảng' : 'Không còn chỗ đặt khối này'}" style="width:92px;height:92px;display:flex;align-items:center;justify-content:center;cursor:${canFit ? 'grab' : 'not-allowed'};opacity:${canFit ? '1' : '0.38'};filter:${canFit ? 'none' : 'grayscale(.7)'};touch-action:none;user-select:none;animation-delay:${idx * 0.09}s">
       <div style="position:relative;width:${maxC * cs}px;height:${maxR * cs}px">${cells}</div>
     </div>`;
 }
 
 export function renderBlastMode() {
+  ensureBlastCss();
   const stage = document.getElementById('quiz-stage');
   const statusEl = document.getElementById('quiz-status-text');
   if (!stage) return;
@@ -491,10 +642,11 @@ export function renderBlastMode() {
   }
 
   const boardHtml = B.board.map((row, r) => row.map((col, c) => {
-    const bg = col || 'rgba(255,255,255,.55)';
-    const shadow = col ? 'inset 0 -3px 0 rgba(0,0,0,.14)' : '';
-    const border = col ? '' : 'border:1px solid rgba(229,138,165,.25)';
-    return `<div data-cell="${r}-${c}" data-bg="${bg}" data-shadow="${shadow}" style="background:${bg};border-radius:5px;aspect-ratio:1;transition:transform .12s ease, outline .08s ease;${shadow ? `box-shadow:${shadow};` : ''}${border}"></div>`;
+    const key = `${r}-${c}`;
+    const bg = col ? blockBg(col) : 'rgba(255,255,255,.09)';
+    const shadow = col ? BLOCK_SHADOW : 'inset 0 2px 5px rgba(0,0,0,.35)';
+    const cls = B.clearingCells?.has(key) ? 'blast-cell-clear' : B.placedCells?.has(key) ? 'blast-cell-pop' : '';
+    return `<div data-cell="${key}" data-bg="${bg}" data-shadow="${shadow}" class="${cls}" style="background:${bg};border-radius:7px;aspect-ratio:1;box-shadow:${shadow}"></div>`;
   }).join('')).join('');
 
   const q = B.question;
@@ -519,11 +671,14 @@ export function renderBlastMode() {
     <div style="display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:flex-start">
       <div style="flex:0 1 420px;min-width:260px;width:100%;max-width:420px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:800">
-          <span class="text-white" style="font-size:20px">⭐ ${B.score}</span>
+          <span class="text-white blast-score-pop" key="${B.score}" style="font-size:22px">⭐ ${B.score}</span>
           <span class="text-white/75" style="font-size:12px">Kỷ lục ${bestScore()}${B.combo > 1 ? ` • 🔥 Combo x${B.combo}` : ''}</span>
         </div>
         ${bannerHtml}
-        <div id="blast-board" style="display:grid;grid-template-columns:repeat(${SIZE},1fr);gap:3px;padding:6px;border-radius:16px;background:rgba(255,194,214,.45);border:2px solid #ffc2d6;touch-action:none;user-select:none">${boardHtml}</div>
+        <div style="position:relative">
+          <div id="blast-board" class="${Date.now() - (B.shakeAt || 0) < 350 ? 'blast-shake' : ''}" style="position:relative;display:grid;grid-template-columns:repeat(${SIZE},1fr);gap:4px;padding:8px;border-radius:18px;background:linear-gradient(180deg,#2b3a67,#1d2749);border:2px solid rgba(255,255,255,.25);box-shadow:inset 0 2px 14px rgba(0,0,0,.45), 0 12px 28px rgba(29,39,73,.35);touch-action:none;user-select:none">${boardHtml}</div>
+          ${B.floatText ? `<div class="blast-float-text" style="color:#fde047;font-size:${B.combo >= 2 ? 34 : 28}px">${escapeHtml(B.floatText)}<div style="font-size:15px;color:#fff">${escapeHtml(B.floatSub)}</div></div>` : ''}
+        </div>
         <div id="blast-tray" style="display:flex;justify-content:space-around;align-items:center;margin-top:12px;min-height:100px;border-radius:16px;background:rgba(255,255,255,.35);border:1.5px dashed #ffc2d6;padding:4px">
           ${B.rescueMode
             ? `<span class="text-rose-500" style="font-size:12px;font-weight:800;padding:8px;text-align:center">🆘 Hết chỗ đặt! Trả lời đúng câu cứu nguy bên cạnh để dọn 1 hàng & đổi khối mới 👉</span>`
@@ -545,6 +700,7 @@ export function renderBlastMode() {
         </div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <button type="button" id="blast-restart" class="liquid-pill px-4 py-2 rounded-full text-xs font-bold text-white">↻ Ván mới</button>
+          <button type="button" id="blast-sound" class="liquid-pill px-4 py-2 rounded-full text-xs font-bold text-white">${localStorage.getItem('dtgetsinh_blast_sound_v1') === '0' ? '🔇 Tiếng: Tắt' : '🔊 Tiếng: Bật'}</button>
           <button type="button" id="blast-go-lib2" class="liquid-pill px-4 py-2 rounded-full text-xs font-bold text-white/80">← Quay lại</button>
         </div>
       </div>
@@ -559,5 +715,10 @@ export function renderBlastMode() {
     btn.onclick = () => answer(btn.dataset.blastOpt);
   });
   document.getElementById('blast-restart').onclick = () => { startNewGame(); triggerQuizRender(); };
+  document.getElementById('blast-sound').onclick = () => {
+    const off = localStorage.getItem('dtgetsinh_blast_sound_v1') === '0';
+    localStorage.setItem('dtgetsinh_blast_sound_v1', off ? '1' : '0');
+    triggerQuizRender();
+  };
   document.getElementById('blast-go-lib2').onclick = returnToLibrary;
 }
