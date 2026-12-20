@@ -322,7 +322,13 @@
 
         <div>
           <label class="block text-xs font-medium text-white/95 mb-1.5 text-crisp" data-i18n="passwordLabel">Mật khẩu</label>
-          <input type="password" id="password" required placeholder="Tối thiểu 6 ký tự..." class="liquid-input w-full px-4 py-2.5 rounded-2xl text-white placeholder-white/55 outline-none text-sm transition-all">
+          <div class="relative">
+            <input type="password" id="password" required autocomplete="current-password" placeholder="Mật khẩu của cậu..." class="liquid-input w-full px-4 py-2.5 pr-16 rounded-2xl text-white placeholder-white/55 outline-none text-sm transition-all">
+            <button type="button" id="btn-toggle-password" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-[11px] font-bold text-white/85 hover:text-white hover:bg-white/15 transition" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+          </div>
+          <div id="forgot-password-row" class="mt-1.5 text-right">
+            <button type="button" id="btn-forgot-password" class="text-[11px] font-semibold text-sky-200 hover:text-white underline underline-offset-2 transition">Quên mật khẩu?</button>
+          </div>
         </div>
 
         <button type="submit" id="btn-submit" data-i18n="loginBtn" class="liquid-btn-primary w-full py-3 text-white font-semibold rounded-2xl text-sm tracking-wide mt-2 shadow-lg hover:brightness-110 active:scale-[0.99] transition-all text-crisp">

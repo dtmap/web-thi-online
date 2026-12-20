@@ -187,6 +187,10 @@ function injectGeminiWidget() {
 
   const style = document.createElement('style');
   style.textContent = `
+    /* Thi thật: ẩn hẳn trợ lý AI, không cho che nút Nộp bài hay hỗ trợ làm bài. */
+    body.dtg-strict-exam #gemini-tutor-root {
+      display: none !important;
+    }
     #gemini-tutor-root {
       position: fixed;
       right: 18px;

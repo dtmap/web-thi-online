@@ -11,10 +11,18 @@ function getScopedStorageKey() {
   return activeAccountUid ? `${STORAGE_KEY_BASE}_${activeAccountUid}` : STORAGE_KEY_BASE;
 }
 
+function stripAnswerMarker(text) {
+  return String(text ?? '').trim().replace(/^\*+\s*/, '').replace(/\s*\*+$/, '').trim();
+}
+
 function normalizeQuestionFingerprint(q) {
   const prompt = String(q?.question || q?.prompt || q?.text || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const opts = Array.isArray(q?.options)
-    ? q.options.map(o => String(o || '').trim().toLowerCase().replace(/\s+/g, ' ')).join('|')
+    // Sắp xếp phương án để trộn đáp án khi ôn lại không tạo câu trùng trong sổ.
+    ? q.options
+        .map(o => stripAnswerMarker(o).toLowerCase().replace(/\s+/g, ' '))
+        .sort()
+        .join('|')
     : '';
   return `${prompt}::${opts}`;
 }
@@ -51,128 +59,14 @@ export function updateWrongBadgeCount() {
   badge.classList.toggle('hidden', count === 0);
 }
 
-// Parse câu hỏi bị đánh dấu sai từ DOM phòng thi ngay sau khi nộp bài (không cần sửa exam-room.js)
-function captureWrongQuestionsFromExamRoomDOM() {
-  const area = document.getElementById('room-questions-area');
-  if (!area) return 0;
-
-  const examTitle = (document.getElementById('room-exam-title')?.innerText || 'Đề luyện tập').trim();
-  // Bỏ qua nếu đang làm chính Sổ tay câu sai để tránh nhân bản trùng lặp
-  if (examTitle.startsWith('📕 Sổ tay câu sai')) return 0;
-
-  const cards = Array.from(area.children);
-  let addedOrUpdated = 0;
-
-  cards.forEach((card) => {
-    // Nhận diện câu sai qua class/màu đỏ/rose hoặc icon ✗ / Sai trên thẻ câu hỏi sau khi chấm
-    const cls = (card.className || '').toLowerCase();
-    const html = card.innerHTML || '';
-    const isMarkedWrong =
-      cls.includes('rose') ||
-      cls.includes('red') ||
-      html.includes('border-rose') ||
-      html.includes('border-red') ||
-      html.includes('bg-rose') ||
-      html.includes('bg-red') ||
-      /✗|✘|sai rồi|chưa đúng/i.test(card.innerText || '');
-
-    if (!isMarkedWrong) return;
-
-    // Trích xuất đề bài
-    const qHeader =
-      card.querySelector('h3, h4, .question-text, [data-question-text], p.font-bold, p.font-semibold') ||
-      card.querySelector('p');
-    let questionText = (qHeader?.innerText || '').trim();
-    questionText = questionText.replace(/^Câu\s*\d+\s*[:.)\-]\s*/i, '').trim();
-    if (!questionText) return;
-
-    // Trích xuất 4 đáp án A/B/C/D và tìm đáp án đúng
-    const optionEls = Array.from(card.querySelectorAll('label, [data-option-idx], .option-item, button[data-opt]'));
-    const options = [];
-    let correctIndex = 0;
-    let userPickedText = '';
-
-    optionEls.forEach((optEl) => {
-      const optCls = (optEl.className || '').toLowerCase();
-      const optHtml = optEl.innerHTML || '';
-      let txt = (optEl.innerText || '').trim();
-      txt = txt.replace(/^[A-D]\s*[:.)\-]\s*/i, '').replace(/✓|✔|✗|✘/g, '').trim();
-      if (!txt || options.includes(txt)) return;
-
-      const idx = options.length;
-      options.push(txt);
-
-      if (
-        optCls.includes('emerald') ||
-        optCls.includes('green') ||
-        optHtml.includes('emerald') ||
-        optHtml.includes('green') ||
-        /✓|✔/.test(optEl.innerText || '')
-      ) {
-        correctIndex = idx;
-      }
-
-      const radio = optEl.querySelector('input[type="radio"], input[type="checkbox"]');
-      if (
-        radio?.checked ||
-        optCls.includes('rose') ||
-        optCls.includes('red') ||
-        optHtml.includes('rose') ||
-        optHtml.includes('red')
-      ) {
-        userPickedText = txt;
-      }
-    });
-
-    if (options.length < 2) return;
-
-    // Trích xuất lời giải thích (nếu có)
-    const expEl = card.querySelector('[class*="explanation"], [class*="sky-950"], [class*="amber-950"]');
-    let explanation = (expEl?.innerText || '').replace(/^💡\s*(Giải thích|Lời giải)\s*[:\-]?\s*/i, '').trim();
-
-    const item = {
-      id: `wn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-      examTitle,
-      question: questionText,
-      options,
-      correctIndex,
-      answer: correctIndex,
-      explanation,
-      lastWrongChoice: userPickedText,
-      wrongCount: 1,
-      updatedAt: Date.now()
-    };
-
-    const fp = normalizeQuestionFingerprint(item);
-    const existingIdx = notebookCache.findIndex(x => normalizeQuestionFingerprint(x) === fp);
-    if (existingIdx >= 0) {
-      notebookCache[existingIdx] = {
-        ...notebookCache[existingIdx],
-        wrongCount: (notebookCache[existingIdx].wrongCount || 1) + 1,
-        lastWrongChoice: userPickedText || notebookCache[existingIdx].lastWrongChoice,
-        explanation: explanation || notebookCache[existingIdx].explanation,
-        updatedAt: Date.now()
-      };
-    } else {
-      notebookCache.unshift(item);
-    }
-    addedOrUpdated++;
-  });
-
-  if (addedOrUpdated > 0) {
-    persistNotebookToStorage();
-  }
-  return addedOrUpdated;
-}
-
 export function addWrongQuestionsManual(examTitle, wrongList) {
   if (!Array.isArray(wrongList) || wrongList.length === 0) return 0;
   let count = 0;
   wrongList.forEach(q => {
     const qText = String(q?.question || q?.text || '').trim();
-    const opts = Array.isArray(q?.options) ? q.options.map(o => String(o || '').trim()).filter(Boolean) : [];
+    const opts = Array.isArray(q?.options) ? q.options.map(o => stripAnswerMarker(o)).filter(Boolean) : [];
     if (!qText || opts.length < 2) return;
-    const correctIdx = typeof q.correctIndex === 'number' ? q.correctIndex : (typeof q.answer === 'number' ? q.answer : 0);
+    const correctIdx = [q.correct, q.correctIndex, q.answer].find((value) => Number.isInteger(value)) ?? 0;
     const entry = {
       id: `wn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
       examTitle: String(examTitle || 'Đề luyện tập').trim(),
@@ -181,7 +75,7 @@ export function addWrongQuestionsManual(examTitle, wrongList) {
       correctIndex: correctIdx,
       answer: correctIdx,
       explanation: String(q?.explanation || '').trim(),
-      lastWrongChoice: String(q?.userChoice || '').trim(),
+      lastWrongChoice: stripAnswerMarker(q?.userChoice || (Number.isInteger(q?.selected) ? opts[q.selected] : '')),
       wrongCount: 1,
       updatedAt: Date.now()
     };
@@ -242,13 +136,19 @@ function startPracticeWrongQuestions(itemsToPractice, labelTitle) {
     duration: Math.max(5, Math.ceil(itemsToPractice.length * 1.2)),
     shuffleQuestions: true,
     shuffleAnswers: true,
-    questions: itemsToPractice.map(it => ({
-      question: it.question,
-      options: [...it.options],
-      correctIndex: typeof it.correctIndex === 'number' ? it.correctIndex : (typeof it.answer === 'number' ? it.answer : 0),
-      answer: typeof it.correctIndex === 'number' ? it.correctIndex : (typeof it.answer === 'number' ? it.answer : 0),
-      explanation: it.explanation || ''
-    }))
+    questions: itemsToPractice.map(it => {
+      const correct = [it.correct, it.correctIndex, it.answer].find((value) => Number.isInteger(value)) ?? 0;
+      return {
+        // exam-room.js đọc text/correct; giữ thêm question/correctIndex để tương thích dữ liệu cũ.
+        text: it.question,
+        question: it.question,
+        options: [...it.options],
+        correct,
+        correctIndex: correct,
+        answer: correct,
+        explanation: it.explanation || ''
+      };
+    })
   };
 
   moChonCheDoVaTronDe(`wrong_notebook_${Date.now()}`, syntheticExam);
@@ -441,24 +341,32 @@ export function initWrongNotebook() {
     };
   }
 
-  // Tự động bắt câu sai mỗi khi hộp kết quả #room-result-box hiện ra sau khi nộp bài
-  const resultBox = document.getElementById('room-result-box');
-  if (resultBox) {
-    let wasHidden = resultBox.classList.contains('hidden');
-    new MutationObserver(() => {
-      const isHiddenNow = resultBox.classList.contains('hidden');
-      if (wasHidden && !isHiddenNow) {
-        setTimeout(() => {
-          const savedCount = captureWrongQuestionsFromExamRoomDOM();
-          if (savedCount > 0) {
-            const detailEl = document.getElementById('room-detail-text');
-            if (detailEl && !detailEl.innerHTML.includes('Sổ tay câu sai')) {
-              detailEl.innerHTML += ` <span class="inline-block ml-1 px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-[11px] font-bold">📕 Đã lưu ${savedCount} câu sai vào Sổ tay</span>`;
-            }
-          }
-        }, 120);
+  // Nhận câu sai trực tiếp từ exam-room.js qua sự kiện nộp bài.
+  // Cách cũ đoán câu sai từ class/màu trong DOM nên không bao giờ khớp
+  // với giao diện phòng thi hiện tại, làm sổ tay luôn trống.
+  if (!window.__dtgetsinhWrongNotebookListener) {
+    window.__dtgetsinhWrongNotebookListener = true;
+    window.addEventListener('dtgetsinh:exam-submitted', (event) => {
+      const { examTitle, wrongQuestions = [], correctQuestions = [] } = event.detail || {};
+      loadNotebookFromStorage();
+
+      // Làm đúng khi ôn lại thì gỡ khỏi sổ; vẫn sai thì addWrongQuestionsManual
+      // sẽ tăng số lần sai của đúng câu đó thay vì tạo bản trùng.
+      if (correctQuestions.length > 0) {
+        const correctFingerprints = new Set(correctQuestions.map(normalizeQuestionFingerprint));
+        notebookCache = notebookCache.filter((item) => !correctFingerprints.has(normalizeQuestionFingerprint(item)));
+        persistNotebookToStorage();
       }
-      wasHidden = isHiddenNow;
-    }).observe(resultBox, { attributes: true, attributeFilter: ['class'] });
+
+      const savedCount = addWrongQuestionsManual(examTitle, wrongQuestions);
+      if (savedCount > 0) {
+        const detailEl = document.getElementById('room-detail-text');
+        if (detailEl && !detailEl.innerHTML.includes('Sổ tay câu sai')) {
+          detailEl.innerHTML += ` <span class="inline-block ml-1 px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-[11px] font-bold">📕 Đã lưu ${savedCount} câu sai vào Sổ tay</span>`;
+        }
+      }
+      updateWrongBadgeCount();
+    });
   }
+
 }

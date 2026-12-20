@@ -2,7 +2,7 @@ import {
   auth, db, googleProvider,
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
   updateProfile, signInWithPopup, onAuthStateChanged,
-  signOut, sendEmailVerification,
+  signOut, sendEmailVerification, sendPasswordResetEmail,
   collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp
 } from './firebase.js';
 import { currentLang, I18N, initThemeAndLang, showGlassModal } from './ui.js';
@@ -438,6 +438,7 @@ if (tabLogin) {
       tabRegister.className = "py-2 rounded-xl text-xs font-semibold text-white/85 hover:text-white transition-all duration-300 text-crisp";
     }
     fieldName?.classList.add('hidden');
+    document.getElementById('forgot-password-row')?.classList.remove('hidden');
     if (btnSubmit) btnSubmit.innerText = "Đăng nhập vào hệ thống";
   };
 }
@@ -450,6 +451,7 @@ if (tabRegister) {
       tabLogin.className = "py-2 rounded-xl text-xs font-semibold text-white/85 hover:text-white transition-all duration-300 text-crisp";
     }
     fieldName?.classList.remove('hidden');
+    document.getElementById('forgot-password-row')?.classList.add('hidden');
     if (btnSubmit) btnSubmit.innerText = "Tạo tài khoản & Gửi mail xác nhận";
   };
 }
@@ -478,6 +480,10 @@ if (authForm) {
           hienThongBao("⚠️ chọng nhập họ và tên trước khi tạo tài khoản nha!", "text-amber-300");
           return;
         }
+        if (password.length < 8) {
+          hienThongBao("⚠️ mật khẩu mới cần ít nhất 8 ký tự nha chọng!", "text-amber-300");
+          return;
+        }
         const userCred = await createUserWithEmailAndPassword(auth, email, password);
         await updateProfile(userCred.user, { displayName: fullname });
 
@@ -503,7 +509,7 @@ if (authForm) {
       } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
         loiDeHieu = "sai email hoặc mật khẩu (hoặc email này chưa bấm tạo tài khoản)!";
       } else if (err.code === 'auth/weak-password') {
-        loiDeHieu = "mật khẩu phải có ít nhất 6 ký tự nha chọng!";
+        loiDeHieu = "mật khẩu phải có ít nhất 8 ký tự nha chọng!";
       } else if (err.code === 'auth/operation-not-allowed') {
         loiDeHieu = "chưa bật đăng nhập Email/Password trong Firebase Console (Authentication -> Sign-in method)!";
       }
@@ -511,6 +517,36 @@ if (authForm) {
     }
   };
 }
+
+document.getElementById('btn-toggle-password')?.addEventListener('click', (event) => {
+  const passwordInput = document.getElementById('password');
+  if (!passwordInput) return;
+  const willShow = passwordInput.type === 'password';
+  passwordInput.type = willShow ? 'text' : 'password';
+  event.currentTarget.textContent = willShow ? 'Ẩn' : 'Hiện';
+  passwordInput.focus();
+});
+
+document.getElementById('btn-forgot-password')?.addEventListener('click', async () => {
+  const email = document.getElementById('email')?.value.trim() || '';
+  if (!email) {
+    hienThongBao("⚠️ nhập email ở ô trên trước, rồi bấm Quên mật khẩu để tớ gửi link đặt lại nha.", "text-amber-300");
+    document.getElementById('email')?.focus();
+    return;
+  }
+  try {
+    hienThongBao("⏳ đang gửi link đặt lại mật khẩu...", "text-sky-200");
+    await sendPasswordResetEmail(auth, email);
+    hienThongBao("📩 đã gửi link đặt lại mật khẩu về email! kiểm tra cả mục spam nha chọng.", "text-emerald-300");
+  } catch (err) {
+    const message = err.code === 'auth/invalid-email'
+      ? "email này chưa đúng định dạng nha chọng!"
+      : err.code === 'auth/too-many-requests'
+        ? "gửi hơi nhiều lần rồi, chờ một lúc rồi thử lại nha."
+        : "không gửi được link đặt lại mật khẩu: " + err.message;
+    hienThongBao("❌ " + message, "text-rose-300");
+  }
+});
 
 const btnGoogle = document.getElementById('btn-google');
 if (btnGoogle) {

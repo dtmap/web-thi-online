@@ -2,6 +2,15 @@ if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 
+function cleanOptionText(value) {
+  const raw = String(value || '').trim();
+  const hasMarker = /^\*+/.test(raw) || /\*+$/.test(raw);
+  return {
+    text: raw.replace(/^\*+\s*/, '').replace(/\s*\*+$/, '').trim(),
+    hasMarker
+  };
+}
+
 export function phanTichVanBanDeThi(rawText) {
   let text = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   text = text.replace(/([ \t\u00A0]{2,}|\t)([\*]?[A-D][\.\)])([ \t\u00A0]+)/g, '\n$2 ');
@@ -61,9 +70,10 @@ export function phanTichVanBanDeThi(rawText) {
     const multiOptMatches = [...cleanLine.matchAll(/(?:^|\s)(\*?)([A-D])[\.\)]\s*([^\n]*?)(?=(?:\s+\*?[A-D][\.\)]\s)|$)/g)];
     if (multiOptMatches.length >= 2) {
       for (const m of multiOptMatches) {
-        const hasStar = m[1] === '*';
+        const cleaned = cleanOptionText(m[3]);
+        const hasStar = m[1] === '*' || cleaned.hasMarker;
         const letter = m[2].toUpperCase();
-        const val = m[3].trim();
+        const val = cleaned.text;
         const idx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 }[letter];
         if (idx !== undefined) {
           currentQ.options[idx] = val;
@@ -75,9 +85,10 @@ export function phanTichVanBanDeThi(rawText) {
 
     const optMatch = cleanLine.match(optRegex);
     if (optMatch) {
-      const hasStar = optMatch[1] === '*' || line.includes('*' + optMatch[2]);
+      const cleaned = cleanOptionText(optMatch[3]);
+      const hasStar = optMatch[1] === '*' || cleaned.hasMarker || line.includes('*' + optMatch[2]);
       const letter = optMatch[2].toUpperCase();
-      const optText = optMatch[3].trim();
+      const optText = cleaned.text;
       const idx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 }[letter];
       if (idx !== undefined) {
         currentQ.options[idx] = optText;

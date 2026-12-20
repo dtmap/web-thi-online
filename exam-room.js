@@ -22,16 +22,45 @@ export function shuffleArray(arr) {
   return copy;
 }
 
+// Dấu * ở đầu/cuối phương án là ký hiệu đánh dấu đáp án đúng khi soạn đề.
+// Nó chỉ dùng để nhận diện đáp án, tuyệt đối không được hiện cho người làm bài.
+export function hasAnswerMarker(text) {
+  const value = String(text ?? '').trim();
+  return /^\*+\s*\S/.test(value) || /\S\s*\*+$/.test(value);
+}
+
+export function stripAnswerMarker(text) {
+  return String(text ?? '')
+    .trim()
+    .replace(/^\*+\s*/, '')
+    .replace(/\s*\*+$/, '')
+    .trim();
+}
+
+function setStrictExamUi(active) {
+  document.body.classList.toggle('dtg-strict-exam', Boolean(active));
+  if (active) {
+    document.getElementById('gemini-tutor-panel')?.classList.add('hidden');
+  }
+}
+
 export function buildPreparedQuestions(rawQuestions, doShuffleQ, doShuffleA) {
-  let list = rawQuestions.map((q) => {
-    let indexedOpts = q.options.map((text, oldIdx) => ({
-      text,
-      isCorrect: oldIdx === q.correct
+  let list = (rawQuestions || []).map((q) => {
+    const rawOptions = Array.isArray(q.options) ? q.options : [];
+    const markedOptions = rawOptions.map(hasAnswerMarker);
+    const markedCount = markedOptions.filter(Boolean).length;
+    const storedCorrect = [q.correct, q.correctIndex, q.answer]
+      .find((value) => Number.isInteger(value));
+    let indexedOpts = rawOptions.map((text, oldIdx) => ({
+      text: stripAnswerMarker(text),
+      // Nếu đề cũ chỉ đánh dấu đúng bằng một dấu * thì tin dấu * đó;
+      // còn lại dùng chỉ số đáp án đã lưu.
+      isCorrect: markedCount === 1 ? markedOptions[oldIdx] : oldIdx === storedCorrect
     }));
     if (doShuffleA) indexedOpts = shuffleArray(indexedOpts);
     const newCorrect = indexedOpts.findIndex(o => o.isCorrect);
     return {
-      text: q.text,
+      text: q.text || q.question || '',
       imageUrl: q.imageUrl || "",
       audioUrl: q.audioUrl || "",
       explanation: q.explanation || "",
@@ -82,16 +111,23 @@ function capNhatDieuHuongVaTienDo() {
   const palette = document.getElementById('question-palette');
   palette.innerHTML = "";
 
+  const isPractice = activeExam.sessionMode === 'practice';
   for (let i = 0; i < total; i++) {
     const isAnswered = userAnswers[i] !== undefined;
     const isFlagged = !!flaggedQuestions[i];
+    const showFeedback = isAnswered && (isSubmitted || isPractice);
+    const isCorrect = showFeedback && userAnswers[i] === activeExam.questions[i].correct;
 
     const btn = document.createElement('button');
     btn.type = "button";
     btn.innerText = i + 1;
 
     let cls = "h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ";
-    if (isFlagged) {
+    if (showFeedback) {
+      cls += isCorrect
+        ? "bg-emerald-500/85 text-white border border-emerald-200 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
+        : "bg-rose-500/85 text-white border border-rose-200 shadow-[0_0_8px_rgba(244,63,94,0.5)]";
+    } else if (isFlagged) {
       cls += "bg-amber-400/80 text-slate-950 border border-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.6)]";
     } else if (isAnswered) {
       cls += "bg-sky-500/80 text-white border border-sky-200 shadow-[0_0_8px_rgba(56,189,248,0.5)]";
@@ -184,8 +220,20 @@ function renderRoomQuestions() {
         }
       }
 
+      const isLocked = isSubmitted || (isPractice && chosen !== undefined);
+      btn.disabled = isLocked;
+      if (isLocked) {
+        btn.classList.add('cursor-not-allowed');
+        btn.setAttribute('aria-disabled', 'true');
+        btn.title = isPractice && !isSubmitted
+          ? 'Đã khóa lần chọn đầu ở chế độ Luyện tập'
+          : 'Bài đã nộp';
+      }
+
       btn.onclick = () => {
-        if (isSubmitted) return;
+        // Luyện tập chỉ ghi nhận lần chọn đầu: đã xem đúng/sai + lời giải
+        // thì không được đổi đáp án để làm đẹp điểm nữa.
+        if (isSubmitted || (isPractice && userAnswers[qIdx] !== undefined)) return;
         userAnswers[qIdx] = oIdx;
         if (isPractice) {
           renderRoomQuestions();
@@ -279,8 +327,12 @@ export function vaoPhongThiThang(examData, doShuffleQ, doShuffleA, mode = 'exam'
   questionLayout.removeAttribute('inert');
   questionLayout.removeAttribute('aria-hidden');
   document.getElementById('btn-submit-exam').classList.remove('hidden');
+  setStrictExamUi(!isPractice);
 
   renderRoomQuestions();
+  document.getElementById('room-questions-area').scrollTop = 0;
+  document.getElementById('question-palette').scrollTop = 0;
+  roomContainer.scrollIntoView({ block: 'start' });
   capNhatDieuHuongVaTienDo();
 
   clearInterval(timerInterval);
@@ -311,6 +363,7 @@ async function chamDiemBaiThi() {
   if (isSubmitted || !activeExam) return;
   isSubmitted = true;
   clearInterval(timerInterval);
+  setStrictExamUi(false);
 
   const { currentUser } = getContextFn();
   let correctCount = 0;
@@ -327,6 +380,32 @@ async function chamDiemBaiThi() {
       wrongQuestionResults.push({ question: q, questionNumber: qIdx + 1, selected: chosen });
     }
   });
+
+  // Gửi dữ liệu thật cho Sổ tay câu sai thay vì để nó đoán từ DOM.
+  // Chỉ câu đã chọn mà sai mới vào sổ; câu bỏ trống không tính là câu sai.
+  const toNotebookQuestion = ({ question, selected }) => ({
+    text: question.text,
+    question: question.text,
+    options: [...question.options],
+    correct: question.correct,
+    correctIndex: question.correct,
+    explanation: question.explanation || '',
+    selected,
+    userChoice: selected === undefined ? '' : question.options[selected]
+  });
+  window.dispatchEvent(new CustomEvent('dtgetsinh:exam-submitted', {
+    detail: {
+      examTitle: activeExam.title,
+      mode: activeExam.sessionMode,
+      wrongQuestions: wrongQuestionResults
+        .filter(({ selected }) => selected !== undefined)
+        .map(toNotebookQuestion),
+      correctQuestions: activeExam.questions
+        .map((question, qIdx) => ({ question, selected: userAnswers[qIdx] }))
+        .filter(({ question, selected }) => selected === question.correct)
+        .map(toNotebookQuestion)
+    }
+  }));
 
   renderRoomQuestions();
   renderWrongAnswerSummary(wrongQuestionResults);
@@ -507,9 +586,11 @@ export function initExamRoomEvents(contextGetter) {
   document.getElementById('btn-submit-exam').onclick = async () => {
     const answeredCount = Object.keys(userAnswers).length;
     const totalCount = activeExam ? activeExam.questions.length : 0;
+    const unansweredCount = Math.max(0, totalCount - answeredCount);
+    const flaggedCount = Object.keys(flaggedQuestions).length;
     const ok = await showGlassModal({
       title: "Hoàn thành bài làm?",
-      message: `Bạn đã chọn đáp án cho <strong>${answeredCount}/${totalCount}</strong> câu hỏi. Xác nhận nộp bài ngay?`,
+      message: `Bạn đã chọn đáp án cho <strong>${answeredCount}/${totalCount}</strong> câu hỏi, còn <strong>${unansweredCount} câu chưa làm</strong> và <strong>${flaggedCount} câu phân vân</strong>. Xác nhận nộp bài ngay?`,
       icon: "📝",
       isConfirm: true,
       confirmText: "Nộp bài ngay",
@@ -527,6 +608,7 @@ export function initExamRoomEvents(contextGetter) {
     }
 
     clearInterval(timerInterval);
+    setStrictExamUi(false);
     if (document.fullscreenElement === document.documentElement) {
       try {
         await document.exitFullscreen();
