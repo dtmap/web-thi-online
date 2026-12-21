@@ -1309,35 +1309,31 @@ function renderFilteredExams() {
 
     const card = document.createElement('div');
     card.className = "liquid-pill p-4 rounded-2xl flex flex-col justify-between gap-3";
+    const st = examResultStats(examId);
     card.innerHTML = `
       <div>
         <div class="flex items-start justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-400/30 border border-indigo-300/45 text-indigo-100 font-semibold text-crisp">📂 ${folderName}</span>
-            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-400/25 border border-sky-300/40 text-sky-100 font-medium text-crisp">⏱ ${data.duration}p • ${(data.questions || []).length} câu</span>
-            ${hasExp ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/40 text-amber-100 text-crisp">💡 Giải thích</span>` : ''}
-            ${(() => { const st = examResultStats(examId); return st
-              ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 text-crisp">🏆 Cao nhất ${st.best}/10 • ${st.attempts} lần làm${st.lastAt ? ` • gần nhất ${new Date(st.lastAt).toLocaleDateString('vi-VN')}` : ''}</span>`
-              : '<span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 border border-white/25 text-white/80 text-crisp">Chưa làm</span>'; })()}
-          </div>
+          <h4 class="text-[15px] font-extrabold text-white leading-snug text-crisp">${escHtml(data.title)}</h4>
           ${canManage ? `
-            <div class="flex items-center gap-2 shrink-0">
-              <button class="btn-move-folder text-[11px] font-semibold text-sky-200 hover:underline text-crisp" title="Chuyển sang thư mục khác">📂 Ngăn</button>
-              <button class="btn-edit-exam text-[11px] font-semibold text-amber-200 hover:underline text-crisp">✏️ Sửa</button>
-            </div>
+            <details class="relative shrink-0">
+              <summary class="list-none cursor-pointer px-2 py-1 rounded-lg text-white/80 hover:bg-white/10 font-extrabold" title="Tùy chọn đề" aria-label="Tùy chọn đề">···</summary>
+              <div class="absolute right-0 top-full mt-1 z-20 w-40 p-1.5 rounded-xl bg-slate-900/95 border border-white/20 shadow-xl space-y-0.5">
+                <button class="btn-move-folder block w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-sky-200 hover:bg-white/10 text-crisp">📂 Chuyển ngăn</button>
+                <button class="btn-edit-exam block w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-amber-200 hover:bg-white/10 text-crisp">✏️ Sửa đề</button>
+                <button class="btn-del-exam block w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-rose-300 hover:bg-white/10 text-crisp">🗑️ Xóa đề</button>
+              </div>
+            </details>
           ` : ''}
         </div>
-        <h4 class="text-sm font-bold text-white mt-2 text-crisp">${escHtml(data.title)}</h4>
-        <p class="text-[11px] text-white/75 mt-0.5 text-crisp">Người tạo: ${escHtml(data.authorName || 'Thành viên')}</p>
+        <p class="text-[11px] text-white/75 mt-1.5 text-crisp">
+          ${escHtml(folderName)} • ${data.duration}p • ${(data.questions || []).length} câu${hasExp ? ' • có giải thích' : ''} • ${st ? `🏆 cao nhất ${st.best}/10 (${st.attempts} lần)` : 'chưa làm'}
+        </p>
       </div>
-      <div class="flex items-center gap-2 pt-2">
-        <button class="btn-start-exam liquid-btn-primary flex-1 py-2 rounded-xl text-xs font-semibold text-white text-crisp">
+      <div class="flex items-center gap-2">
+        <button class="btn-start-exam liquid-btn-primary flex-1 py-2.5 rounded-xl text-xs font-bold text-white text-crisp">
           🚀 Vào làm bài
         </button>
-        <button class="btn-copy-link liquid-pill px-3 py-2 rounded-xl text-xs font-medium text-white text-crisp" title="Copy link gửi cho người khác cùng làm">
-          🔗 Copy link
-        </button>
-        ${canManage ? '<button class="btn-del-exam liquid-pill px-3 py-2 rounded-xl text-xs font-medium text-rose-300 border-rose-300/40 text-crisp" title="Xóa đề (có thể hoàn tác)">🗑️</button>' : ''}
+        <button class="btn-copy-link liquid-pill px-3 py-2.5 rounded-xl text-xs font-medium text-white text-crisp" title="Copy link gửi cho người khác cùng làm">🔗</button>
       </div>
     `;
 

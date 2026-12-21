@@ -441,9 +441,9 @@
   <!-- MÀN HÌNH 2: BẢNG ĐIỀU KHIỂN (CHẾ ĐỘ AZOTA) -->
   <div id="dashboard-container" class="hidden max-w-5xl w-full ios26-liquid-glass ring-1 ring-white/25 p-6 sm:p-8 relative z-10 card-entrance mt-8">
     <!-- KHUNG STREAK CHUỖI HỌC (IOS 26 LIQUID GLASS) -->
-    <div id="study-streak-card" class="mt-0 p-4 sm:p-5 rounded-3xl panel-glass border border-white/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div id="study-streak-card" class="mt-0 px-4 py-3 rounded-2xl panel-glass border border-white/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-300/45 flex items-center justify-center text-3xl shadow-inner shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-300/45 flex items-center justify-center text-xl shadow-inner shrink-0">
           🔥
         </div>
         <div>
@@ -459,17 +459,10 @@
       <div id="streak-week-days" class="grid grid-cols-7 gap-2 sm:gap-2.5 text-center"></div>
     </div>
 
-    <div id="today-dashboard" class="mt-4"></div>
-
-    <!-- QUAY VỀ MÀN HÌNH CHÍNH -->
-    <div class="mt-4 flex flex-wrap items-center gap-2.5">
-      <button type="button" id="btn-home-from-dash" class="liquid-pill px-4 py-2 rounded-2xl text-xs font-extrabold text-white text-crisp">
-        🏠 Trang chủ
+    <div class="mt-4 flex flex-wrap items-center gap-2 pb-4 border-b border-white/20">
+      <button type="button" id="btn-home-from-dash" class="liquid-pill px-3.5 py-2.5 rounded-2xl text-xs font-extrabold text-white text-crisp" title="Về trang chủ">
+        🏠
       </button>
-      <span class="text-xs font-bold text-white/80 text-crisp">📝 Không gian Azota</span>
-    </div>
-
-    <div class="mt-5 flex flex-wrap items-center gap-2.5 pb-5 border-b border-white/20">
       <button type="button" id="nav-tab-exams" class="liquid-pill liquid-pill-active px-4 py-2.5 rounded-2xl text-xs font-bold text-white text-crisp">
         📚 <span data-i18n="navExams">Các đề đã soạn</span>
       </button>
@@ -485,16 +478,15 @@
       </button>
     </div>
 
+    <div id="today-dashboard" class="mt-4"></div>
+
     <!-- MỤC 1: CÁC ĐỀ ĐÃ SOẠN -->
-    <div id="section-exams" class="mt-6 space-y-4">
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-200 text-crisp">📂 Ngăn thư mục môn học:</span>
-          <button id="btn-refresh-exams" class="liquid-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-200 text-crisp">
-            ↻ <span data-i18n="refreshBtn">Làm mới</span>
-          </button>
-        </div>
+    <div id="section-exams" class="mt-5 space-y-3.5">
+      <div class="flex flex-wrap items-center gap-2">
         <div id="folder-tabs-bar" class="flex flex-wrap items-center gap-2"></div>
+        <button id="btn-refresh-exams" class="ml-auto text-[11px] font-bold text-sky-200 hover:underline text-crisp" title="Làm mới danh sách">
+          ↻ <span data-i18n="refreshBtn">Làm mới</span>
+        </button>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
