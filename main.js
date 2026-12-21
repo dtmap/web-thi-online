@@ -1326,9 +1326,6 @@ function renderFilteredExams() {
             </details>
           ` : ''}
         </div>
-        <p class="text-[11px] text-white/75 mt-1.5 text-crisp">
-          ${escHtml(folderName)} • ${data.duration}p • ${(data.questions || []).length} câu${hasExp ? ' • có giải thích' : ''} • ${st ? `🏆 cao nhất ${st.best}/10 (${st.attempts} lần)` : 'chưa làm'}
-        </p>
       </div>
       <div class="flex items-center gap-2">
         <button class="btn-start-exam liquid-btn-primary flex-1 py-2.5 rounded-xl text-xs font-bold text-white text-crisp">
@@ -1508,6 +1505,7 @@ async function taiLichSuLamBai() {
         <div class="flex items-center gap-3">
           <span class="text-lg font-extrabold text-sky-300 text-crisp">${r.mode === 'practice' ? `${r.correctCount}/${r.totalQuestions}` : `${r.score} đ`}</span>
           <button type="button" class="btn-history-detail liquid-pill px-3.5 py-2 rounded-xl text-xs font-bold text-sky-200 text-crisp">👀 Xem lại</button>
+          <button type="button" class="btn-history-delete liquid-pill px-3 py-2 rounded-xl text-xs font-bold text-rose-300 border-rose-300/40 text-crisp" title="Xóa lượt làm bài này khỏi Firebase">🗑️</button>
         </div>
       `;
       row.querySelector('.btn-history-detail').onclick = () => {
@@ -1515,12 +1513,63 @@ async function taiLichSuLamBai() {
         historyDetailFilter = 'all';
         renderHistoryDetail();
       };
+      row.querySelector('.btn-history-delete').onclick = async () => {
+        const ok = await showGlassModal({
+          title: 'Xóa lượt làm bài này?',
+          message: `Kết quả đề <strong>"${escHtml(r.examTitle || '')}"</strong> sẽ bị xóa khỏi Firebase để đỡ tốn dữ liệu. Không khôi phục được nha cậu.`,
+          icon: '🗑️', isConfirm: true, confirmText: 'Xóa luôn', cancelText: 'Giữ lại'
+        });
+        if (!ok) return;
+        try {
+          await deleteDoc(doc(db, 'results', r.id));
+          allCachedResults = allCachedResults.filter(x => x.id !== r.id);
+          if (historyDetailRecord?.id === r.id) {
+            historyDetailRecord = null;
+            const box = document.getElementById('history-detail');
+            if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+          }
+          renderWeaknessReport();
+          renderFilteredExams();
+          taiLichSuLamBai();
+        } catch (err) {
+          await showGlassModal({ title: 'Chưa xóa được', message: escHtml(err.message), icon: '⚠️' });
+        }
+      };
       histEl.appendChild(row);
     });
   } catch (err) {
     histEl.innerHTML = `<p class="text-xs text-rose-300 text-crisp">❌ Lỗi tải lịch sử: ${escHtml(err.message)}</p>`;
   }
 }
+
+document.getElementById('btn-delete-all-history')?.addEventListener('click', async () => {
+  const records = await taiCacheKetQua();
+  if (records.length === 0) {
+    await showGlassModal({ title: 'Lịch sử đang trống', message: 'Chưa có lượt làm bài nào để xóa đâu cậu.', icon: '🌸' });
+    return;
+  }
+  const ok = await showGlassModal({
+    title: 'Xóa toàn bộ lịch sử?',
+    message: `Toàn bộ <strong>${records.length} lượt làm bài</strong> của cậu sẽ bị xóa khỏi Firebase để đỡ tốn dữ liệu. Điểm yếu theo chủ đề cũng mất theo. Không khôi phục được nha.`,
+    icon: '🗑️', isConfirm: true, confirmText: 'Xóa tất cả', cancelText: 'Giữ lại'
+  });
+  if (!ok) return;
+  try {
+    for (const r of records) {
+      await deleteDoc(doc(db, 'results', r.id));
+    }
+    allCachedResults = [];
+    historyDetailRecord = null;
+    const box = document.getElementById('history-detail');
+    if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+    renderWeaknessReport();
+    renderFilteredExams();
+    taiLichSuLamBai();
+  } catch (err) {
+    await showGlassModal({ title: 'Chưa xóa hết được', message: escHtml(err.message), icon: '⚠️' });
+    taiLichSuLamBai();
+  }
+});
 
 const btnRefreshHistory = document.getElementById('btn-refresh-history');
 if (btnRefreshHistory) btnRefreshHistory.onclick = () => taiLichSuLamBai();
