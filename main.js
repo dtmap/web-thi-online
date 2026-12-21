@@ -402,6 +402,7 @@ function resetKhungSoanDeMoi() {
 
 function switchDashboardTab(tabName) {
   window.__dtgSetRoute?.(`azota/${tabName}`);
+  document.querySelectorAll('#exams-list details[open]').forEach(d => d.removeAttribute('open'));
   if (tabName !== 'exams') {
     const searchInput = document.getElementById('search-exam-input');
     if (searchInput && searchInput.value) {
