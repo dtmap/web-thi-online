@@ -173,10 +173,13 @@ html:fullscreen #exam-room-container {
 
 /* ---------- Bố cục rộng cho các không gian (máy tính) ---------- */
 @media (min-width: 1024px) {
-  #dashboard-container,
   #quiz-mode-container,
   #exam-room-container {
     max-width: min(1360px, calc(100vw - 48px)) !important;
+  }
+  #dashboard-container {
+    width: min(1560px, calc(100vw - 32px)) !important;
+    max-width: min(1560px, calc(100vw - 32px)) !important;
   }
 
   /* Danh sách đề: tự chia cột theo bề ngang */
