@@ -190,6 +190,50 @@ export function refreshStudyStats() { emitStudyUpdated(); }
 
 // ---------- SRS ----------
 const SRS_INTERVALS = [1, 3, 7, 14, 30, 60];
+// ts-fsrs (FSRS như Anki): tính lịch ôn theo độ khó từng mục + khả năng sắp quên.
+// Tải lười từ CDN; chưa tải xong thì tạm dùng khoảng cố định cũ.
+let fsrsLib = null;
+let fsrsLoading = null;
+function loadFsrs() {
+  if (fsrsLib) return Promise.resolve(fsrsLib);
+  if (!fsrsLoading) {
+    fsrsLoading = import('https://cdn.jsdelivr.net/npm/ts-fsrs@5/+esm')
+      .then(mod => { fsrsLib = mod; return mod; })
+      .catch(() => null);
+  }
+  return fsrsLoading;
+}
+loadFsrs();
+function fsrsSchedule(prev, correct) {
+  if (!fsrsLib) return null;
+  try {
+    const { createEmptyCard, fsrs, Rating } = fsrsLib;
+    const now = new Date();
+    let card = createEmptyCard(now);
+    if (prev && prev.fsrs) {
+      card = {
+        ...card, ...prev.fsrs,
+        due: new Date(prev.fsrs.due || now),
+        last_review: prev.fsrs.last_review ? new Date(prev.fsrs.last_review) : undefined
+      };
+    }
+    const rating = correct ? Rating.Good : Rating.Again;
+    const result = fsrs({ enable_fuzz: true }).next(card, now, rating);
+    const nextCard = result.card;
+    const intervalDays = Math.max(1, Math.round((nextCard.due - now) / 86400000));
+    return {
+      intervalDays,
+      dueAt: nextCard.due.getTime(),
+      fsrs: {
+        ...nextCard,
+        due: nextCard.due.toISOString(),
+        last_review: nextCard.last_review ? nextCard.last_review.toISOString() : null
+      }
+    };
+  } catch (e) {
+    return null;
+  }
+}
 export function getSrsMap(uid = activeUid) {
   const raw = readJson(scoped(SRS_BASE, uid), {});
   return raw && typeof raw === 'object' ? raw : {};
@@ -215,14 +259,16 @@ export function scheduleReview(id, { type = 'question', correct = false, title =
     reps = 0;
     lapses += 1;
   }
+  const fsrsResult = fsrsSchedule(prev, correct);
   const entry = {
     id,
     type,
     title: title || prev.title || '',
     reps,
     lapses,
-    intervalDays,
-    dueAt: startOfDayMs(intervalDays),
+    intervalDays: fsrsResult ? fsrsResult.intervalDays : intervalDays,
+    dueAt: fsrsResult ? fsrsResult.dueAt : startOfDayMs(intervalDays),
+    fsrs: fsrsResult ? fsrsResult.fsrs : (prev.fsrs || null),
     updatedAt: Date.now()
   };
   map[id] = entry;
