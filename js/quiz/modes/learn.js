@@ -309,6 +309,7 @@ function renderSetup(stage, statusEl) {
 
 function unlockAfterFinish() {
   document.getElementById('quiz-mode-container')?.classList.remove('quiz-focus');
+  document.getElementById('quiz-mode-container')?.classList.add('quiz-summary');
   document.documentElement.style.overflow = '';
   document.body.style.overflow = '';
   document.documentElement.style.height = '';

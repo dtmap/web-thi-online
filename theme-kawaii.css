@@ -702,3 +702,7 @@ body:not(.theme-dark) #section-wrong [class*="text-white"]{color:#6d243f!importa
   #quiz-mode-container #quiz-subnav-bar{grid-row:3}
   #quiz-mode-container #quiz-workspace{grid-row:3}
 }
+
+/* Màn tổng kết không hiện banner Mikasa */
+#quiz-mode-container.quiz-summary .quiz-hero,
+#quiz-mode-container.quiz-summary #quiz-space-header{display:none!important}
