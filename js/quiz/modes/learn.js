@@ -143,7 +143,21 @@ function prepareLearnQuestion() {
   const poolIds = new Set(learnState.pool.map(it => it.id));
   const samePoolDistractors = learnState.pool.filter(it => it.id !== target.id && it.back);
   const fallbackDistractors = quizItems.filter(it => it.id !== target.id && !poolIds.has(it.id) && it.back);
-  const distractors = shuffleArray([...samePoolDistractors, ...fallbackDistractors]).slice(0, 3);
+  const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const score = (c) => {
+    let sc = Math.random() * 2;
+    const tb = norm(target.back), cb = norm(c.back);
+    sc -= Math.abs(tb.length - cb.length) * 0.35;
+    const tw = new Set(tb.split(/\W+/).filter(w => w.length > 2));
+    cb.split(/\W+/).forEach(w => { if (tw.has(w)) sc += 6; });
+    if (norm(c.front)[0] === norm(target.front)[0]) sc += 2;
+    if (c.unit && target.unit && c.unit === target.unit) sc += 5;
+    if (c.folder && target.folder && c.folder === target.folder) sc += 3;
+    return sc;
+  };
+  const ranked = [...samePoolDistractors, ...fallbackDistractors]
+    .map(c => ({ c, sc: score(c) })).sort((a, b) => b.sc - a.sc).map(x => x.c);
+  const distractors = ranked.slice(0, 3);
   learnState.options = shuffleArray([target, ...distractors]);
   learnState.answered = false;
   learnState.chosenIndex = -1;
