@@ -611,3 +611,14 @@ html.theme-dark .home-subtitle-pill, html.theme-dark [class*="subtitle"] {
   background: #3a2c42 !important; color: #f3d9e6 !important; border-color: #5a4468 !important;
 }
 html.theme-dark .home-badge { background: #3a2c42 !important; color: #f3d9e6 !important; border-color: #5a4468 !important; }
+
+/* Azota hero kiểu anime scene */
+.azota-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;overflow:hidden;border-radius:28px;padding:28px 36px;min-height:190px;background:linear-gradient(100deg,#f7a8c4 0%,#f48fb1 55%,#ec7aa5 100%);box-shadow:0 14px 34px rgba(236,122,165,.35)}
+.azota-hero::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.35),transparent 45%);pointer-events:none}
+.azota-hero-text{position:relative;z-index:1;color:#fff;max-width:60%}
+.azota-hero-kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+.azota-hero-title{font-size:clamp(28px,4vw,44px);font-weight:800;line-height:1.08;margin:6px 0 8px;text-shadow:0 2px 14px rgba(160,40,90,.35)}
+.azota-hero-sub{font-size:13px;line-height:1.55;opacity:.95;max-width:460px}
+.azota-hero-img{position:relative;z-index:1;width:190px;height:190px;object-fit:cover;border-radius:24px;border:4px solid rgba(255,255,255,.85);box-shadow:0 16px 36px rgba(160,40,90,.35);transform:rotate(2deg)}
+@media(max-width:640px){.azota-hero{padding:20px}.azota-hero-text{max-width:62%}.azota-hero-img{width:110px;height:110px}.azota-hero-sub{display:none}}
+html[data-preset="dark"] .azota-hero{background:linear-gradient(100deg,#4a3049,#5c3550 55%,#6b3a56)}
