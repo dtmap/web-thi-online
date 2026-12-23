@@ -517,7 +517,9 @@ export function showGlassModal({
     }
 
     document.getElementById('ios-modal-title').innerText = title;
-    document.getElementById('ios-modal-message').innerHTML = message.replace(/\n/g, '<br>');
+    const rawMessage = String(message).replace(/\n/g, '<br>');
+    document.getElementById('ios-modal-message').innerHTML =
+      window.DOMPurify ? window.DOMPurify.sanitize(rawMessage) : rawMessage;
 
     const btnConfirm = document.getElementById('ios-modal-confirm');
     const btnCancel = document.getElementById('ios-modal-cancel');

@@ -328,9 +328,27 @@ const INFO_PAGES = {
   terms: ['Điều khoản sử dụng', 'Dùng dtgetSinh cho mục đích học tập. Nội dung đề và từ vựng do người dùng tự soạn/tải lên và tự chịu trách nhiệm về bản quyền của nội dung đó. Không dùng chế độ Thi thật để gian lận trong kỳ thi chính thức.'],
   privacy: ['Bảo mật', 'dtgetSinh dùng Firebase để đăng nhập và lưu đề, kết quả, kho từ của tài khoản. Dữ liệu học tập chỉ dùng để hiển thị tiến độ cho chính cậu. Liên hệ dev qua Facebook nếu muốn xóa dữ liệu tài khoản.']
 };
+function startIntroTour() {
+  const driverFn = window.driver?.js?.driver;
+  if (!driverFn) return false;
+  const steps = [
+    { element: '#home-go-azota', popover: { title: '📚 Không gian Azota', description: 'Soạn đề từ Word/PDF/Markdown, làm bài có lời giải, câu sai tự vào sổ tay và được hẹn ôn lại đúng lúc sắp quên.' } },
+    { element: '#home-go-quiz', popover: { title: '🧠 Không gian Quiz', description: 'Kho từ vựng chuyên ngành học theo thẻ: Flashcard, Learn, Spell, Match, Random và Block Blast.' } },
+    { element: '#btn-open-settings', popover: { title: '⚙️ Cài đặt', description: 'Đổi giao diện hồng/sáng/tối, nhạc nền, cỡ chữ và ngôn ngữ ở đây.' } },
+    { element: '#btn-guest-trial', popover: { title: '▶ Làm thử ngay', description: 'Chưa có tài khoản vẫn làm thử được 8 câu mẫu để xem web hợp với cậu không.' } }
+  ].filter(step => document.querySelector(step.element));
+  if (steps.length === 0) return false;
+  driverFn({
+    showProgress: true, nextBtnText: 'Tiếp →', prevBtnText: '← Lùi', doneBtnText: 'Bắt đầu học thôi',
+    steps
+  }).drive();
+  return true;
+}
 document.querySelectorAll('[data-info-page]').forEach(btn => {
-  btn.onclick = () => {
-    const [title, message] = INFO_PAGES[btn.dataset.infoPage] || INFO_PAGES.about;
+  btn.onclick = async () => {
+    const page = btn.dataset.infoPage;
+    if (page === 'about' && startIntroTour()) return;
+    const [title, message] = INFO_PAGES[page] || INFO_PAGES.about;
     showGlassModal({ title, message, icon: '🌸', confirmText: 'Đã hiểu' });
   };
 });
@@ -1268,10 +1286,18 @@ function renderFilteredExams() {
   const statusFilter = document.getElementById('exam-status-filter')?.value || 'ALL';
   document.getElementById('btn-clear-search-exam')?.classList.toggle('hidden', !keyword);
 
+  // Fuse.js: tìm mờ, gõ sai/thiếu dấu vẫn ra đề.
+  let fuzzyIds = null;
+  if (keyword && window.Fuse) {
+    const fuse = new window.Fuse(allCachedExams, {
+      keys: ['title', 'folder', 'authorName'], threshold: 0.45, ignoreLocation: true
+    });
+    fuzzyIds = new Set(fuse.search(keyword).map(r => r.item.id));
+  }
   const filtered = allCachedExams.filter(ex => {
     const matchFolder = activeFolderFilter === 'ALL' || getNormalizedFolder(ex) === activeFolderFilter;
     const hay = `${ex.title || ''} ${getNormalizedFolder(ex)} ${ex.authorName || ''}`.toLowerCase();
-    const matchKeyword = !keyword || hay.includes(keyword);
+    const matchKeyword = !keyword || hay.includes(keyword) || (fuzzyIds && fuzzyIds.has(ex.id));
     const stats = examResultStats(ex.id);
     const matchStatus = statusFilter === 'ALL'
       || (statusFilter === 'done' && stats)
