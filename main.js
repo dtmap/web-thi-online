@@ -268,9 +268,11 @@ async function loadQuizBridge() {
 initExamRoomEvents(() => ({ currentUser, lastEmailRecipient }));
 // Ảnh Mikasa ở banner Azota dùng chung ảnh đăng nhập, khỏi nhúng hai lần.
 (() => {
-  const heroImg = document.getElementById('azota-hero-img');
   const loginImg = document.querySelector('.mikasa-img');
-  if (heroImg && loginImg) heroImg.src = loginImg.src;
+  ['azota-hero-img', 'quiz-hero-img'].forEach(id => {
+    const img = document.getElementById(id);
+    if (img && loginImg) img.src = loginImg.src;
+  });
 })();
 initWrongNotebook();
 loadQuizBridge();
