@@ -297,6 +297,8 @@ function unlockAfterFinish() {
   document.getElementById('quiz-mode-container')?.classList.remove('quiz-focus');
   document.documentElement.style.overflow = '';
   document.body.style.overflow = '';
+  document.documentElement.style.height = '';
+  document.body.style.height = '';
 }
 function renderGroupDone(stage, statusEl) {
   unlockAfterFinish();
