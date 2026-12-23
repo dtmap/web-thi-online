@@ -136,8 +136,6 @@ export function renderFlashcardMode() {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <select id="fc-unit-select" class="liquid-input px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-900/90 border border-white/35 outline-none cursor-pointer max-w-[60%]">${unitOptions}</select>
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="fc-voice-toggle" title="Đổi giọng US / UK" class="liquid-pill px-2.5 py-1 rounded-xl text-xs font-bold ${fcVoiceLang === 'en-GB' ? 'text-amber-200' : 'text-sky-200'} text-crisp">${fcVoiceLang === 'en-GB' ? 'UK' : 'US'}</button>
-          <button type="button" id="fc-rate-btn" class="liquid-pill px-2.5 py-1 rounded-xl text-xs font-bold text-emerald-200 text-crisp">${fcSpeechRate}x</button>
           <button type="button" id="fc-speak-btn" title="Phát âm (phím S)" aria-label="Phát âm thẻ hiện tại" class="liquid-pill px-3 py-1 rounded-xl text-xs font-bold text-sky-200 text-crisp">🔊 Nghe</button>
           <select id="fc-session-size" aria-label="Số thẻ mỗi phiên" class="liquid-input px-2 py-1 rounded-xl text-xs font-bold text-white bg-slate-900/90 border border-white/35 outline-none cursor-pointer">
             <option value="10" ${fcSessionSize === 10 ? 'selected' : ''}>Phiên 10</option>
@@ -180,19 +178,6 @@ export function renderFlashcardMode() {
       };
     });
     document.getElementById('fc-exit-card').onclick = () => returnToLibrary();
-    document.getElementById('fc-voice-toggle').onclick = (e) => {
-      e.stopPropagation();
-      const next = fcVoiceLang === 'en-GB' ? 'en-US' : 'en-GB';
-      setFcVoiceLang(next);
-      const cur = getViewDeck()[fcIndex];
-      if (cur) speakText(cur.front, next, fcSpeechRate);
-      triggerQuizRender();
-    };
-    document.getElementById('fc-rate-btn').onclick = () => {
-      const rates = [0.75, 1.0, 1.25];
-      setFcSpeechRate(rates[(rates.indexOf(fcSpeechRate) + 1) % rates.length] || 1.0);
-      triggerQuizRender();
-    };
     document.getElementById('fc-shuffle-btn').onclick = () => {
       const copy = [...fcDeck];
       for (let i = copy.length - 1; i > 0; i--) {
