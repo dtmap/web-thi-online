@@ -559,3 +559,10 @@ html.theme-dark #quiz-workspace {
 html.theme-dark [id$="-overlay"] {
   background: rgba(2, 6, 23, 0.72) !important;
 }
+
+/* decor Mikasa ở màn đăng nhập */
+.mikasa-decor { display:flex; flex-direction:column; align-items:center; gap:2px; margin:18px 0 14px; }
+.mikasa-decor svg { filter: drop-shadow(0 10px 18px rgba(176,30,40,.25)); animation: mikasaFloat 4.5s ease-in-out infinite; }
+.mikasa-quote { font-size:12px; font-weight:700; color:var(--pk-accent); }
+@keyframes mikasaFloat { 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-6px);} }
+@media (prefers-reduced-motion: reduce) { .mikasa-decor svg { animation:none; } }
