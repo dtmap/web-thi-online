@@ -275,9 +275,9 @@ function renderSetup(stage, statusEl) {
       </div>
       ${mode === 'group' ? `
         <div class="space-y-2">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200/80">Số từ mỗi cụm</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider " style="color:#c2185b">Số từ mỗi cụm</div>
           <div class="flex flex-wrap gap-2">${sizeChips}</div>
-          <div class="text-xs text-white/70">→ ${total} từ sẽ chia thành <strong class="text-sky-200">${groupCount}</strong> cụm.</div>
+          <div class="text-xs font-semibold" style="color:#8a4a63">→ ${total} từ sẽ chia thành <strong style="color:#c2185b">${groupCount}</strong> cụm.</div>
         </div>` : ''}
       <div class="text-center pt-1">
         <button type="button" id="learn-begin" class="px-7 py-3 rounded-full text-sm font-extrabold bg-sky-200 text-slate-950">Bắt đầu học →</button>

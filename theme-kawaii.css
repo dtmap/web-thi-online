@@ -666,3 +666,8 @@ body:has(#quiz-mode-container.quiz-focus:not(.hidden)){overflow:hidden}
 }
 
 #quiz-mode-container.quiz-focus #fc-card-stage{height:min(340px,40dvh)!important}
+
+/* Chống kéo ảnh + bôi đen chữ gây lag */
+img{-webkit-user-drag:none;user-drag:none}
+body{user-select:none;-webkit-user-select:none}
+input,textarea,select,[contenteditable]{user-select:text;-webkit-user-select:text}
