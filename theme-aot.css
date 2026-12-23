@@ -108,3 +108,22 @@ h1, h2, h3, h4 { letter-spacing: 0.01em; }
   color: var(--pk-ink) !important;
 }
 ::-webkit-scrollbar-thumb { background: #4a4234 !important; }
+
+/* đè các nền sáng còn sót + tắt cánh hoa */
+#sakura-petals-layer, .sakura-petal { display: none !important; }
+#auth-container, #home-container, #workspace-hub-container, #dashboard-container,
+#quiz-mode-container, #exam-room-container {
+  background: linear-gradient(165deg, #262b33, #1b1f25) !important;
+  color: var(--pk-ink) !important;
+}
+.home-card, .home-hero, .pf-stat, .pf-level, .pf-badge, .home-chip, .home-stat {
+  background: #242932 !important;
+  border-color: rgba(138,122,92,0.55) !important;
+  color: var(--pk-ink) !important;
+}
+#exam-room-container .text-white, #dashboard-container .text-white,
+#home-container *, #auth-container * { }
+#room-questions-area, .question-box { background: transparent !important; color: var(--pk-ink) !important; }
+[class*="bg-white"], [class*="bg-pink"], [class*="bg-rose-50"], [class*="bg-amber-50"] {
+  background-color: #262b33 !important;
+}
