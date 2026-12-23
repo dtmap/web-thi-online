@@ -1289,10 +1289,19 @@ function renderFilteredExams() {
   // Fuse.js: tìm mờ, gõ sai/thiếu dấu vẫn ra đề.
   let fuzzyIds = null;
   if (keyword && window.Fuse) {
-    const fuse = new window.Fuse(allCachedExams, {
-      keys: ['title', 'folder', 'authorName'], threshold: 0.45, ignoreLocation: true
+    const norm = (t) => String(t || '').toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[-_]+/g, ' ');
+    const pool = allCachedExams.map(ex => ({
+      id: ex.id,
+      hay: norm(`${ex.title || ''} ${getNormalizedFolder(ex)} ${ex.authorName || ''}`)
+    }));
+    const fuse = new window.Fuse(pool, { keys: ['hay'], threshold: 0.4, ignoreLocation: true });
+    fuzzyIds = new Set(fuse.search(norm(keyword)).map(r => r.item.id));
+    // Khớp từng từ không dấu cũng tính, vd "xuong khop" khớp "de-50-cau-xuong-khop".
+    const words = norm(keyword).split(/\s+/).filter(Boolean);
+    pool.forEach(item => {
+      if (words.every(w => item.hay.includes(w))) fuzzyIds.add(item.id);
     });
-    fuzzyIds = new Set(fuse.search(keyword).map(r => r.item.id));
   }
   const filtered = allCachedExams.filter(ex => {
     const matchFolder = activeFolderFilter === 'ALL' || getNormalizedFolder(ex) === activeFolderFilter;
