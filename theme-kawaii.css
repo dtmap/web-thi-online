@@ -568,3 +568,42 @@ html.theme-dark [id$="-overlay"] {
 @media (prefers-reduced-motion: reduce) { .mikasa-decor svg { animation:none; } }
 .mikasa-img { width:190px; height:190px; object-fit:cover; border-radius:28px; border:3px solid #fff; box-shadow:0 14px 30px rgba(194,65,122,.30); animation: mikasaFloat 4.5s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mikasa-img { animation:none; } }
+
+/* ---------- TỐI DỊU MẮT: đè nền sáng còn sót ở trang chủ ---------- */
+html.theme-dark, body.theme-dark {
+  --pk-bg: #17141c; --pk-bg2: #201b28; --pk-card: #221d2b; --pk-card2: #2a2436;
+  --pk-line: #4a4058; --pk-ink: #ece7f2; --pk-ink-soft: #b8aec6;
+  --pk-accent: #e58bb1; --sakura-accent: #e58bb1;
+}
+html.theme-dark body, body.theme-dark {
+  background-color: #141118 !important;
+  background-image: linear-gradient(180deg, #1a1622 0%, #120f16 100%) !important;
+}
+html.theme-dark #home-container, html.theme-dark #auth-container,
+html.theme-dark #dashboard-container, html.theme-dark #quiz-mode-container,
+html.theme-dark #exam-room-container {
+  background: #1d1926 !important; border-color: #3d344c !important;
+  box-shadow: 0 18px 42px rgba(0,0,0,.5) !important; color: #ece7f2 !important;
+}
+html.theme-dark .home-card, html.theme-dark .sakura-space-card,
+html.theme-dark .home-hero, html.theme-dark .pf-stat, html.theme-dark .pf-level,
+html.theme-dark .pf-badge, html.theme-dark .home-chip, html.theme-dark .home-stat,
+html.theme-dark .panel-glass, html.theme-dark .liquid-pill {
+  background: #262030 !important; border-color: #453a58 !important; color: #ece7f2 !important;
+  box-shadow: 3px 3px 0 rgba(0,0,0,.45) !important;
+}
+html.theme-dark .home-card *, html.theme-dark .sakura-space-card * { color: #ece7f2 !important; }
+html.theme-dark .home-card p, html.theme-dark .sakura-space-card p { color: #c4b9d4 !important; }
+html.theme-dark [class*="bg-white"], html.theme-dark [class*="bg-pink"],
+html.theme-dark [class*="bg-rose-50"], html.theme-dark [class*="bg-amber-50"] {
+  background-color: #262030 !important;
+}
+html.theme-dark .liquid-btn-primary {
+  background: linear-gradient(180deg, #c65b8a, #a84372) !important;
+  border-color: #e58bb1 !important; color: #fff5fa !important;
+}
+html.theme-dark .liquid-pill-active, html.theme-dark .liquid-pill.liquid-pill-active {
+  background: #4a3550 !important; border-color: #e58bb1 !important; color: #fff5fa !important;
+}
+html.theme-dark .text-sky-200, html.theme-dark .text-sky-300 { color: #a9c6d8 !important; }
+html.theme-dark ::placeholder { color: #8f84a3 !important; }
