@@ -650,3 +650,7 @@ html[data-preset="dark"] .quiz-hero{background:linear-gradient(100deg,#4a3049,#5
   #quiz-subnav-bar>button,#quiz-modes-menu-wrap,#btn-toggle-quiz-modes{width:100%;text-align:left}
   #quiz-workspace{grid-column:2;min-width:0}
 }
+
+/* Vào chức năng học thì ẩn trang trí, chỉ còn chức năng */
+#quiz-mode-container:has(#fc-unit-select) .quiz-hero,
+#quiz-mode-container:has(#fc-unit-select) #quiz-space-header{display:none}
