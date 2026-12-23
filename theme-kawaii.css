@@ -2,7 +2,7 @@
    THEME KAWAII – hồng pastel kiểu cửa sổ chat Y2K
    Nạp SAU style.css. Đổi màu chỉ cần sửa các biến ở :root.
    ========================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
 
 :root {
   --pk-bg: #ffe6ee;
@@ -22,7 +22,7 @@
   --pk-ok: #2f9e72;
   --pk-bad: #d6336c;
   --pk-warn: #b8742a;
-  --pk-font: 'Mali', 'Quicksand', 'Inter', system-ui, sans-serif;
+  --pk-font: 'Be Vietnam Pro', 'Inter', system-ui, sans-serif;
   --sakura-bg: linear-gradient(135deg, rgba(255, 232, 242, 0.95), rgba(255, 245, 250, 0.98));
   --sakura-card-bg: #fff9fc;
   --sakura-border: rgba(236, 72, 153, 0.25);
