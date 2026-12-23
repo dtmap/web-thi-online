@@ -276,6 +276,12 @@ initExamRoomEvents(() => ({ currentUser, lastEmailRecipient }));
     if (e.target.closest('[data-quiz-tab]')) quizBox.classList.add('quiz-focus');
     if (e.target.closest('#fc-exit-card')) quizBox.classList.remove('quiz-focus');
   });
+  // Flashcard mở sẵn khi vào Quiz cũng tính là đang học.
+  setInterval(() => {
+    if (quizBox && !quizBox.classList.contains('hidden') && document.getElementById('fc-unit-select')) {
+      quizBox.classList.add('quiz-focus');
+    }
+  }, 800);
   ['azota-hero-img', 'quiz-hero-img'].forEach(id => {
     const img = document.getElementById(id);
     if (img && loginImg) img.src = loginImg.src;
