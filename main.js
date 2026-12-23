@@ -12,6 +12,7 @@ import { initWrongNotebook, renderWrongNotebook, setWrongNotebookAccount } from 
 import { setStudyAccount, getExamDraft, clearExamDraft, refreshStudyStats } from './study-core.js';
 import { renderTodayDashboard } from './today-dashboard.js';
 import { renderResultReview, bindResultReviewFilters, escapeHtml as escHtml } from './result-review.js';
+import { startProgressSync, stopProgressSync } from './progress-sync.js';
 
 let initQuizSectionFn = null;
 let stopQuizTimersFn = null;
@@ -1722,6 +1723,7 @@ onAuthStateChanged(auth, async (user) => {
 
     currentUser = user;
     setStudyAccount(user.uid);
+    startProgressSync(user.uid);
     loadSavedExamFolders(user.uid);
     setWrongNotebookAccount(user.uid);
     if (typeof switchQuizAccountContextFn === 'function') {
@@ -1779,6 +1781,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   } else {
     currentUser = null;
+    stopProgressSync();
     setStudyAccount(null);
     savedExamFolders = [];
     allCachedResults = [];
