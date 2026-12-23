@@ -664,3 +664,5 @@ body:has(#quiz-mode-container.quiz-focus:not(.hidden)){overflow:hidden}
   #quiz-mode-container.quiz-focus{grid-template-rows:minmax(0,1fr)}
   #quiz-mode-container.quiz-focus #quiz-workspace{max-height:100%}
 }
+
+#quiz-mode-container.quiz-focus #fc-card-stage{height:min(340px,40dvh)!important}
