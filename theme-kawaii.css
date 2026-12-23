@@ -677,3 +677,19 @@ input,textarea,select,[contenteditable]{user-select:text;-webkit-user-select:tex
 #quiz-mode-container.quiz-focus #learn-fit-root,
 #quiz-mode-container.quiz-focus #rnd-fit-root{height:100%!important;max-height:100%!important;min-height:0}
 #quiz-mode-container.quiz-focus #quiz-controls{display:none}
+
+/* Rà chữ mờ: theme sáng/hồng thì chữ trắng/vàng nhạt trong Quiz đổi đậm */
+body:not(.theme-dark) #quiz-workspace [class*="text-white"]{color:#6d243f!important}
+body:not(.theme-dark) #quiz-workspace [class*="text-sky-200"],
+body:not(.theme-dark) #quiz-workspace [class*="text-sky-300"]{color:#0369a1!important}
+body:not(.theme-dark) #quiz-workspace [class*="text-amber-100"],
+body:not(.theme-dark) #quiz-workspace [class*="text-amber-200"],
+body:not(.theme-dark) #quiz-workspace [class*="text-amber-300"]{color:#b45309!important}
+body:not(.theme-dark) #quiz-workspace [class*="text-emerald-200"],
+body:not(.theme-dark) #quiz-workspace [class*="text-emerald-300"]{color:#047857!important}
+body:not(.theme-dark) #quiz-workspace [class*="text-rose-200"],
+body:not(.theme-dark) #quiz-workspace [class*="text-rose-300"]{color:#be123c!important}
+body:not(.theme-dark) #quiz-workspace [class*="text-pink-200"],
+body:not(.theme-dark) #quiz-workspace [class*="text-pink-300"]{color:#be185d!important}
+body:not(.theme-dark) #section-history [class*="text-white"],
+body:not(.theme-dark) #section-wrong [class*="text-white"]{color:#6d243f!important}
