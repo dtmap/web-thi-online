@@ -10,7 +10,6 @@ import { xuLyFileTaiLen } from './parser.js';
 import { moChonCheDoVaTronDe, initExamRoomEvents, vaoPhongThiThang, isListeningQuestion, stripAnswerMarker, hasAnswerMarker } from './exam-room.js';
 import { initWrongNotebook, renderWrongNotebook, setWrongNotebookAccount } from './wrong-notebook.js';
 import { setStudyAccount, getExamDraft, clearExamDraft, refreshStudyStats } from './study-core.js';
-import { renderTodayDashboard } from './today-dashboard.js';
 import { renderResultReview, bindResultReviewFilters, escapeHtml as escHtml } from './result-review.js';
 import { startProgressSync, stopProgressSync } from './progress-sync.js';
 
@@ -271,14 +270,6 @@ initWrongNotebook();
 loadQuizBridge();
 
 function refreshTodayDashboards() {
-  ['today-home', 'today-dashboard'].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    renderTodayDashboard(el);
-    el.querySelectorAll('[data-today-action]').forEach(btn => {
-      btn.onclick = () => handleTodayAction(btn.dataset.todayAction);
-    });
-  });
 }
 function handleTodayAction(action) {
   if (action === 'continue-draft') {
