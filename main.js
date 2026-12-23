@@ -560,11 +560,11 @@ if (authForm) {
 
       if (cheDoHienTai === 'register') {
         if (!fullname) {
-          hienThongBao("⚠️ chọng nhập họ và tên trước khi tạo tài khoản nha!", "text-amber-300");
+          hienThongBao("⚠️ cậu nhập họ và tên trước khi tạo tài khoản nha!", "text-amber-300");
           return;
         }
         if (password.length < 8) {
-          hienThongBao("⚠️ mật khẩu mới cần ít nhất 8 ký tự nha chọng!", "text-amber-300");
+          hienThongBao("⚠️ mật khẩu mới cần ít nhất 8 ký tự nha cậu!", "text-amber-300");
           return;
         }
         const userCred = await createUserWithEmailAndPassword(auth, email, password);
@@ -581,18 +581,18 @@ if (authForm) {
         if (!userCred.user.emailVerified) {
           await sendEmailVerification(userCred.user);
           await signOut(auth);
-          hienThongBao("⚠️ email này chưa xác nhận! mình vừa gửi lại link xác nhận vào mail, chọng mở mail bấm xác nhận trước nha.", "text-amber-300");
+          hienThongBao("⚠️ email này chưa xác nhận! mình vừa gửi lại link xác nhận vào mail, cậu mở mail bấm xác nhận trước nha.", "text-amber-300");
           return;
         }
       }
     } catch (err) {
       let loiDeHieu = err.message;
       if (err.code === 'auth/email-already-in-use') {
-        loiDeHieu = "email này đã được đăng ký rồi, chọng chuyển qua tab đăng nhập nha!";
+        loiDeHieu = "email này đã được đăng ký rồi, cậu chuyển qua tab đăng nhập nha!";
       } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
         loiDeHieu = "sai email hoặc mật khẩu (hoặc email này chưa bấm tạo tài khoản)!";
       } else if (err.code === 'auth/weak-password') {
-        loiDeHieu = "mật khẩu phải có ít nhất 8 ký tự nha chọng!";
+        loiDeHieu = "mật khẩu phải có ít nhất 8 ký tự nha cậu!";
       } else if (err.code === 'auth/operation-not-allowed') {
         loiDeHieu = "chưa bật đăng nhập Email/Password trong Firebase Console (Authentication -> Sign-in method)!";
       }
@@ -620,10 +620,10 @@ document.getElementById('btn-forgot-password')?.addEventListener('click', async 
   try {
     hienThongBao("⏳ đang gửi link đặt lại mật khẩu...", "text-sky-200");
     await sendPasswordResetEmail(auth, email);
-    hienThongBao("📩 đã gửi link đặt lại mật khẩu về email! kiểm tra cả mục spam nha chọng.", "text-emerald-300");
+    hienThongBao("📩 đã gửi link đặt lại mật khẩu về email! kiểm tra cả mục spam nha cậu.", "text-emerald-300");
   } catch (err) {
     const message = err.code === 'auth/invalid-email'
-      ? "email này chưa đúng định dạng nha chọng!"
+      ? "email này chưa đúng định dạng nha cậu!"
       : err.code === 'auth/too-many-requests'
         ? "gửi hơi nhiều lần rồi, chờ một lúc rồi thử lại nha."
         : "không gửi được link đặt lại mật khẩu: " + err.message;
@@ -997,7 +997,7 @@ const btnSaveExam = document.getElementById('btn-save-exam');
 if (btnSaveExam) {
   btnSaveExam.onclick = async () => {
     if (!currentUser) {
-      await showGlassModal({ title: "Chưa đăng nhập", message: "chọng đăng nhập trước khi lưu đề thi nha!", icon: "⚠️" });
+      await showGlassModal({ title: "Chưa đăng nhập", message: "cậu đăng nhập trước khi lưu đề thi nha!", icon: "⚠️" });
       return;
     }
 
@@ -1013,7 +1013,7 @@ if (btnSaveExam) {
     }
 
     if (!title) {
-      await showGlassModal({ title: "Thiếu tên đề thi", message: "chọng nhập tên đề thi trước khi lưu nha!", icon: "⚠️" });
+      await showGlassModal({ title: "Thiếu tên đề thi", message: "cậu nhập tên đề thi trước khi lưu nha!", icon: "⚠️" });
       return;
     }
 
@@ -1371,7 +1371,7 @@ function renderFilteredExams() {
       delBtn.onclick = async () => {
         const ok = await showGlassModal({
           title: "Xác nhận xóa đề thi",
-          message: `chọng có chắc chắn muốn xóa vĩnh viễn đề <strong>"${data.title}"</strong> không?`,
+          message: `cậu có chắc chắn muốn xóa vĩnh viễn đề <strong>"${data.title}"</strong> không?`,
           icon: "🗑️",
           isConfirm: true,
           confirmText: "Xóa đề",

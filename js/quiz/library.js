@@ -74,6 +74,7 @@ import {
 } from './state.js';
 import { showReceiveAndBackupModal } from './share-cloud.js';
 import { openQuizImportModal } from '../quiz-import/index.js';
+import { showGlassModal } from '../../ui.js';
 
 let isUnitExplorerOpen = false;
 let unitExplorerQuery = '';
@@ -87,7 +88,7 @@ export function renameUnitFolder(oldName, rawNew) {
   if (!from || !to || to === 'ALL' || from === to) return false;
   const order = normalizeFolders(customFolders, quizItems);
   if (order.includes(to)) {
-    window.alert(`Đã có nhóm tên "${to}" rồi nha chọng!`);
+    showGlassModal({ title: "Trùng tên nhóm", message: `Đã có nhóm tên <strong>"${to}"</strong> rồi nha cậu!`, icon: "⚠️" });
     return false;
   }
   quizItems.forEach(it => { if (unitOfItem(it) === from) it.topic = to; });
@@ -1048,7 +1049,7 @@ export function renderEditZonePanel(currentCard) {
             </div>
           ` : `
             <div class="p-4 rounded-2xl bg-black/25 border border-white/10 text-center text-xs sm:text-sm text-white/70">
-              Chọn một từ trong <strong class="text-sky-200">List từ ▾</strong> hoặc gõ vào ô tìm kiếm phía trên để chỉnh sửa nha chọng!
+              Chọn một từ trong <strong class="text-sky-200">List từ ▾</strong> hoặc gõ vào ô tìm kiếm phía trên để chỉnh sửa nha cậu!
             </div>
           `}
         </div>
@@ -1115,10 +1116,14 @@ export function bindLibraryEvents(detailCard, list, baseList) {
     };
   });
   document.querySelectorAll('[data-unit-del]').forEach(btn => {
-    btn.onclick = () => {
+    btn.onclick = async () => {
       const name = btn.dataset.unitDel;
       const n = quizItems.filter(it => unitOfItem(it) === name).length;
-      const ok = window.confirm(`Xoá nhóm "${name}" và toàn bộ ${n} từ vựng bên trong hả chọng?`);
+      const ok = await showGlassModal({
+        title: 'Xóa nhóm từ vựng?',
+        message: `Xóa nhóm <strong>"${name}"</strong> và toàn bộ <strong>${n} từ vựng</strong> bên trong hả cậu? Không khôi phục được nha.`,
+        icon: '🗑️', isConfirm: true, confirmText: 'Xóa luôn', cancelText: 'Giữ lại'
+      });
       if (ok) deleteUnitFolderAndCards(name);
     };
   });
@@ -1256,13 +1261,15 @@ export function bindLibraryEvents(detailCard, list, baseList) {
 
   const deleteSelectedBtn = document.getElementById('fc-delete-selected-btn');
   if (deleteSelectedBtn) {
-    deleteSelectedBtn.onclick = () => {
+    deleteSelectedBtn.onclick = async () => {
       if (selectedCardIds.size === 0) return;
       const count = selectedCardIds.size;
-      const ok = window.confirm(`Xoá ${count} từ đã chọn một lần luôn nha chọng?`);
-      if (ok) {
-        deleteSelectedCards(selectedCardIds);
-      }
+      const ok = await showGlassModal({
+        title: 'Xóa các từ đã chọn?',
+        message: `Xóa <strong>${count} từ</strong> đã chọn một lần luôn nha cậu? Không khôi phục được nha.`,
+        icon: '🗑️', isConfirm: true, confirmText: 'Xóa luôn', cancelText: 'Giữ lại'
+      });
+      if (ok) deleteSelectedCards(selectedCardIds);
     };
   }
 

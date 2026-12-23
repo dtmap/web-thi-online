@@ -1,6 +1,7 @@
 // Sổ tay câu sai — tự động lưu các câu làm sai, hỗ trợ lọc theo đề/môn, làm lại & xóa từng câu đã thuộc
 import { moChonCheDoVaTronDe } from './exam-room.js';
 import { scheduleReview, removeReview } from './study-core.js';
+import { showGlassModal } from './ui.js';
 
 function startOfDayMs(offsetDays = 0) {
   const d = new Date(); d.setHours(0,0,0,0);
@@ -368,15 +369,17 @@ export function initWrongNotebook() {
 
   const btnClearAll = document.getElementById('btn-clear-wrong-notebook');
   if (btnClearAll) {
-    btnClearAll.onclick = () => {
+    btnClearAll.onclick = async () => {
       const items = getFilteredWrongItems();
       if (items.length === 0) return;
       const msg = activeSourceFilter === 'ALL'
         ? `Xóa toàn bộ ${notebookCache.length} câu đã học xong khỏi Sổ tay câu sai nha cậu?`
         : `Xóa ${items.length} câu thuộc đề "${activeSourceFilter}" khỏi Sổ tay câu sai nha cậu?`;
-      if (window.confirm(msg)) {
-        clearAllWrongQuestions(activeSourceFilter);
-      }
+      const ok = await showGlassModal({
+        title: 'Xóa sổ tay câu sai?', message: msg, icon: '🗑️',
+        isConfirm: true, confirmText: 'Xóa luôn', cancelText: 'Giữ lại'
+      });
+      if (ok) clearAllWrongQuestions(activeSourceFilter);
     };
   }
 

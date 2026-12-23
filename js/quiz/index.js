@@ -776,7 +776,7 @@ function renderPlayWordPickerView(savedScroll = null) {
   document.getElementById('picker-play-all-btn').onclick = () => {
     if (basePool.length < minRequired) {
       const s = capturePickerScroll();
-      playPickerConfig.errorMsg = `Chế độ ${modeLabel} cần ít nhất ${minRequired} từ, hãy chọn thêm Unit nha chọng!`;
+      playPickerConfig.errorMsg = `Chế độ ${modeLabel} cần ít nhất ${minRequired} từ, hãy chọn thêm Unit nha cậu!`;
       renderPlayWordPickerView(s);
       return;
     }
@@ -786,7 +786,7 @@ function renderPlayWordPickerView(savedScroll = null) {
     const ids = [...playPickerConfig.selectedIds].filter(id => basePool.some(it => it.id === id));
     if (ids.length < minRequired) {
       const s = capturePickerScroll();
-      playPickerConfig.errorMsg = `Chế độ ${modeLabel} cần chọn ít nhất ${minRequired} từ nha chọng!`;
+      playPickerConfig.errorMsg = `Chế độ ${modeLabel} cần chọn ít nhất ${minRequired} từ nha cậu!`;
       renderPlayWordPickerView(s);
       return;
     }

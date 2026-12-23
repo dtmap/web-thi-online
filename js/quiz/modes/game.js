@@ -419,7 +419,7 @@ export function renderGameMode() {
       <div class="space-y-3">
         <div class="p-6 rounded-3xl bg-slate-950/55 border border-white/20 text-center space-y-4">
           <div class="text-3xl">${isNewRecord ? '👑' : '🏆'}</div>
-          <h4 class="text-lg font-extrabold text-white text-crisp">Hết giờ Cụm ${curChunk + 1}/${totalChunks}! Điểm của chọng: <span class="text-amber-300">${gameState.score}</span></h4>
+          <h4 class="text-lg font-extrabold text-white text-crisp">Hết giờ Cụm ${curChunk + 1}/${totalChunks}! Điểm của cậu: <span class="text-amber-300">${gameState.score}</span></h4>
           <p class="text-xs sm:text-sm text-white/80">
             Kỷ lục cá nhân: <strong class="text-emerald-300">${bestScore} điểm</strong>
             ${(gameState.correctRounds || gameState.wrongRounds)

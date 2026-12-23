@@ -301,7 +301,7 @@ export function renderRandomMiniGame() {
   const feedbackSummary = r.isCorrect
     ? (isTrueFalse
         ? `✓ Chuẩn đét! Đáp án là <strong class="text-white">${escapeHtml(r.correctAnswer)}</strong>.`
-        : '✓ Chuẩn đét! Cộng điểm cho chọng.')
+        : '✓ Chuẩn đét! Cộng điểm cho cậu.')
     : (isTrueFalse
         ? `✕ Chưa đúng! Mệnh đề này là <strong class="text-white">${escapeHtml(r.correctAnswer)}</strong>.`
         : `✕ Đáp án đúng: <strong class="text-white">${escapeHtml(r.correctAnswer)}</strong> (${escapeHtml(r.target.front)} — ${escapeHtml(r.target.back)})`);
