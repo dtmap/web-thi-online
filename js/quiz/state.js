@@ -787,6 +787,9 @@ export function renderEmptyPoolCard(message, backBtnId, backLabel = '‚Üê Quay l·
 
 export function returnToLibrary() {
   stopAllQuizTimers();
+  document.getElementById('quiz-mode-container')?.classList.remove('quiz-focus');
+  document.documentElement.style.overflow = '';
+  document.body.style.overflow = '';
   currentQuizTab = 'library';
   isPlayMenuOpen = false;
   playPickerConfig.mode = null;
