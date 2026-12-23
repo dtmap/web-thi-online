@@ -183,7 +183,7 @@ html:fullscreen #exam-room-container {
   }
 
   /* Danh sách đề: tự chia cột theo bề ngang */
-  #exams-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)) !important; }
+  #exams-list { grid-template-columns: repeat(auto-fit, minmax(min(100%,340px), 1fr)) !important; width: 100%; }
 
   /* Soạn đề: khung câu hỏi cao theo màn hình */
   #questions-builder { max-height: calc(100vh - 430px) !important; min-height: 320px; }
