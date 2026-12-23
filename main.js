@@ -269,6 +269,13 @@ initExamRoomEvents(() => ({ currentUser, lastEmailRecipient }));
 // Ảnh Mikasa ở banner Azota dùng chung ảnh đăng nhập, khỏi nhúng hai lần.
 (() => {
   const loginImg = document.querySelector('.mikasa-img');
+  // Vào chức năng học (flashcard, learn...) thì ẩn banner trang trí.
+  const quizBox = document.getElementById('quiz-mode-container');
+  document.addEventListener('click', (e) => {
+    if (!quizBox) return;
+    if (e.target.closest('[data-quiz-tab]')) quizBox.classList.add('quiz-focus');
+    if (e.target.closest('#fc-exit-card')) quizBox.classList.remove('quiz-focus');
+  });
   ['azota-hero-img', 'quiz-hero-img'].forEach(id => {
     const img = document.getElementById(id);
     if (img && loginImg) img.src = loginImg.src;

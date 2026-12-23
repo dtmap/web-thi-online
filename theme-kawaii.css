@@ -652,5 +652,5 @@ html[data-preset="dark"] .quiz-hero{background:linear-gradient(100deg,#4a3049,#5
 }
 
 /* Vào chức năng học thì ẩn trang trí, chỉ còn chức năng */
-#quiz-mode-container:has(#fc-unit-select) .quiz-hero,
-#quiz-mode-container:has(#fc-unit-select) #quiz-space-header{display:none}
+#quiz-mode-container.quiz-focus .quiz-hero,
+#quiz-mode-container.quiz-focus #quiz-space-header{display:none}
