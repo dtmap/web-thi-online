@@ -671,7 +671,16 @@ export function speakText(text, lang = 'en-US', rate = fcSpeechRate) {
   if (!cleanText) return;
   const utter = new SpeechSynthesisUtterance(cleanText);
   utter.lang = lang;
-  utter.rate = rate;
+  // Giọng trầm, lạnh, đều kiểu Mikasa: giọng nữ + hạ cao độ + chậm lại một chút.
+  utter.pitch = 0.72;
+  utter.rate = Math.max(0.6, rate * 0.92);
+  const voices = window.speechSynthesis.getVoices() || [];
+  const langPrefix = String(lang).slice(0, 2).toLowerCase();
+  const femaleHints = ['female', 'woman', 'zira', 'aria', 'jenny', 'samantha', 'google uk english female', 'linh', 'hoai', 'mai'];
+  const pick = voices.find(v => v.lang?.toLowerCase().startsWith(langPrefix) && femaleHints.some(h => v.name.toLowerCase().includes(h)))
+    || voices.find(v => v.lang?.toLowerCase() === String(lang).toLowerCase())
+    || voices.find(v => v.lang?.toLowerCase().startsWith(langPrefix));
+  if (pick) utter.voice = pick;
   window.speechSynthesis.speak(utter);
 }
 

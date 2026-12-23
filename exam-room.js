@@ -221,14 +221,34 @@ function renderRoomQuestions() {
           <span class="text-sky-300">Câu ${qIdx + 1}:</span> ${formattedText}
           ${mediaHtml}
         </div>
-        <button type="button" class="btn-flag-q shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${isFlagged ? 'bg-amber-400 text-slate-950' : 'liquid-pill text-amber-200'}">
-          ${isFlagged ? '🚩 Phân vân' : '🏳️ Phân vân'}
-        </button>
+        <span class="flex shrink-0 items-center gap-1.5">
+          <button type="button" class="btn-read-q liquid-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-sky-200" title="Đọc câu hỏi bằng giọng trầm">🔊 Đọc</button>
+          <button type="button" class="btn-flag-q px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${isFlagged ? 'bg-amber-400 text-slate-950' : 'liquid-pill text-amber-200'}">
+            ${isFlagged ? '🚩 Phân vân' : '🏳️ Phân vân'}
+          </button>
+        </span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 options-grid"></div>
       ${explanationHtml}
     `;
 
+    qBox.querySelector('.btn-read-q').onclick = () => {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const plain = String(q.text || '').replace(/\$[^$]*\$/g, ' ').replace(/\s+/g, ' ').trim();
+      const isVi = /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(plain);
+      const utter = new SpeechSynthesisUtterance(plain);
+      utter.lang = isVi ? 'vi-VN' : 'en-US';
+      utter.pitch = 0.72; // trầm lạnh kiểu Mikasa
+      utter.rate = 0.92;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const prefix = utter.lang.slice(0, 2);
+      const femaleHints = ['female', 'woman', 'zira', 'aria', 'jenny', 'samantha', 'linh', 'hoai', 'mai'];
+      const pick = voices.find(v => v.lang?.toLowerCase().startsWith(prefix) && femaleHints.some(h => v.name.toLowerCase().includes(h)))
+        || voices.find(v => v.lang?.toLowerCase().startsWith(prefix));
+      if (pick) utter.voice = pick;
+      window.speechSynthesis.speak(utter);
+    };
     qBox.querySelector('.btn-flag-q').onclick = () => {
       flaggedQuestions[qIdx] = !flaggedQuestions[qIdx];
       if (!flaggedQuestions[qIdx]) delete flaggedQuestions[qIdx];
