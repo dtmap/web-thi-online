@@ -566,3 +566,5 @@ html.theme-dark [id$="-overlay"] {
 .mikasa-quote { font-size:12px; font-weight:700; color:var(--pk-accent); }
 @keyframes mikasaFloat { 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-6px);} }
 @media (prefers-reduced-motion: reduce) { .mikasa-decor svg { animation:none; } }
+.mikasa-img { width:190px; height:190px; object-fit:cover; border-radius:28px; border:3px solid #fff; box-shadow:0 14px 30px rgba(194,65,122,.30); animation: mikasaFloat 4.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mikasa-img { animation:none; } }
