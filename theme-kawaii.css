@@ -610,3 +610,4 @@ html.theme-dark ::placeholder { color: #8f84a3 !important; }
 html.theme-dark .home-subtitle-pill, html.theme-dark [class*="subtitle"] {
   background: #3a2c42 !important; color: #f3d9e6 !important; border-color: #5a4468 !important;
 }
+html.theme-dark .home-badge { background: #3a2c42 !important; color: #f3d9e6 !important; border-color: #5a4468 !important; }
