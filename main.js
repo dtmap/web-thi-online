@@ -281,6 +281,7 @@ initExamRoomEvents(() => ({ currentUser, lastEmailRecipient }));
     if (!quizBox || quizBox.classList.contains('hidden')) return;
     const inLibrary = !!quizBox.querySelector('input[placeholder*="Tìm từ"]') || !!document.getElementById('learn-go-lib');
     const inStudy = !!document.getElementById('fc-unit-select') || !!document.getElementById('learn-fit-root') || !!document.getElementById('rnd-fit-root');
+    if (document.getElementById('learn-go-lib')) quizBox.classList.add('quiz-summary');
     if (inLibrary) quizBox.classList.remove('quiz-focus');
     else if (inStudy) quizBox.classList.add('quiz-focus');
   }, 500);
