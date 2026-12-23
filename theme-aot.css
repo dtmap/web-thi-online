@@ -127,3 +127,18 @@ h1, h2, h3, h4 { letter-spacing: 0.01em; }
 [class*="bg-white"], [class*="bg-pink"], [class*="bg-rose-50"], [class*="bg-amber-50"] {
   background-color: #262b33 !important;
 }
+
+/* phòng thi + hộp thoại: nền tối, chữ kem đọc rõ */
+#exam-room-container [class*="bg-slate"], #exam-room-container [class*="bg-white"],
+#pre-exam-modal [class*="bg-"], #ios-modal [class*="bg-"] {
+  background-color: #22262d !important;
+}
+#exam-room-container { color: var(--pk-ink) !important; }
+#exam-room-container .text-white, #exam-room-container p, #exam-room-container div { }
+#room-questions-area > div {
+  background: #22262d !important;
+  border-color: rgba(138,122,92,0.5) !important;
+  color: var(--pk-ink) !important;
+}
+#room-questions-area .text-sm { color: var(--pk-ink) !important; }
+.options-grid button { background: #2a2f37 !important; color: var(--pk-ink) !important; border-color: rgba(138,122,92,0.5) !important; }
