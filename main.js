@@ -279,7 +279,7 @@ initExamRoomEvents(() => ({ currentUser, lastEmailRecipient }));
   // Flashcard mở sẵn khi vào Quiz cũng tính là đang học.
   setInterval(() => {
     if (!quizBox || quizBox.classList.contains('hidden')) return;
-    const inLibrary = !!quizBox.querySelector('input[placeholder*="Tìm từ"]');
+    const inLibrary = !!quizBox.querySelector('input[placeholder*="Tìm từ"]') || !!document.getElementById('learn-go-lib');
     const inStudy = !!document.getElementById('fc-unit-select') || !!document.getElementById('learn-fit-root') || !!document.getElementById('rnd-fit-root');
     if (inLibrary) quizBox.classList.remove('quiz-focus');
     else if (inStudy) quizBox.classList.add('quiz-focus');

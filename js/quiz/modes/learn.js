@@ -293,7 +293,13 @@ function renderSetup(stage, statusEl) {
   document.getElementById('learn-begin').onclick = () => beginSession(learnState.mode, learnState.groupSize);
 }
 
+function unlockAfterFinish() {
+  document.getElementById('quiz-mode-container')?.classList.remove('quiz-focus');
+  document.documentElement.style.overflow = '';
+  document.body.style.overflow = '';
+}
 function renderGroupDone(stage, statusEl) {
+  unlockAfterFinish();
   const g = learnState.groupIdx + 1;
   const G = learnState.groups.length;
   const n = learnState.pool.length;
@@ -347,6 +353,7 @@ export function renderLearnMode() {
   }
 
   if (learnState.index >= learnState.queue.length) {
+    unlockAfterFinish();
     const total = learnState.correctCount + learnState.wrongCount;
     const acc = total > 0 ? Math.round((learnState.correctCount / total) * 100) : 0;
     const isGroup = learnState.mode === 'group';
