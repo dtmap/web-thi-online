@@ -681,7 +681,7 @@ input,textarea,select,[contenteditable]{user-select:text;-webkit-user-select:tex
 /* Rà chữ mờ: theme sáng/hồng thì chữ trắng/vàng nhạt trong Quiz đổi đậm */
 body:not(.theme-dark) #quiz-workspace [class*="text-white"]{color:#6d243f!important}
 body:not(.theme-dark) #quiz-workspace [class*="text-sky-200"],
-body:not(.theme-dark) #quiz-workspace [class*="text-sky-300"]{color:#0369a1!important}
+body:not(.theme-dark) #quiz-workspace [class*="text-sky-300"]{color:#9d174d!important}
 body:not(.theme-dark) #quiz-workspace [class*="text-amber-100"],
 body:not(.theme-dark) #quiz-workspace [class*="text-amber-200"],
 body:not(.theme-dark) #quiz-workspace [class*="text-amber-300"]{color:#b45309!important}
@@ -693,3 +693,12 @@ body:not(.theme-dark) #quiz-workspace [class*="text-pink-200"],
 body:not(.theme-dark) #quiz-workspace [class*="text-pink-300"]{color:#be185d!important}
 body:not(.theme-dark) #section-history [class*="text-white"],
 body:not(.theme-dark) #section-wrong [class*="text-white"]{color:#6d243f!important}
+
+/* Banner không đè hàng tiêu đề/nút trang chủ */
+@media(min-width:900px){
+  #quiz-mode-container:not(.hidden){grid-template-rows:auto auto minmax(0,1fr)}
+  #quiz-mode-container .quiz-hero{grid-row:1}
+  #quiz-mode-container #quiz-space-header{grid-row:2}
+  #quiz-mode-container #quiz-subnav-bar{grid-row:3}
+  #quiz-mode-container #quiz-workspace{grid-row:3}
+}
