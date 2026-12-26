@@ -28,6 +28,7 @@ export function phanTichVanBanDeThi(rawText) {
   const chapterRegex = /^(?:Chương|Chapter)\s*[\:\-]\s*(.+)$/i;
   const topicRegex = /^(?:Chủ đề|Chu de|Topic)\s*[\:\-]\s*(.+)$/i;
   const difficultyRegex = /^(?:Độ khó|Do kho|Difficulty)\s*[\:\-]\s*(.+)$/i;
+  const imageRegex = /^(?:Ảnh|Anh|Hình|Hinh|Image)\s*[\:\-]\s*(https?:\/\/\S+)$/i;
   const difficultyMap = {
     'dễ': 'easy', 'de': 'easy', 'easy': 'easy',
     'trung bình': 'medium', 'trung binh': 'medium', 'medium': 'medium', 'tb': 'medium',
@@ -56,6 +57,9 @@ export function phanTichVanBanDeThi(rawText) {
       currentQ.difficulty = difficultyMap[difficultyMatch[1].trim().toLowerCase()] || "";
       continue;
     }
+
+    const imageMatch = cleanLine.match(imageRegex);
+    if (imageMatch) { currentQ.imageUrl = imageMatch[1].trim(); continue; }
 
     const expMatch = cleanLine.match(expRegex);
     if (expMatch) {
