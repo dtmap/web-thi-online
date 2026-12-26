@@ -1186,6 +1186,34 @@ function updateFolderDatalistAndTabs() {
       ? "liquid-pill liquid-pill-active px-3.5 py-1.5 rounded-xl text-xs font-bold text-white text-crisp flex items-center gap-1.5"
       : "liquid-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white/85 text-crisp flex items-center gap-1.5";
     btn.innerHTML = `<span>${isActive ? '📂' : '📁'} ${labelText}</span><span class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">${count}</span>`;
+    if (folderKey !== 'ALL' && folderKey !== 'Chưa phân loại') {
+      const del = document.createElement('span');
+      del.textContent = '✕';
+      del.title = `Xóa thư mục ${folderKey}`;
+      del.className = 'ml-0.5 px-1 rounded-full hover:bg-rose-200 hover:text-rose-700 cursor-pointer';
+      del.onclick = async (e) => {
+        e.stopPropagation();
+        const examsIn = allCachedExams.filter(ex => getNormalizedFolder(ex) === folderKey);
+        const ok = await showGlassModal({
+          title: 'Xóa thư mục?',
+          message: examsIn.length
+            ? `Xóa thư mục <strong>${folderKey}</strong> hả cậu? ${examsIn.length} đề trong đó sẽ chuyển về <strong>Chưa phân loại</strong>, không mất đề đâu.`
+            : `Xóa thư mục trống <strong>${folderKey}</strong> hả cậu?`,
+          icon: '🗑️', isConfirm: true, confirmText: 'Xóa luôn', cancelText: 'Giữ lại'
+        });
+        if (!ok) return;
+        try {
+          for (const ex of examsIn) await updateDoc(doc(db, 'exams', ex.id), { folder: 'Chưa phân loại' });
+          savedExamFolders = savedExamFolders.filter(f => f !== folderKey);
+          saveSavedExamFolders();
+          if (activeFolderFilter === folderKey) activeFolderFilter = 'ALL';
+          await taiDanhSachDeThi();
+        } catch (err) {
+          await showGlassModal({ title: 'Lỗi xóa thư mục', message: err.message, icon: '❌' });
+        }
+      };
+      btn.appendChild(del);
+    }
     btn.onclick = () => {
       activeFolderFilter = folderKey;
       updateFolderDatalistAndTabs();
