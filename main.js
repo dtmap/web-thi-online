@@ -6,7 +6,7 @@ import {
   collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp
 } from './firebase.js';
 import { currentLang, I18N, initThemeAndLang, showGlassModal, renderMathIn } from './ui.js';
-import { xuLyFileTaiLen } from './parser.js';
+import { xuLyFileTaiLen } from './parser.js?v=2';
 import { moChonCheDoVaTronDe, initExamRoomEvents, vaoPhongThiThang, isListeningQuestion, stripAnswerMarker, hasAnswerMarker } from './exam-room.js';
 import { initWrongNotebook, renderWrongNotebook, setWrongNotebookAccount } from './wrong-notebook.js';
 import { setStudyAccount, getExamDraft, clearExamDraft, refreshStudyStats } from './study-core.js';
