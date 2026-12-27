@@ -43,3 +43,37 @@
  .azota-hero-text,.quiz-hero-text{max-width:100%!important}
 }
 @media (prefers-reduced-motion:reduce){.azota-hero,.quiz-hero{transition:none!important}}
+
+/* ===== Bên trong 3 khu: giấy kem Ghibli đồng bộ sảnh ===== */
+body:has(#dashboard-container:not(.hidden)){background:linear-gradient(180deg,#f3e7cf,#fbf4e2 420px,#f7ecd4)!important}
+body:has(#quiz-mode-container:not(.hidden)){background:linear-gradient(180deg,#dcefe2,#f4f8e9 420px,#eef6df)!important}
+#dashboard-container,#quiz-mode-container{border-radius:28px!important;box-shadow:0 24px 60px rgba(93,61,36,.22)!important;backdrop-filter:none!important}
+#dashboard-container{background:linear-gradient(180deg,#fffaf0,#fdf3dd)!important;border:1px solid #e3cda3!important;color:#40301d}
+#quiz-mode-container{background:linear-gradient(180deg,#fdfff4,#f1f7df)!important;border:1px solid #c4dcb2!important;color:#2f4426}
+/* Chữ mực trên giấy kem (trừ hero ảnh thật + nút chính) */
+#dashboard-container :not(.azota-hero):not(.azota-hero *)>.text-white,#dashboard-container .text-white:not(.azota-hero *):not(.liquid-btn-primary):not(.liquid-pill-active),
+#quiz-mode-container .text-white:not(.quiz-hero *):not(.liquid-btn-primary):not(.liquid-pill-active){color:#40301d!important;text-shadow:none!important}
+#dashboard-container [class*="text-white/"],#quiz-mode-container [class*="text-white/"]{color:rgba(64,48,29,.72)!important;text-shadow:none!important}
+#dashboard-container .text-sky-200,#dashboard-container .text-sky-300{color:#2e7d74!important;text-shadow:none!important}
+#quiz-mode-container .text-sky-200,#quiz-mode-container .text-sky-300{color:#4e7d4a!important;text-shadow:none!important}
+#dashboard-container .text-amber-200,#dashboard-container .text-amber-300{color:#9a6a1f!important;text-shadow:none!important}
+#quiz-mode-container .text-amber-200,#quiz-mode-container .text-amber-300{color:#8a6d1f!important;text-shadow:none!important}
+#dashboard-container .text-rose-300,#quiz-mode-container .text-rose-300{color:#b23a48!important;text-shadow:none!important}
+#dashboard-container .text-emerald-300,#quiz-mode-container .text-emerald-300{color:#2e7d4f!important;text-shadow:none!important}
+/* Thẻ giấy + panel */
+#dashboard-container .panel-glass,#dashboard-container #exams-list>div,#dashboard-container #history-list>div,#dashboard-container #wrong-list>div{background:linear-gradient(180deg,#fffdf6,#fff6e0)!important;border:1px solid #e0c896!important;border-radius:18px!important;box-shadow:0 8px 22px rgba(122,82,48,.14)!important;transition:transform .25s ease,box-shadow .25s ease}
+#quiz-mode-container .panel-glass,#quiz-workspace{background:linear-gradient(180deg,#ffffff,#f6fae8)!important;border:1px solid #bfd9ab!important;border-radius:18px!important;box-shadow:0 8px 22px rgba(79,125,68,.14)!important}
+#dashboard-container #exams-list>div:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(122,82,48,.2)!important}
+/* Nav/tab/nút/input tông ấm */
+#dashboard-container .liquid-pill:not(.liquid-pill-active),#quiz-mode-container .liquid-pill:not(.liquid-pill-active){background:rgba(255,253,246,.85)!important;border:1px solid #e0c896!important;color:#503c22!important;box-shadow:0 4px 14px rgba(122,82,48,.1)!important;transition:transform .2s ease,background .2s ease}
+#quiz-mode-container .liquid-pill:not(.liquid-pill-active){border-color:#bfd9ab!important;color:#37502c!important}
+#dashboard-container .liquid-pill:not(.liquid-pill-active):hover,#quiz-mode-container .liquid-pill:not(.liquid-pill-active):hover{transform:translateY(-1px);background:#fff!important}
+#dashboard-container .liquid-pill-active,#quiz-mode-container .liquid-pill-active{color:#fff!important}
+#dashboard-container .liquid-input,#quiz-mode-container .liquid-input{background:#fffdf6!important;border:1px solid #e0c896!important;color:#40301d!important}
+#dashboard-container .liquid-input::placeholder,#quiz-mode-container .liquid-input::placeholder{color:rgba(64,48,29,.45)!important}
+#dashboard-container .liquid-btn-primary{background:linear-gradient(120deg,#2e7d74,#3f9c8f)!important}
+#quiz-mode-container .liquid-btn-primary{background:linear-gradient(120deg,#5d8a4e,#7fae62)!important}
+#dashboard-container select option,#quiz-mode-container select option{background:#fffaf0;color:#40301d}
+.azota-hero-kicker,.quiz-hero-kicker{font-family:'M PLUS Rounded 1c','Be Vietnam Pro',sans-serif;letter-spacing:.14em}
+@media (max-width:760px){#dashboard-container,#quiz-mode-container{border-radius:20px!important}}
+#dashboard-container .liquid-pill-active,#dashboard-container .liquid-pill-active *,#quiz-mode-container .liquid-pill-active,#quiz-mode-container .liquid-pill-active *,#dashboard-container .liquid-btn-primary,#quiz-mode-container .liquid-btn-primary{color:#fff!important;text-shadow:none!important}
