@@ -1,0 +1,141 @@
+/* Sảnh dtgetSinh — carousel điện ảnh kiểu tranh vẽ tay:
+   bầu trời/mây ấm, mảng chéo màu nước, serif lớn, khoảng trống rộng.
+   Mỗi lúc chỉ hiện 1 không gian học; mũi tên hai góc dưới lướt từng khu,
+   nút trắng dưới tiêu đề để vào khu. */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+
+#home-container .home-hero,
+#home-container .home-cards { display: none !important; }
+#home-container { width: min(1240px, 96vw); }
+
+.lobby {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  min-height: min(640px, calc(100dvh - 190px));
+  color: #21304d;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  box-shadow: 0 30px 80px rgba(60, 45, 70, .28);
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 55% 34% at 18% 16%, rgba(255,255,255,.95), rgba(255,255,255,0) 70%),
+    radial-gradient(ellipse 42% 26% at 62% 10%, rgba(255,244,230,.9), rgba(255,244,230,0) 70%),
+    radial-gradient(ellipse 60% 30% at 88% 22%, rgba(255,255,255,.75), rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, #a8c8dc 0%, #cfdde2 34%, #f3e3d3 62%, #f7dcc8 100%);
+}
+.lobby-village {
+  position: absolute; inset: auto 0 0 0; height: 62%;
+  background: url('https://cdn.jsdelivr.net/gh/dtmap/isekai-nihongo@main/public/assets/village.webp') center 72% / cover no-repeat;
+  opacity: .5;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 46%);
+          mask-image: linear-gradient(180deg, transparent, #000 46%);
+  z-index: 0;
+}
+.lobby-diagonal {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(112deg, transparent 0 52%, var(--lobby-tint, rgba(244,164,175,.55)) 52.2% 100%);
+  transition: background .45s ease;
+}
+.lobby[data-slide="0"] { --lobby-tint: rgba(244,164,175,.50); }
+.lobby[data-slide="1"] { --lobby-tint: rgba(250,199,160,.55); }
+.lobby[data-slide="2"] { --lobby-tint: rgba(238,150,160,.58); }
+
+.lobby-nav {
+  position: relative; z-index: 4;
+  display: flex; align-items: center; gap: clamp(14px, 3vw, 34px);
+  padding: 22px clamp(20px, 4vw, 46px) 0;
+  font-size: 12px; font-weight: 600; letter-spacing: .04em;
+}
+.lobby-nav .lobby-brand { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 700; margin-right: auto; }
+.lobby-nav button {
+  background: none; border: 0; cursor: pointer; color: inherit;
+  font: inherit; padding: 4px 2px; opacity: .72;
+}
+.lobby-nav button[aria-current="true"] { opacity: 1; box-shadow: inset 0 -2px 0 #21304d; }
+.lobby-nav button:hover { opacity: 1; }
+
+.lobby-main {
+  position: relative; z-index: 3;
+  display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr) minmax(0,.8fr);
+  align-items: center; gap: clamp(8px, 2vw, 28px);
+  padding: clamp(10px, 3vh, 34px) clamp(20px, 4vw, 46px) 84px;
+  min-height: inherit;
+}
+.lobby-copy { align-self: center; }
+.lobby-kicker { font-size: 12px; font-weight: 700; letter-spacing: .34em; margin: 0 0 14px; }
+.lobby-title {
+  font-family: 'Playfair Display', serif; font-weight: 600;
+  font-size: clamp(52px, 8.2vw, 108px); line-height: .98; margin: 0 0 30px;
+  color: #1c2942; text-wrap: balance;
+}
+.lobby-title em { font-style: italic; font-weight: 500; }
+.lobby-enter {
+  display: inline-flex; align-items: center; gap: 12px;
+  background: #fffdf9; color: #21304d; border: 0; cursor: pointer;
+  font: 700 12px 'Be Vietnam Pro', sans-serif; letter-spacing: .22em;
+  padding: 15px 26px; border-radius: 3px;
+  box-shadow: 0 10px 26px rgba(70,50,60,.22);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.lobby-enter:hover { transform: translateY(-2px); box-shadow: 0 16px 32px rgba(70,50,60,.26); }
+.lobby-enter:active { transform: translateY(0); }
+.lobby-meta { margin: 16px 2px 0; font-size: 12.5px; font-weight: 600; opacity: .78; }
+
+.lobby-char-wrap { align-self: end; display: flex; justify-content: center; }
+.lobby-char {
+  height: min(520px, 62dvh); max-width: 100%; object-fit: contain;
+  filter: drop-shadow(0 22px 26px rgba(70,45,55,.28));
+}
+.lobby-desc {
+  align-self: center; max-width: 300px; justify-self: end;
+  font-size: 13.5px; line-height: 1.75; font-weight: 500; margin: 0;
+}
+.lobby-desc strong { display: block; margin-top: 14px; font-size: 12px; letter-spacing: .08em; }
+
+.lobby-arrow {
+  position: absolute; bottom: 22px; z-index: 4;
+  display: inline-flex; align-items: center; gap: 10px;
+  background: none; border: 0; cursor: pointer; color: #21304d;
+  font: 600 12.5px 'Be Vietnam Pro', sans-serif; padding: 6px 2px;
+}
+.lobby-arrow .lobby-arrow-box {
+  display: grid; place-items: center; width: 26px; height: 26px;
+  background: rgba(255,253,249,.92); border-radius: 3px; font-size: 14px;
+  box-shadow: 0 4px 12px rgba(70,50,60,.18);
+}
+.lobby-arrow:hover .lobby-arrow-box { background: #fff; }
+#lobby-prev { left: clamp(20px, 4vw, 46px); }
+#lobby-next { right: clamp(20px, 4vw, 46px); flex-direction: row; }
+.lobby-dots {
+  position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; z-index: 4;
+}
+.lobby-dots button {
+  width: 7px; height: 7px; border-radius: 99px; border: 0; cursor: pointer;
+  background: rgba(33,48,77,.35); padding: 0;
+}
+.lobby-dots button[aria-current="true"] { background: #21304d; width: 22px; }
+
+.lobby-fade { animation: lobbyFade .32s ease both; }
+@keyframes lobbyFade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .lobby-fade { animation: none; }
+  .lobby-enter { transition: none; }
+}
+
+@media (max-width: 760px) {
+  .lobby { min-height: calc(100dvh - 150px); }
+  .lobby-main {
+    grid-template-columns: 1fr; gap: 2px;
+    padding: 8px 22px 76px; text-align: left;
+  }
+  .lobby-title { font-size: clamp(46px, 15vw, 68px); margin-bottom: 18px; }
+  .lobby-char { height: 34dvh; }
+  .lobby-char-wrap { order: 2; }
+  .lobby-desc { order: 3; justify-self: start; max-width: 92%; font-size: 12.5px; line-height: 1.6; }
+  .lobby-desc strong { display: none; }
+  .lobby-nav { padding-top: 16px; font-size: 11px; gap: 12px; }
+  .lobby-nav .lobby-brand { font-size: 15px; }
+  .lobby-arrow { font-size: 11px; bottom: 16px; }
+  .lobby-dots { bottom: 24px; }
+}

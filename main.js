@@ -347,8 +347,8 @@ function startIntroTour() {
   const driverFn = window.driver?.js?.driver;
   if (!driverFn) return false;
   const steps = [
-    { element: '#home-go-azota', popover: { title: '📚 Không gian Azota', description: 'Soạn đề từ Word/PDF/Markdown, làm bài có lời giải, câu sai tự vào sổ tay và được hẹn ôn lại đúng lúc sắp quên.' } },
-    { element: '#home-go-quiz', popover: { title: '🧠 Không gian Quiz', description: 'Kho từ vựng chuyên ngành học theo thẻ: Flashcard, Learn, Spell, Match, Random và Block Blast.' } },
+    { element: '#lobby', popover: { title: 'Sảnh ba không gian', description: 'Bấm mũi tên hai góc dưới để lướt Azota, Quiz và Nihongo. Ưng khu nào thì bấm nút trắng để vào học khu đó.' } },
+    { element: '#lobby-enter', popover: { title: 'Nút vào không gian', description: 'Nút trắng này đưa cậu vào đúng không gian đang hiện trên sảnh.' } },
     { element: '#btn-open-settings', popover: { title: '⚙️ Cài đặt', description: 'Đổi giao diện hồng/sáng/tối, nhạc nền, cỡ chữ và ngôn ngữ ở đây.' } },
     { element: '#btn-guest-trial', popover: { title: '▶ Làm thử ngay', description: 'Chưa có tài khoản vẫn làm thử được 8 câu mẫu để xem web hợp với cậu không.' } }
   ].filter(step => document.querySelector(step.element));
