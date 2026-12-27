@@ -67,7 +67,7 @@ body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;lef
 #lobby-prev{left:22px}#lobby-next{right:22px}.lobby-dots{bottom:31px}
 body.lobby-settings-open:has(#home-container:not(.hidden)) #global-settings-wrap{top:86px;right:14px}
 }
-/* Cảnh SVG vẽ tay thay ảnh AI */
+/* Ảnh Ghibli thật phối lại làm nền sảnh */
 .lobby-scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lobby[data-slide="2"] .lobby-shade{background:linear-gradient(90deg,rgba(10,16,34,.66) 0%,rgba(10,16,34,.38) 42%,rgba(10,16,34,0) 68%),linear-gradient(0deg,rgba(10,16,34,.5) 0%,rgba(10,16,34,0) 28%)}
 .lobby[data-slide="0"] .lobby-shade{background:linear-gradient(90deg,rgba(43,26,12,.62) 0%,rgba(43,26,12,.36) 42%,rgba(43,26,12,0) 68%),linear-gradient(0deg,rgba(43,26,12,.5) 0%,rgba(43,26,12,0) 28%)}
