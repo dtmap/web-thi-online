@@ -179,3 +179,17 @@ body:has(#dashboard-container:not(.hidden)),body:has(#quiz-mode-container:not(.h
 html body #quiz-mode-container div[class*="h-2"]>div[class*="bg-gradient"]:not(.quiz-hero *),
 html body #quiz-mode-container div[class*="h-1.5"]>div[class*="bg-gradient"]:not(.quiz-hero *),
 html body #quiz-mode-container [role="progressbar"]>*{background:#6E8F5E!important;background-image:none!important}
+
+/* ===== Sửa nốt 2 chỗ màu còn sót (27/12) ===== */
+/* Quiz: rãnh thanh tiến độ be kem + viền be, dòng "Đã thuộc x/y từ (%)" sage/nâu dịu */
+html body #quiz-mode-container #quiz-stage>div:first-child div[class~="h-2"][class*="overflow-hidden"],
+html body #quiz-mode-container #quiz-stage>div:first-child div[class~="h-1.5"][class*="overflow-hidden"]{
+ background:#EFE5D0!important;background-image:none!important;border:1px solid #E7DCC6!important;box-shadow:none!important}
+html body #quiz-mode-container #quiz-stage>div:first-child p[class*="text-white/"],
+html body #quiz-mode-container #quiz-stage>div:first-child p[class*="text-rose-"],
+html body #quiz-mode-container #quiz-stage>div:first-child p[class*="text-pink-"]{
+ color:#4E6B42!important;text-shadow:none!important}
+/* Azota: nút Vào làm bài trong thẻ đề — chữ kem thắng rule gom .text-white thành mực nâu */
+html body #dashboard-container #exams-list button.btn-start-exam.liquid-btn-primary.text-white,
+html body #dashboard-container #exams-list button.btn-start-exam.liquid-btn-primary.text-white *{
+ color:#FFFDF7!important;text-shadow:none!important}
