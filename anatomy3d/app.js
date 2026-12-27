@@ -2,7 +2,7 @@
 // Model .glb đặt trong anatomy3d/models/ (xem CREDITS.md). Thiếu model nào
 // thì trang báo rõ và vẫn dùng được danh sách/tìm kiếm/kiểm tra bằng danh sách.
 // Three.js import động ở init3D(): CDN lỗi thì danh sách/tìm kiếm/kiểm tra vẫn sống.
-let THREE, OrbitControls, GLTFLoader, DRACOLoader;
+let THREE, OrbitControls, GLTFLoader, DRACOLoader, OBJLoader;
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'), statusEl = $('status'), labelsEl = $('labels');
@@ -61,9 +61,7 @@ function pick(id, source) {
   if (!b) return;
   if (quiz) return answerQuiz(b);
   selected = b; showInfo(b); renderList($('search').value); highlight();
-  statusEl.textContent = meshes.has(id)
-    ? `Đang xem: ${b.nameVi} (${b.nameLatin})`
-    : `Chưa có model ${b.model} — xem CREDITS.md để tải. Thông tin vẫn đọc được ở bảng bên.`;
+  if (meshes.has(id)) statusEl.textContent = `Đang xem: ${b.nameVi} (${b.nameLatin})`;
 }
 
 // --- Kiểm tra: câu sai ghi vào sổ tay SRS đang có (localStorage dùng chung) ---
@@ -112,6 +110,23 @@ $('btn-labels').addEventListener('click', (e) => {
   showLabels = !showLabels; e.currentTarget.setAttribute('aria-pressed', String(showLabels)); renderLabels();
 });
 
+
+// Nhãn mốc: chiếu tâm xương lên màn hình (mốc chi tiết nằm trong bảng thông tin)
+function renderLabels() {
+  labelsEl.innerHTML = '';
+  if (!showLabels || !THREE || !window.__cam) return;
+  for (const [id, obj] of meshes) {
+    if (!obj.visible) continue;
+    const b = bones.find(x => x.id === id);
+    const c = new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3()).project(window.__cam);
+    const tag = document.createElement('span');
+    tag.className = 'tag'; tag.textContent = b.nameVi;
+    tag.style.left = ((c.x * 0.5 + 0.5) * 100) + '%';
+    tag.style.top = ((-c.y * 0.5 + 0.5) * 100) + '%';
+    labelsEl.appendChild(tag);
+  }
+}
+
 // --- Three.js (import động, lỗi CDN không làm chết UI) ---
 async function init3D() {
   try {
@@ -119,16 +134,34 @@ async function init3D() {
     ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
     ({ GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'));
     ({ DRACOLoader } = await import('three/addons/loaders/DRACOLoader.js'));
-  } catch {
-    statusEl.textContent = 'Chưa tải được thư viện 3D (mạng/CDN). Danh sách, tìm kiếm và kiểm tra vẫn dùng được.';
+    ({ OBJLoader } = await import('three/addons/loaders/OBJLoader.js'));
+  } catch (e) {
+    statusEl.textContent = 'Chưa tải được thư viện 3D (mạng/CDN). Danh sách, tìm kiếm và kiểm tra vẫn dùng được.'; console.error('init3D', e);
     return;
   }
-  // --- Three.js ---
+  
+// Nhãn mốc: chiếu tâm xương lên màn hình (mốc chi tiết nằm trong bảng thông tin)
+function renderLabels() {
+  labelsEl.innerHTML = '';
+  if (!showLabels || !THREE || !window.__cam) return;
+  for (const [id, obj] of meshes) {
+    if (!obj.visible) continue;
+    const b = bones.find(x => x.id === id);
+    const c = new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3()).project(window.__cam);
+    const tag = document.createElement('span');
+    tag.className = 'tag'; tag.textContent = b.nameVi;
+    tag.style.left = ((c.x * 0.5 + 0.5) * 100) + '%';
+    tag.style.top = ((-c.y * 0.5 + 0.5) * 100) + '%';
+    labelsEl.appendChild(tag);
+  }
+}
+
+// --- Three.js ---
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.01, 100); window.__cam = camera;
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000); window.__cam = camera;
   const HOME = new THREE.Vector3(0, 0.15, 3.2);
   camera.position.copy(HOME);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -146,7 +179,7 @@ async function init3D() {
   $('btn-reset').addEventListener('click', () => { camera.position.copy(HOME); controls.target.set(0, 0, 0); });
 
   const draco = new DRACOLoader();
-  draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
+  draco.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/');
   const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
 
   async function loadBones() {
@@ -155,26 +188,35 @@ async function init3D() {
     const order = [...bones].sort((a, b) => (a.id === 'humerus' ? -1 : b.id === 'humerus' ? 1 : 0));
     for (const b of order) {
       try {
-        const gltf = await loader.loadAsync('./' + b.model);
-        const obj = gltf.scene; obj.userData.boneId = b.id;
+        let obj;
+        if (b.model.endsWith('.obj')) {
+          obj = await Promise.race([new OBJLoader().loadAsync('./' + b.model),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
+        } else {
+          obj = (await loader.loadAsync('./' + b.model)).scene;
+        }
+        obj.userData.boneId = b.id;
+        // BodyParts3D: giữ tọa độ mm khung toàn thân để xương khớp đúng vị trí;
+        // fitCamera() dời cả cụm về gốc và dựng trục đứng.
+        const wrap = new THREE.Group(); wrap.add(obj); obj = wrap; obj.userData.boneId = b.id;
         obj.traverse(n => { if (n.isMesh) { n.userData.boneId = b.id; n.material = new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.65, metalness: 0.02 }); } });
         root.add(obj); meshes.set(b.id, obj); loaded++;
-        fitCamera();
-      } catch { missing.push(b.model); }
+      } catch (e) { console.error('load', b.model, e); missing.push(b.model); }
     }
     statusEl.textContent = loaded
       ? `Đã tải ${loaded}/${bones.length} xương. Bấm vào xương để xem thông tin.${missing.length ? ' Thiếu: ' + missing.join(', ') : ''}`
       : 'Chưa có file model trong anatomy3d/models/ — xem CREDITS.md để tải xương cánh tay trước. Danh sách, tìm kiếm và kiểm tra vẫn dùng được.';
-    highlight();
+    fitCamera(); highlight();
   }
 
   function fitCamera() {
+    root.position.set(0, 0, 0); root.rotation.set(0, 0, 0);
     const box = new THREE.Box3().setFromObject(root);
     if (box.isEmpty()) return;
     const size = box.getSize(new THREE.Vector3()).length();
     const center = box.getCenter(new THREE.Vector3());
-    root.position.sub(center);
-    HOME.set(0, size * 0.08, size * 1.35);
+    root.position.set(-center.x, -center.z, center.y); root.rotation.x = -Math.PI / 2;
+    HOME.set(0, 0, size * 1.45);
     camera.position.copy(HOME); controls.target.set(0, 0, 0);
   }
 
@@ -190,21 +232,6 @@ async function init3D() {
     if (hit?.object.userData.boneId) pick(hit.object.userData.boneId, 'model');
   });
 
-  // Nhãn mốc: chiếu tâm xương lên màn hình (mốc chi tiết nằm trong bảng thông tin)
-  function renderLabels() {
-    labelsEl.innerHTML = '';
-    if (!showLabels || !THREE || !window.__cam) return;
-    for (const [id, obj] of meshes) {
-      if (!obj.visible) continue;
-      const b = bones.find(x => x.id === id);
-      const c = new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3()).project(window.__cam);
-      const tag = document.createElement('span');
-      tag.className = 'tag'; tag.textContent = b.nameVi;
-      tag.style.left = ((c.x * 0.5 + 0.5) * 100) + '%';
-      tag.style.top = ((-c.y * 0.5 + 0.5) * 100) + '%';
-      labelsEl.appendChild(tag);
-    }
-  }
 
   renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); if (showLabels) renderLabels(); });
   loadBones();

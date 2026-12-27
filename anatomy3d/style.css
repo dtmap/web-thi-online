@@ -25,3 +25,15 @@ footer{padding:10px 16px;color:var(--muted);font-size:12.5px;border-top:1px soli
 @media (max-width:820px){main{grid-template-columns:1fr;grid-template-rows:52dvh 1fr}
 aside{border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0;margin-top:-16px;position:relative;z-index:4;box-shadow:0 -8px 24px rgba(62,52,40,.12)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Mục lục theo vùng */
+.catalog{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+.catalog h1{font-size:28px;margin:8px 0 4px}.catalog .sub{color:var(--muted);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.card h2{margin:4px 0 0;font-size:20px}.card p{margin:0;color:var(--muted);line-height:1.5}
+.card ul{margin:0;padding-left:18px;line-height:1.6}
+.stage{height:150px;border-radius:14px;background:#2e2a33;color:#f3ead8;display:grid;place-items:center;font-size:22px;letter-spacing:.04em}
+.card.ready .stage{background:#24352f}
+.open{margin-top:auto;color:var(--accent);font-weight:700;text-decoration:none}
+.soon{margin-top:auto;color:var(--muted);font-weight:600}

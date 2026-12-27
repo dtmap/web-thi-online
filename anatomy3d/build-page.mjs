@@ -44,10 +44,27 @@ const html = `<!doctype html>
   </aside>
 </main>
 <footer>Model: Z-Anatomy / BodyParts3D, giấy phép CC BY-SA 4.0 — xem CREDITS.md ở thư mục gốc. Nội dung tự soạn; mục “cần kiểm tra” hãy dò lại với giáo trình.</footer>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="./app.js"></script>
 </body>
 </html>
 `;
 writeFileSync(new URL('./index.html', import.meta.url), html);
-console.log('wrote index.html', html.length);
+const catalog = `<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giải phẫu 3D · dtgetSinh</title>
+<link rel="stylesheet" href="./style.css"></head>
+<body>
+<header><a href="../">← Sảnh</a><div><h1>Giải phẫu 3D</h1><p>Học theo vùng, bấm vào cấu trúc để nhớ</p></div></header>
+<main class="catalog" style="display:block;height:auto">
+<h1>Chọn vùng học</h1>
+<p class="sub">Chi trên đã mở trọn vẹn. Các vùng còn lại đang dựng dữ liệu, chưa mở thì ghi rõ, không nút chết.</p>
+<div class="grid" id="grid"></div>
+</main>
+<footer>Model BodyParts3D, CC BY 4.0 — xem CREDITS.md ở thư mục gốc.</footer>
+<script type="module" src="./catalog.js"></script>
+</body></html>
+`;
+writeFileSync(new URL('./catalog.html', import.meta.url), catalog);
+console.log('wrote index.html', html.length, 'catalog.html', catalog.length);
