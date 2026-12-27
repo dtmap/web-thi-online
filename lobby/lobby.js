@@ -24,7 +24,7 @@
     if (SCENE_LOADED[id]) return SCENE_LOADED[id].push(cb);
     SCENE_LOADED[id] = [cb];
     var sc = document.createElement('script');
-    sc.src = 'lobby/scene-' + id + '.js?v=1';
+    sc.src = 'lobby/scene-' + id + '.js?v=2';
     sc.onload = function () { var q = SCENE_LOADED[id]; delete SCENE_LOADED[id]; q.forEach(function (f) { f(window[key] || ''); }); };
     sc.onerror = function () { delete SCENE_LOADED[id]; };
     document.head.appendChild(sc);
