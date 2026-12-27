@@ -6,6 +6,8 @@ body:has(#home-container:not(.hidden)){overflow:hidden}
 body:has(#home-container:not(.hidden)) #global-settings-wrap{display:none!important}
 body.lobby-settings-open:has(#home-container:not(.hidden)) #global-settings-wrap{display:block!important;z-index:60;top:104px;right:clamp(16px,4vw,56px)}
 body.lobby-settings-open #btn-open-settings{display:none!important}
+/* Sảnh: dời nút trợ lý AI lên trên nhãn mũi tên góc dưới phải, không che tên khu */
+body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;left:auto!important;right:22px!important;bottom:92px!important}
 .lobby{position:absolute;inset:0;overflow:hidden;width:100dvw;height:100dvh;min-height:100dvh;color:#fffaf0;font-family:'Be Vietnam Pro',system-ui,sans-serif;isolation:isolate;background:linear-gradient(180deg,#a8c8dc,#dfe8cf 55%,#7d9b63)}
 .lobby-scene{position:absolute;inset:0;z-index:0;background-position:center 42%;background-size:cover;background-repeat:no-repeat;opacity:0;transition:opacity .6s ease}
 .lobby-scene.is-on{opacity:1}

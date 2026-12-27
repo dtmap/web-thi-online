@@ -100,9 +100,13 @@
     document.getElementById('lobby-info-enter').addEventListener('click', enter);
     document.getElementById('lobby-more').addEventListener('click', function () { els.info.classList.toggle('hidden'); });
     document.getElementById('lobby-info-close').addEventListener('click', function () { els.info.classList.add('hidden'); });
-    document.getElementById('lobby-settings').addEventListener('click', function () {
-      document.body.classList.toggle('lobby-settings-open');
-      if (document.body.classList.contains('lobby-settings-open')) document.getElementById('btn-open-settings')?.click();
+    document.getElementById('lobby-settings').addEventListener('click', function (e) {
+      e.stopPropagation();
+      var panel = document.getElementById('global-settings-panel');
+      var willOpen = !panel || panel.classList.contains('hidden');
+      document.body.classList.toggle('lobby-settings-open', willOpen);
+      if (willOpen) document.getElementById('btn-open-settings')?.click();
+      else if (panel) { panel.classList.add('hidden'); document.getElementById('btn-open-settings')?.setAttribute('aria-expanded', 'false'); }
     });
     document.getElementById('btn-close-settings')?.addEventListener('click', function () { document.body.classList.remove('lobby-settings-open'); });
     els.user.addEventListener('click', function () { document.getElementById('home-avatar-btn')?.click(); });
