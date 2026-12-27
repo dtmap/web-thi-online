@@ -154,3 +154,28 @@ body:has(#dashboard-container:not(.hidden)),body:has(#quiz-mode-container:not(.h
 @media (max-width:760px){#dashboard-container,#quiz-mode-container{border-radius:20px!important}}
 /* Cánh hoa rơi trong khu: kem dịu thay hồng sakura */
 .sakura-petal{background:linear-gradient(135deg,#F6ECC8,#EAD9C8)!important;box-shadow:0 2px 6px rgba(169,106,75,.18)!important;opacity:.55}
+
+/* ===== Gom nốt màu lẫn (27/12): Quiz hồng -> sage/be, Azota nút kem trên ngọc trầm ===== */
+/* Thanh cuộn sage/be dịu thay hồng kawaii */
+*{scrollbar-color:#B7C4A8 transparent}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#C9D6B8,#A9BE97)!important;border:2px solid #FBF6EA!important;border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:#8FA87E!important}
+/* Quiz: thẻ Ôn tập nhanh + nền hồng nhạt/hồng trong suốt -> sage/be */
+#quiz-mode-container :is([class*="bg-pink-"],[class*="bg-rose-50"],[class*="bg-rose-100"],[class*="bg-rose-200"],[class*="bg-rose-400/"],[class*="bg-rose-500/"],[class*="from-pink-"],[class*="to-pink-"],[class*="from-rose-"],[class*="to-rose-"]):not(.quiz-hero *){
+ background-color:#E8EFE0!important;background-image:none!important;border-color:#D8E2C8!important;color:#3E3428!important}
+#quiz-mode-container :is([class*="text-pink-"],[class*="text-rose-200"],[class*="text-rose-300"]):not(.quiz-hero *){color:#4E6B42!important}
+#quiz-mode-container :is([class*="border-pink-"],[class*="border-rose-"]):not(.quiz-hero *){border-color:#D8E2C8!important}
+#quiz-mode-container :is([class*="ring-pink-"],[class*="ring-rose-"]){--tw-ring-color:rgba(110,143,94,.35)!important}
+/* Thanh tiến độ sage dịu */
+#quiz-mode-container :is([role="progressbar"]>*,[class*="progress-bar"],[id*="progress-bar"]),
+#room-progress-bar{background:#6E8F5E!important;background-image:none!important}
+#quiz-mode-container [class*="h-2"]>[class*="bg-gradient"],#quiz-mode-container [class*="h-1.5"]>[class*="bg-gradient"]{
+ background:#6E8F5E!important;background-image:none!important}
+/* Azota: nút Vào làm bài chữ kem rõ trên xanh ngọc trầm */
+#dashboard-container .btn-start-exam,#dashboard-container .liquid-btn-primary{
+ background:#4F7D74!important;color:#FFFDF7!important;border:1px solid #4F7D74!important}
+#dashboard-container .btn-start-exam *,#dashboard-container .liquid-btn-primary *{color:#FFFDF7!important}
+#dashboard-container .btn-start-exam:hover{background:#446E66!important}
+html body #quiz-mode-container div[class*="h-2"]>div[class*="bg-gradient"]:not(.quiz-hero *),
+html body #quiz-mode-container div[class*="h-1.5"]>div[class*="bg-gradient"]:not(.quiz-hero *),
+html body #quiz-mode-container [role="progressbar"]>*{background:#6E8F5E!important;background-image:none!important}
