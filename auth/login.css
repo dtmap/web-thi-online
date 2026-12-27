@@ -35,8 +35,8 @@ body:has(#auth-container:not(.hidden)){min-height:100dvh}
 
 /* Thẻ đăng nhập kính mờ giấy kem */
 #auth-container{position:relative;z-index:10;width:min(980px,100%);margin-top:0!important;
-  background:rgba(255,248,230,.66)!important;
-  -webkit-backdrop-filter:blur(20px) saturate(1.35);backdrop-filter:blur(20px) saturate(1.35);
+  background:rgba(255,248,230,.74)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(1.25);backdrop-filter:blur(12px) saturate(1.25);
   border:1px solid rgba(255,255,255,.55)!important;border-radius:28px!important;
   box-shadow:0 30px 80px rgba(35,48,28,.42),inset 0 1px 0 rgba(255,255,255,.65)!important;
   color:#3a2e1c;font-family:'Be Vietnam Pro',system-ui,sans-serif}
@@ -124,3 +124,16 @@ body:has(#auth-container:not(.hidden)){min-height:100dvh}
 
 #btn-submit,#btn-google,#btn-guest-trial{outline:none!important}
 #btn-submit{border:1px solid rgba(255,255,255,.35)!important}
+
+/* Toi uu kinh mo nhe may */
+@media (max-width:820px){
+  #auth-container{background:rgba(255,248,230,.86)!important;
+    -webkit-backdrop-filter:blur(8px) saturate(1.15);backdrop-filter:blur(8px) saturate(1.15)}
+}
+@media (prefers-reduced-motion:reduce){
+  #auth-container{background:rgba(255,248,230,.94)!important;
+    -webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #auth-container{background:rgba(255,248,230,.94)!important}
+}
