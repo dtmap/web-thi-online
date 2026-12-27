@@ -1,187 +1,67 @@
-/* Sảnh dtgetSinh — hero tranh vẽ tay toàn khung, mỗi cảnh là một khu học.
-   Azota = thư viện cổ kính, Quiz = khu vườn, Nihongo = nhà Nhật + Mikasa.
-   Mũi tên hai góc dưới lướt từng khu, nút trắng pill để vào khu.
-   Không hiện cả 3 khu cùng lúc, không thẻ ô ở dưới. */
+/* Sảnh dtgetSinh toàn màn hình — tranh vẽ tay, mỗi cảnh một khu học. */
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
-
-#home-container .home-hero,
-#home-container .home-cards { display: none !important; }
-#home-container { width: min(1400px, 97vw); }
-
-.lobby {
-  position: relative;
-  overflow: hidden;
-  border-radius: 18px;
-  min-height: min(720px, calc(100dvh - 170px));
-  color: #fffaf0;
-  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-  box-shadow: 0 30px 80px rgba(46, 58, 40, .35);
-  isolation: isolate;
-  background: linear-gradient(180deg, #9fc3d8, #d9e4cf 55%, #7d9b63);
-}
-.lobby-scene {
-  position: absolute; inset: 0; z-index: 0;
-  background-position: center 42%; background-size: cover; background-repeat: no-repeat;
-  opacity: 0; transition: opacity .55s ease;
-}
-.lobby-scene.is-on { opacity: 1; }
-.lobby-shade {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background:
-    linear-gradient(90deg, rgba(24,38,26,.62) 0%, rgba(24,38,26,.38) 38%, rgba(24,38,26,0) 64%),
-    linear-gradient(0deg, rgba(20,32,22,.55) 0%, rgba(20,32,22,0) 30%),
-    linear-gradient(180deg, rgba(20,32,22,.18) 0%, rgba(20,32,22,0) 22%);
-}
-
-/* Nav pill nổi kiểu ảnh mẫu */
-.lobby-nav {
-  position: relative; z-index: 5;
-  display: flex; align-items: center; gap: clamp(12px, 3vw, 36px);
-  margin: clamp(14px, 2.4vw, 28px) clamp(14px, 2.6vw, 34px) 0;
-  padding: 12px clamp(16px, 2.4vw, 30px);
-  background: rgba(253, 250, 238, .88);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  border-radius: 16px;
-  color: #3c4a34;
-  box-shadow: 0 14px 34px rgba(38, 52, 34, .22);
-  font-size: 13px; font-weight: 600;
-}
-.lobby-brand {
-  display: inline-flex; align-items: center; gap: 10px; margin-right: auto;
-  font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 700;
-  letter-spacing: .06em; line-height: 1.05; color: #43543a;
-}
-.lobby-brand small {
-  display: block; font-family: 'Be Vietnam Pro', sans-serif;
-  font-size: 8.5px; font-weight: 700; letter-spacing: .3em; opacity: .75;
-}
-.lobby-brand-mark {
-  display: grid; place-items: center; width: 34px; height: 34px;
-  border: 1.5px solid rgba(96,116,78,.55); border-radius: 10px;
-  color: #7a8f5f; font-size: 16px;
-}
-.lobby-links { display: inline-flex; align-items: center; gap: clamp(10px, 2.4vw, 32px); }
-.lobby-links button {
-  background: none; border: 0; cursor: pointer; color: inherit;
-  font: inherit; padding: 4px 2px; opacity: .78; white-space: nowrap;
-}
-.lobby-links button[aria-current="true"] { opacity: 1; box-shadow: inset 0 -2px 0 #7a8f5f; }
-.lobby-links button:hover { opacity: 1; }
-.lobby-user { font-size: 12.5px; font-weight: 700; white-space: nowrap; opacity: .9; }
-.lobby-user:empty { display: none; }
-
-.lobby-main {
-  position: relative; z-index: 3;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end; gap: clamp(8px, 2vw, 28px);
-  padding: clamp(18px, 5vh, 54px) clamp(22px, 4.5vw, 64px) 92px;
-  min-height: calc(min(720px, 100dvh - 170px) - 92px);
-  box-sizing: border-box;
-}
-.lobby-copy { align-self: center; max-width: 620px; }
-.lobby-kicker {
-  display: inline-block; margin: 0 0 18px;
-  padding: 7px 16px; border-radius: 99px;
-  background: rgba(253, 246, 224, .92); color: #5a6b45;
-  font-size: 11px; font-weight: 800; letter-spacing: .26em;
-}
-.lobby-title {
-  font-family: 'Playfair Display', serif; font-weight: 600;
-  font-size: clamp(56px, 7.6vw, 104px); line-height: 1.02; margin: 0 0 20px;
-  color: #fffdf4; text-shadow: 0 3px 26px rgba(20,34,20,.45);
-  text-transform: uppercase; letter-spacing: .01em;
-}
-.lobby-desc {
-  max-width: 480px; margin: 0 0 28px;
-  font-size: 15px; line-height: 1.75; font-weight: 500;
-  color: rgba(255, 252, 240, .96);
-  text-shadow: 0 1px 12px rgba(20,34,20,.65), 0 1px 3px rgba(20,34,20,.8);
-}
-.lobby-desc strong { display: block; margin-top: 12px; font-size: 11.5px; letter-spacing: .18em; }
-.lobby-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.lobby-enter {
-  display: inline-flex; align-items: center; gap: 12px;
-  background: #fffdf6; color: #37462f; border: 0; cursor: pointer;
-  font: 800 12.5px 'Be Vietnam Pro', sans-serif; letter-spacing: .18em;
-  padding: 16px 30px; border-radius: 99px;
-  box-shadow: 0 14px 30px rgba(30,44,26,.35);
-  transition: transform .18s ease, box-shadow .18s ease;
-}
-.lobby-enter:hover { transform: translateY(-2px); box-shadow: 0 18px 36px rgba(30,44,26,.4); }
-.lobby-enter:active { transform: translateY(0); }
-.lobby-meta {
-  margin: 0; font-size: 13px; font-weight: 700; color: #fffdf0;
-  text-shadow: 0 1px 10px rgba(20,34,20,.75), 0 1px 3px rgba(20,34,20,.9);
-}
-
-.lobby-char-wrap { align-self: end; display: none; justify-content: center; }
-.lobby[data-slide="2"] .lobby-char-wrap { display: flex; }
-.lobby-char {
-  height: min(460px, 56dvh); max-width: 34vw; object-fit: contain;
-  filter: drop-shadow(0 22px 26px rgba(40,50,30,.4));
-}
-
-.lobby-arrow {
-  position: absolute; bottom: 24px; z-index: 5;
-  display: inline-flex; align-items: center; gap: 10px;
-  background: none; border: 0; cursor: pointer; color: #fffdf0;
-  font: 700 13px 'Be Vietnam Pro', sans-serif; padding: 6px 2px;
-  text-shadow: 0 1px 10px rgba(20,34,20,.8);
-}
-.lobby-arrow .lobby-arrow-box {
-  display: grid; place-items: center; width: 30px; height: 30px;
-  background: rgba(255,253,246,.94); color: #37462f; border-radius: 8px; font-size: 15px;
-  box-shadow: 0 6px 16px rgba(30,44,26,.3); text-shadow: none;
-}
-.lobby-arrow:hover .lobby-arrow-box { background: #fff; }
-#lobby-prev { left: clamp(22px, 4.5vw, 64px); }
-#lobby-next { right: clamp(22px, 4.5vw, 64px); }
-.lobby-dots {
-  position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
-  display: flex; gap: 9px; z-index: 5;
-}
-.lobby-dots button {
-  width: 8px; height: 8px; border-radius: 99px; border: 0; cursor: pointer;
-  background: rgba(255,253,240,.55); padding: 0;
-  box-shadow: 0 1px 6px rgba(20,34,20,.5);
-}
-.lobby-dots button[aria-current="true"] { background: #fffdf0; width: 24px; }
-
-.lobby-fade { animation: lobbyFade .34s ease both; }
-@keyframes lobbyFade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .lobby-fade { animation: none; }
-  .lobby-enter, .lobby-scene { transition: none; }
-}
-
-@media (max-width: 760px) {
-  .lobby { min-height: calc(100dvh - 140px); border-radius: 14px; }
-  .lobby-scene { background-position: 68% 42%; }
-  .lobby-shade {
-    background:
-      linear-gradient(180deg, rgba(24,38,26,.34) 0%, rgba(24,38,26,.08) 34%, rgba(24,38,26,.52) 78%, rgba(20,32,22,.72) 100%);
-  }
-  .lobby-nav { margin: 12px 12px 0; padding: 10px 14px; border-radius: 14px; font-size: 11.5px; }
-  .lobby-brand { font-size: 15px; }
-  .lobby-brand small { display: none; }
-  .lobby-brand-mark { width: 28px; height: 28px; }
-  .lobby-links { gap: 10px; }
-  .lobby-links button:first-child { display: none; }
-  .lobby-user { display: none; }
-  .lobby-main {
-    grid-template-columns: 1fr; align-items: end;
-    padding: 20px 22px 84px;
-    min-height: calc(100dvh - 140px - 76px);
-  }
-  .lobby-copy { align-self: end; }
-  .lobby-title { font-size: clamp(44px, 14.5vw, 64px); margin-bottom: 14px; }
-  .lobby-desc { font-size: 13.5px; line-height: 1.65; margin-bottom: 20px; max-width: 94%; }
-  .lobby-desc strong { display: none; }
-  .lobby[data-slide="2"] .lobby-desc { max-width: 66%; }
-  .lobby-char-wrap { position: absolute; right: 2px; bottom: 64px; }
-  .lobby-char { height: 30dvh; max-width: 46vw; opacity: .96; }
-  .lobby-arrow { font-size: 11.5px; bottom: 18px; }
-  #lobby-prev { left: 20px; }
-  #lobby-next { right: 20px; }
-  .lobby-dots { bottom: 28px; }
+#home-container .home-hero,#home-container .home-cards,#home-container .home-top,#home-container .home-foot{display:none!important}
+#home-container:not(.hidden){position:fixed;inset:0;z-index:30;width:100dvw;height:100dvh;margin:0;padding:0}
+body:has(#home-container:not(.hidden)){overflow:hidden}
+body:has(#home-container:not(.hidden)) #global-settings-wrap{display:none!important}
+body.lobby-settings-open:has(#home-container:not(.hidden)) #global-settings-wrap{display:block!important;z-index:60;top:104px;right:clamp(16px,4vw,56px)}
+body.lobby-settings-open #btn-open-settings{display:none!important}
+.lobby{position:absolute;inset:0;overflow:hidden;width:100dvw;height:100dvh;min-height:100dvh;color:#fffaf0;font-family:'Be Vietnam Pro',system-ui,sans-serif;isolation:isolate;background:linear-gradient(180deg,#a8c8dc,#dfe8cf 55%,#7d9b63)}
+.lobby-scene{position:absolute;inset:0;z-index:0;background-position:center 42%;background-size:cover;background-repeat:no-repeat;opacity:0;transition:opacity .6s ease}
+.lobby-scene.is-on{opacity:1}
+.lobby-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(23,40,25,.58) 0%,rgba(23,40,25,.34) 38%,rgba(23,40,25,0) 66%),linear-gradient(0deg,rgba(20,34,22,.48) 0%,rgba(20,34,22,0) 28%),linear-gradient(180deg,rgba(20,34,22,.14) 0%,rgba(20,34,22,0) 24%)}
+.lobby-nav{position:absolute;z-index:6;top:clamp(18px,3.2vh,34px);left:clamp(18px,4.2vw,64px);right:clamp(18px,4.2vw,64px);display:flex;align-items:center;gap:clamp(14px,3vw,42px);padding:14px clamp(18px,2.6vw,34px);background:rgba(253,250,238,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:18px;color:#3c4a34;box-shadow:0 16px 38px rgba(38,52,34,.2);font-size:14px;font-weight:600}
+.lobby-brand{display:inline-flex;align-items:center;gap:11px;margin-right:auto;font-family:'Playfair Display',serif;font-size:21px;font-weight:700;letter-spacing:.07em;line-height:1.02;color:#43543a}
+.lobby-brand small{display:block;font-family:'Be Vietnam Pro',sans-serif;font-size:8.5px;font-weight:800;letter-spacing:.3em;opacity:.72;margin-top:3px}
+.lobby-brand-mark{display:grid;place-items:center;width:36px;height:36px;color:#7a6a3f}.lobby-brand-mark svg{width:30px;height:30px}
+.lobby-links{display:inline-flex;align-items:center;gap:clamp(12px,2.6vw,38px)}
+.lobby-links button{background:none;border:0;cursor:pointer;color:inherit;font:inherit;padding:5px 2px;opacity:.76;white-space:nowrap}
+.lobby-links button[aria-current="true"]{opacity:1;box-shadow:inset 0 -2px 0 #7a8f5f}.lobby-links button:hover{opacity:1}
+.lobby-tools{display:inline-flex;align-items:center;gap:10px}
+.lobby-icon-btn{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:99px;background:transparent;color:#43543a;cursor:pointer;text-decoration:none}
+.lobby-icon-btn:hover{background:rgba(122,143,95,.16)}.lobby-icon-btn svg{width:21px;height:21px}
+.lobby-user{border:0;background:transparent;color:#43543a;cursor:pointer;font:700 13px 'Be Vietnam Pro',sans-serif;white-space:nowrap;padding:6px 2px}.lobby-user:empty{display:none}
+.lobby-main{position:absolute;z-index:3;inset:0;display:flex;align-items:center;padding:128px clamp(24px,6vw,92px) 86px;box-sizing:border-box}
+.lobby-copy{max-width:660px;margin-top:2vh}
+.lobby-kicker{display:inline-block;margin:0 0 22px;padding:8px 17px;border-radius:99px;background:rgba(253,246,224,.94);color:#5a6b45;font-size:11px;font-weight:800;letter-spacing:.24em}
+.lobby-title{font-family:'Playfair Display',serif;font-weight:600;font-size:clamp(64px,7.4vw,112px);line-height:1.04;margin:0 0 26px;color:#fffdf4;text-transform:uppercase;letter-spacing:.015em;text-shadow:0 3px 28px rgba(20,34,20,.42)}
+.lobby-zone{font-size:clamp(20px,2vw,30px);line-height:1.25;margin:0 0 16px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff8df;text-shadow:0 2px 16px rgba(20,34,20,.65)}
+.lobby-desc{max-width:540px;margin:0 0 30px;font-size:16px;line-height:1.72;font-weight:500;color:rgba(255,252,240,.98);text-shadow:0 1px 12px rgba(20,34,20,.7),0 1px 3px rgba(20,34,20,.85)}
+.lobby-actions{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.lobby-enter{display:inline-flex;align-items:center;gap:13px;background:#fffdf6;color:#2f3d29;border:0;cursor:pointer;font:800 13px 'Be Vietnam Pro',sans-serif;letter-spacing:.16em;padding:17px 32px;border-radius:99px;box-shadow:0 14px 30px rgba(30,44,26,.34);transition:transform .18s ease,box-shadow .18s ease}
+.lobby-enter:hover{transform:translateY(-2px);box-shadow:0 18px 36px rgba(30,44,26,.4)}
+.lobby-more{background:none;border:0;cursor:pointer;color:#fffdf0;font:700 15px 'Be Vietnam Pro',sans-serif;padding:10px 2px;text-shadow:0 1px 10px rgba(20,34,20,.85)}
+.lobby-more:hover{text-decoration:underline;text-underline-offset:5px}
+.lobby-meta{margin:20px 0 0;font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,253,240,.92);text-shadow:0 1px 10px rgba(20,34,20,.85)}
+.lobby-info{position:absolute;z-index:7;left:clamp(24px,6vw,92px);bottom:96px;width:min(430px,calc(100vw - 48px));box-sizing:border-box;padding:26px 28px;border-radius:22px;background:rgba(253,250,238,.94);color:#37462f;box-shadow:0 24px 60px rgba(30,44,26,.38);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.lobby-info.hidden{display:none}.lobby-info-kicker{margin:0 0 8px;font-size:10.5px;font-weight:800;letter-spacing:.24em;color:#7a8f5f}
+.lobby-info h3{margin:0 36px 14px 0;font-family:'Playfair Display',serif;font-size:30px;line-height:1.15}
+.lobby-info ul{margin:0 0 20px;padding-left:19px;line-height:1.75;font-size:14px}
+.lobby-info-close{position:absolute;top:12px;right:14px;width:34px;height:34px;border:0;border-radius:99px;background:rgba(122,143,95,.16);color:#37462f;font-size:20px;cursor:pointer}
+.lobby-info-enter{padding:13px 24px}
+.lobby-arrow{position:absolute;bottom:26px;z-index:6;display:inline-flex;align-items:center;gap:12px;background:none;border:0;cursor:pointer;color:#fffdf0;font:600 24px 'Be Vietnam Pro',sans-serif;line-height:1;padding:10px 4px;text-shadow:0 1px 12px rgba(20,34,20,.9)}
+.lobby-arrow-name{font-size:12px;font-weight:700;letter-spacing:.08em;opacity:.9}
+#lobby-prev{left:clamp(24px,4.2vw,64px)}#lobby-next{right:clamp(24px,4.2vw,64px)}
+.lobby-dots{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:6}
+.lobby-dots button{width:8px;height:8px;border-radius:99px;border:0;cursor:pointer;background:rgba(255,253,240,.55);padding:0;box-shadow:0 1px 6px rgba(20,34,20,.55)}
+.lobby-dots button[aria-current="true"]{background:#fffdf0}
+.lobby-fade{animation:lobbyFade .36s ease both}@keyframes lobbyFade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.lobby-fade{animation:none}.lobby-enter,.lobby-scene{transition:none}}
+@media (max-width:760px){
+.lobby-nav{top:14px;left:14px;right:14px;padding:11px 14px;border-radius:16px;font-size:11.5px;gap:10px}
+.lobby-brand{font-size:16px}.lobby-brand small{display:none}.lobby-brand-mark{width:28px;height:28px}.lobby-brand-mark svg{width:24px;height:24px}
+.lobby-links{gap:11px}.lobby-links button:first-child{display:none}.lobby-user{display:none}
+.lobby-icon-btn{width:31px;height:31px}.lobby-tools{gap:2px}
+.lobby-main{align-items:flex-end;padding:104px 24px 92px}.lobby-copy{margin:0}
+.lobby-kicker{margin-bottom:16px;padding:7px 14px;font-size:10px}
+.lobby-title{font-size:clamp(48px,14vw,66px);margin-bottom:18px}
+.lobby-zone{font-size:19px;margin-bottom:12px}
+.lobby-desc{font-size:14px;line-height:1.65;margin-bottom:24px;max-width:96%}
+.lobby-actions{gap:18px}.lobby-enter{padding:15px 26px}.lobby-meta{display:none}
+.lobby-shade{background:linear-gradient(180deg,rgba(23,40,25,.2) 0%,rgba(23,40,25,.05) 32%,rgba(23,40,25,.58) 76%,rgba(20,34,22,.76) 100%)}
+.lobby-scene{background-position:64% 42%}
+.lobby-info{left:18px;bottom:86px;width:calc(100vw - 36px);padding:22px}
+.lobby-arrow{bottom:18px;font-size:22px}.lobby-arrow-name{display:none}
+#lobby-prev{left:22px}#lobby-next{right:22px}.lobby-dots{bottom:31px}
+body.lobby-settings-open:has(#home-container:not(.hidden)) #global-settings-wrap{top:86px;right:14px}
 }

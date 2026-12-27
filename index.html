@@ -54,7 +54,7 @@
   <!-- CSS hoa đào rơi & chế độ tập trung Quiz tách từ inline -->
   <link rel="stylesheet" href="./app-shell/app-shell.css">
   <!-- Sảnh carousel điện ảnh Azota / Quiz / Nihongo -->
-  <link rel="stylesheet" href="./lobby/lobby.css?v=2">
+  <link rel="stylesheet" href="./lobby/lobby.css?v=3">
   <script>
     try {
       var _p = localStorage.getItem('dtgetsinh_theme_preset_v1');
@@ -383,31 +383,43 @@
       <div class="lobby-scene" id="lobby-scene-b" aria-hidden="true"></div>
       <div class="lobby-shade" aria-hidden="true"></div>
       <nav class="lobby-nav" aria-label="Không gian học">
-        <span class="lobby-brand"><span class="lobby-brand-mark" aria-hidden="true">✿</span><span>dtgetSinh<small>KHÔNG GIAN HỌC TẬP</small></span></span>
+        <span class="lobby-brand"><span class="lobby-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 3h6M10 3v3M14 3v3M7 8c0-1.7 2.2-2 5-2s5 .3 5 2v8c0 1.7-2.2 2-5 2s-5-.3-5-2V8Z"/><path d="M12 9v6M9.5 21h5"/></svg></span><span>dtgetSinh<small>KHÔNG GIAN HỌC TẬP</small></span></span>
         <span class="lobby-links">
           <button type="button" data-lobby-go="0">Trang chủ</button>
           <button type="button" data-lobby-go="0">Azota</button>
           <button type="button" data-lobby-go="1">Quiz</button>
           <button type="button" data-lobby-go="2">Nihongo</button>
         </span>
-        <span class="lobby-user" id="lobby-user"></span>
+        <span class="lobby-tools">
+          <a class="lobby-icon-btn" href="https://www.facebook.com/ductrong.lenguyen.3/" target="_blank" rel="noopener noreferrer" title="Chat với dev" aria-label="Chat với dev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg></a>
+          <button type="button" class="lobby-icon-btn" id="lobby-settings" title="Cài đặt" aria-label="Cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></button>
+          <button type="button" class="lobby-user" id="lobby-user" title="Hồ sơ cá nhân & thành tích"></button>
+        </span>
       </nav>
       <div class="lobby-main" id="lobby-main">
         <div class="lobby-copy">
-          <p class="lobby-kicker" id="lobby-kicker">KHÔNG GIAN 01 / 03</p>
-          <h1 class="lobby-title" id="lobby-title">Thư Viện<br><em>Azota</em></h1>
+          <p class="lobby-kicker">HỌC TẬP &amp; SÁNG TẠO</p>
+          <h1 class="lobby-title">Khu vực<br>học tập</h1>
+          <h2 class="lobby-zone" id="lobby-zone">01. Thư viện cổ kính</h2>
           <p class="lobby-desc" id="lobby-desc"></p>
           <div class="lobby-actions">
             <button type="button" class="lobby-enter" id="lobby-enter">
-              <span aria-hidden="true">▶</span><span id="lobby-enter-label">VÀO AZOTA</span>
+              <span aria-hidden="true">▶</span><span id="lobby-enter-label">KHÁM PHÁ NGAY</span>
             </button>
-            <p class="lobby-meta" id="lobby-meta"></p>
+            <button type="button" class="lobby-more" id="lobby-more">Tìm hiểu thêm <span aria-hidden="true">→</span></button>
           </div>
+          <p class="lobby-meta" id="lobby-meta"></p>
         </div>
-        <div class="lobby-char-wrap"><img class="lobby-char" id="lobby-char" alt="Mikasa"></div>
+      </div>
+      <div class="lobby-info hidden" id="lobby-info" role="dialog" aria-modal="false" aria-labelledby="lobby-info-title">
+        <button type="button" class="lobby-info-close" id="lobby-info-close" aria-label="Đóng">×</button>
+        <p class="lobby-info-kicker" id="lobby-info-kicker"></p>
+        <h3 id="lobby-info-title"></h3>
+        <ul id="lobby-info-list"></ul>
+        <button type="button" class="lobby-enter lobby-info-enter" id="lobby-info-enter"><span aria-hidden="true">▶</span><span id="lobby-info-enter-label">KHÁM PHÁ NGAY</span></button>
       </div>
       <button type="button" class="lobby-arrow" id="lobby-prev" aria-label="Không gian trước">
-        <span class="lobby-arrow-box" aria-hidden="true">←</span><span id="lobby-prev-name"></span>
+        <span aria-hidden="true">←</span><span class="lobby-arrow-name" id="lobby-prev-name"></span>
       </button>
       <div class="lobby-dots" role="tablist" aria-label="Chọn không gian">
         <button type="button" data-lobby-dot="0" aria-label="Azota"></button>
@@ -415,7 +427,7 @@
         <button type="button" data-lobby-dot="2" aria-label="Nihongo"></button>
       </div>
       <button type="button" class="lobby-arrow" id="lobby-next" aria-label="Không gian sau">
-        <span id="lobby-next-name"></span><span class="lobby-arrow-box" aria-hidden="true">→</span>
+        <span class="lobby-arrow-name" id="lobby-next-name"></span><span aria-hidden="true">→</span>
       </button>
     </section>
 
@@ -748,7 +760,7 @@
   <script type="module" src="main.js"></script>
   <script type="module" src="./AIassistant/gemini-tutor.js"></script>
   <script type="module" src="./app-shell/app-shell.js"></script>
-  <script src="./lobby/lobby.js?v=2" defer></script>
+  <script src="./lobby/lobby.js?v=3" defer></script>
 
 </body>
 </html>
