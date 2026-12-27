@@ -11,7 +11,7 @@ const GROUP_VI = { carpal: 'Xương cổ tay (8)', metacarpal: 'Xương bàn (5)
 let bones = [], handParts = [];
 let selected = null, selectedPart = null, isolate = false, showLabels = false;
 let quiz = null;
-const layers = { skin: true, muscle: true, bone: true, organ: true };
+const layers = { skin: false, muscle: true, bone: true, organ: true };
 const meshes = new Map(); // key: boneId hoặc "hand:<partId>" -> Object3D
 const missing = new Map(); // key -> model path chưa tải được
 let sceneRefs = null; // {renderer, scene, camera, controls, root, HOME}
@@ -144,6 +144,24 @@ function renderLandmarks(b) {
     box.appendChild(btn);
   }
 }
+// Chiếu điểm mốc lên bề mặt mesh thật: đỉnh gần nhất (thay tỉ lệ hộp bao thuần,
+// vốn đặt điểm lơ lửng dưới/trong xương, vd củ nón xương đòn lệch ~26mm).
+function snapToSurface(objs, point) {
+  let best = null, bestD = Infinity;
+  const v = new THREE.Vector3();
+  for (const o of objs) o.traverse((n) => {
+    if (!n.isMesh || !n.geometry?.attributes?.position) return;
+    const pos = n.geometry.attributes.position;
+    const stride = Math.max(1, Math.floor(pos.count / 8000));
+    n.updateWorldMatrix(true, false);
+    for (let i = 0; i < pos.count; i += stride) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld);
+      const d = v.distanceToSquared(point);
+      if (d < bestD) { bestD = d; best = v.clone(); }
+    }
+  });
+  return best || point;
+}
 function pickLandmark(b, m, btn) {
   activeLandmark = m;
   for (const el of $('bone-landmarks').children) el.setAttribute('aria-current', String(el === btn));
@@ -155,12 +173,15 @@ function pickLandmark(b, m, btn) {
   info.append(t, d);
   if (m.needsCheck) { const n = document.createElement('p'); n.className = 'muted'; n.textContent = 'Vị trí điểm mốc cần kiểm tra với giáo trình/model.'; info.appendChild(n); }
   if (!sceneRefs || !THREE || !m.anchor) { setStatus(`Mốc: ${m.nameVi || m} (model chưa tải xong nên chưa đánh dấu điểm).`); return; }
-  const objs = [...meshes.entries()].filter(([k]) => k === b.id || k.startsWith(b.id + ':')).map(([, o]) => o);
+  const objs = [...meshes.entries()]
+    .filter(([k]) => m.part ? k === keyOf(b.id, m.part) : k === b.id || k.startsWith(b.id + ':'))
+    .map(([, o]) => o);
   if (!objs.length) { setStatus(`Mốc: ${m.nameVi || m} (chưa có model để đánh dấu).`); return; }
   const box = new THREE.Box3();
   for (const o of objs) box.union(new THREE.Box3().setFromObject(o));
   const min = box.min, size = box.getSize(new THREE.Vector3());
-  const point = new THREE.Vector3(min.x + m.anchor[0] * size.x, min.y + m.anchor[1] * size.y, min.z + m.anchor[2] * size.z);
+  const seed = new THREE.Vector3(min.x + m.anchor[0] * size.x, min.y + m.anchor[1] * size.y, min.z + m.anchor[2] * size.z);
+  const point = snapToSurface(objs, seed);
   if (!landmarkMarker) {
     landmarkMarker = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 24),
       new THREE.MeshBasicMaterial({ color: 0xffb454, depthTest: false, transparent: true, opacity: 0.95 }));
@@ -179,12 +200,17 @@ function pickLandmark(b, m, btn) {
 // --- Góc nhìn atlas: Trước/Sau/Bên/Trong + thu phóng + sáng/tối + toàn màn hình ---
 function setView(name) {
   if (!sceneRefs) { setStatus('Model chưa tải xong.'); return; }
-  const { camera, controls } = sceneRefs;
-  const dist = camera.position.distanceTo(controls.target) || 600;
+  const { camera, controls, root, HOME } = sceneRefs;
+  // Về khung toàn cảnh vùng đang xem, không giữ zoom cận mốc/xương.
+  const box = new THREE.Box3().setFromObject(root);
+  const center = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3());
+  const size = box.isEmpty() ? 600 : box.getSize(new THREE.Vector3()).length();
+  const dist = Math.max(HOME.length(), size * 1.5, 300);
   const dirs = { front: [0, 0, 1], back: [0, 0, -1], lateral: [-1, 0, 0], medial: [1, 0, 0] };
   const d = dirs[name] || dirs.front;
-  camera.position.set(controls.target.x + d[0] * dist, controls.target.y + d[1] * dist, controls.target.z + d[2] * dist);
-  camera.up.set(0, 1, 0); camera.lookAt(controls.target);
+  controls.target.copy(center);
+  camera.position.set(center.x + d[0] * dist, center.y + d[1] * dist, center.z + d[2] * dist);
+  camera.up.set(0, 1, 0); camera.lookAt(center);
   scheduleLabels(true);
 }
 for (const btn of document.querySelectorAll('[data-view]')) btn.addEventListener('click', () => setView(btn.dataset.view));
@@ -207,9 +233,27 @@ $('btn-full')?.addEventListener('click', () => {
 });
 for (const btn of document.querySelectorAll('[data-syslayer]')) {
   btn.addEventListener('click', () => {
+    if (btn.disabled) return;
     const k = btn.dataset.syslayer; layers[k] = !layers[k];
     btn.setAttribute('aria-pressed', String(layers[k])); highlight();
   });
+}
+// Lớp chỉ bật khi vùng đang xem có model thật; không có thì khóa + ghi chưa mở
+// như các lớp mô liên kết/cơ/mạch/thần kinh. Vỏ da hiện chỉ là vỏ trừu tượng,
+// chưa có model da thật nên luôn khóa.
+function refreshLayerButtons() {
+  const has = { bone: bones.some((b) => (b.layer || 'bone') === 'bone'),
+    organ: bones.some((b) => b.layer === 'organ'), skin: false };
+  const label = { bone: 'Xương', organ: 'Cơ quan', skin: 'Vỏ da' };
+  for (const btn of document.querySelectorAll('[data-syslayer], [data-layer]')) {
+    const k = btn.dataset.syslayer || btn.dataset.layer;
+    if (!(k in has)) continue;
+    btn.disabled = !has[k];
+    btn.textContent = has[k] ? label[k] : `${label[k]} · chưa mở`;
+    btn.title = has[k] ? '' : `Vùng này chưa có model ${label[k].toLowerCase()} thật`;
+    btn.setAttribute('aria-pressed', String(has[k] && layers[k] !== false));
+  }
+  if (sceneRefs?.skinShell) sceneRefs.skinShell.visible = false;
 }
 // --- Cây vùng/hệ bên trái ---
 async function renderRegionTree(current) {
@@ -479,7 +523,7 @@ async function init3D() {
     const root = new THREE.Group(); scene.add(root);
     const skinShell = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 1.5, 8, 24),
       new THREE.MeshStandardMaterial({ color: 0xd9a98a, transparent: true, opacity: 0.08, roughness: 0.8, depthWrite: false }));
-    scene.add(skinShell); sceneRefs = { skinShell };
+    skinShell.visible = false; scene.add(skinShell); sceneRefs = { skinShell };
     sceneRefs = { renderer, scene, camera, controls, root, HOME, skinShell };
 
     function resize() {
@@ -588,6 +632,7 @@ try {
     bones = data.bones.map((b) => ({ ...b, layer: 'bone' }));
   }
   handParts = bones.find((b) => b.id === 'hand')?.parts || [];
+  refreshLayerButtons();
   renderRegionTree(systemId || 'upper-limb');
   renderList();
   pick(bones.find((b) => b.id === 'humerus')?.id || bones[0]?.id, null, 'init');
@@ -601,6 +646,7 @@ try {
 // Lớp nhân vật gốc: vỏ da trừu tượng tự dựng, bóc da -> cơ -> xương -> cơ quan.
 for (const btn of document.querySelectorAll('[data-layer]')) {
   btn.addEventListener('click', () => {
+    if (btn.disabled) return;
     const k = btn.dataset.layer; layers[k] = !layers[k];
     btn.setAttribute('aria-pressed', String(layers[k]));
     if (sceneRefs?.skinShell) sceneRefs.skinShell.visible = layers.skin;
