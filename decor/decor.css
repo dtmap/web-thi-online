@@ -77,3 +77,80 @@ body:has(#quiz-mode-container:not(.hidden)){background:linear-gradient(180deg,#d
 .azota-hero-kicker,.quiz-hero-kicker{font-family:'M PLUS Rounded 1c','Be Vietnam Pro',sans-serif;letter-spacing:.14em}
 @media (max-width:760px){#dashboard-container,#quiz-mode-container{border-radius:20px!important}}
 #dashboard-container .liquid-pill-active,#dashboard-container .liquid-pill-active *,#quiz-mode-container .liquid-pill-active,#quiz-mode-container .liquid-pill-active *,#dashboard-container .liquid-btn-primary,#quiz-mode-container .liquid-btn-primary{color:#fff!important;text-shadow:none!important}
+
+/* ===== Palette dịu thống nhất trong 3 khu (27/12): giấy kem + nâu mực, mỗi khu 1 màu nhấn =====
+   Azota xanh ngọc trầm #4F7D74 · Quiz sage #6E8F5E · Nihongo nâu gạch #A96A4B (ở nihongo/index.html).
+   Lớp này phủ cuối để gom mọi màu lẫn (hồng/mint/teal sáng/xanh dương/tím/cam) về trung tính kem/be. */
+body:has(#dashboard-container:not(.hidden)),body:has(#quiz-mode-container:not(.hidden)){
+ background:linear-gradient(180deg,#F7F0E1,#FBF6EA 420px,#F7F0E1)!important}
+#dashboard-container{--za:#4F7D74;--za-soft:#E3ECE7;--za-ink:#3E5F58}
+#quiz-mode-container{--za:#6E8F5E;--za-soft:#E8EFE0;--za-ink:#4E6B42}
+#dashboard-container,#quiz-mode-container{
+ background:#FBF6EA!important;border:1px solid #E7DCC6!important;border-radius:24px!important;
+ box-shadow:0 24px 60px rgba(93,72,48,.16)!important;color:#3E3428!important;backdrop-filter:none!important}
+/* Thẻ/panel giấy trắng kem */
+#dashboard-container .panel-glass,#quiz-mode-container .panel-glass,#quiz-workspace,
+#dashboard-container #exams-list>div,#dashboard-container #history-list>div,#dashboard-container #wrong-list>div{
+ background:#FFFDF7!important;border:1px solid #E7DCC6!important;border-radius:18px!important;
+ box-shadow:0 8px 22px rgba(93,72,48,.10)!important}
+#dashboard-container #exams-list>div:hover{box-shadow:0 14px 30px rgba(93,72,48,.16)!important}
+/* Chữ: gom mọi tông màu về mực nâu / màu nhấn khu / gạch dịu (sai) / sage (đúng) */
+#dashboard-container,#quiz-mode-container{--ink:#3E3428;--ink-soft:#7A6E5C}
+#dashboard-container :is(.text-white,[class*="text-slate-"],[class*="text-gray-"],[class*="text-zinc-"]):not(.azota-hero *):not(.quiz-hero *),
+#quiz-mode-container :is(.text-white,[class*="text-slate-"],[class*="text-gray-"],[class*="text-zinc-"]):not(.azota-hero *):not(.quiz-hero *){color:var(--ink)!important;text-shadow:none!important}
+#dashboard-container [class*="text-white/"],#quiz-mode-container [class*="text-white/"]{color:var(--ink-soft)!important;text-shadow:none!important}
+#dashboard-container :is([class*="text-sky-"],[class*="text-cyan-"],[class*="text-blue-"],[class*="text-indigo-"],[class*="text-violet-"],[class*="text-purple-"],[class*="text-fuchsia-"],[class*="text-pink-"]):not(.azota-hero *):not(.quiz-hero *),
+#quiz-mode-container :is([class*="text-sky-"],[class*="text-cyan-"],[class*="text-blue-"],[class*="text-indigo-"],[class*="text-violet-"],[class*="text-purple-"],[class*="text-fuchsia-"],[class*="text-pink-"]):not(.azota-hero *):not(.quiz-hero *){color:var(--za-ink)!important;text-shadow:none!important}
+#dashboard-container :is([class*="text-rose-"],[class*="text-red-"]):not(.azota-hero *):not(.quiz-hero *),
+#quiz-mode-container :is([class*="text-rose-"],[class*="text-red-"]):not(.azota-hero *):not(.quiz-hero *){color:#A85B47!important;text-shadow:none!important}
+#dashboard-container :is([class*="text-amber-"],[class*="text-yellow-"],[class*="text-orange-"]):not(.azota-hero *):not(.quiz-hero *),
+#quiz-mode-container :is([class*="text-amber-"],[class*="text-yellow-"],[class*="text-orange-"]):not(.azota-hero *):not(.quiz-hero *){color:#97793F!important;text-shadow:none!important}
+#dashboard-container :is([class*="text-emerald-"],[class*="text-green-"],[class*="text-teal-"],[class*="text-lime-"]):not(.azota-hero *):not(.quiz-hero *),
+#quiz-mode-container :is([class*="text-emerald-"],[class*="text-green-"],[class*="text-teal-"],[class*="text-lime-"]):not(.azota-hero *):not(.quiz-hero *){color:#5F7F52!important;text-shadow:none!important}
+/* Nền màu nhạt -> be kem; nền màu đậm (nút/badge/thanh tiến độ) -> màu nhấn khu */
+#dashboard-container :is([class*="bg-white"],[class*="bg-slate-1"],[class*="bg-gray-1"],[class*="bg-sky-1"],[class*="bg-sky-2"],[class*="bg-cyan-1"],[class*="bg-cyan-2"],[class*="bg-blue-1"],[class*="bg-blue-2"],[class*="bg-indigo-1"],[class*="bg-indigo-2"],[class*="bg-violet-1"],[class*="bg-violet-2"],[class*="bg-purple-1"],[class*="bg-purple-2"],[class*="bg-pink-1"],[class*="bg-pink-2"],[class*="bg-rose-1"],[class*="bg-rose-2"],[class*="bg-amber-1"],[class*="bg-amber-2"],[class*="bg-yellow-1"],[class*="bg-yellow-2"],[class*="bg-orange-1"],[class*="bg-orange-2"],[class*="bg-emerald-1"],[class*="bg-emerald-2"],[class*="bg-green-1"],[class*="bg-green-2"],[class*="bg-teal-1"],[class*="bg-teal-2"],[class*="bg-lime-1"],[class*="bg-lime-2"]):not(.azota-hero):not(.quiz-hero),
+#quiz-mode-container :is([class*="bg-white"],[class*="bg-slate-1"],[class*="bg-gray-1"],[class*="bg-sky-1"],[class*="bg-sky-2"],[class*="bg-cyan-1"],[class*="bg-cyan-2"],[class*="bg-blue-1"],[class*="bg-blue-2"],[class*="bg-indigo-1"],[class*="bg-indigo-2"],[class*="bg-violet-1"],[class*="bg-violet-2"],[class*="bg-purple-1"],[class*="bg-purple-2"],[class*="bg-pink-1"],[class*="bg-pink-2"],[class*="bg-rose-1"],[class*="bg-rose-2"],[class*="bg-amber-1"],[class*="bg-amber-2"],[class*="bg-yellow-1"],[class*="bg-yellow-2"],[class*="bg-orange-1"],[class*="bg-orange-2"],[class*="bg-emerald-1"],[class*="bg-emerald-2"],[class*="bg-green-1"],[class*="bg-green-2"],[class*="bg-teal-1"],[class*="bg-teal-2"],[class*="bg-lime-1"],[class*="bg-lime-2"]):not(.azota-hero):not(.quiz-hero){background-color:#F3EAD8!important;background-image:none!important}
+#dashboard-container :is([class*="bg-sky-3"],[class*="bg-sky-4"],[class*="bg-sky-5"],[class*="bg-cyan-3"],[class*="bg-cyan-4"],[class*="bg-cyan-5"],[class*="bg-blue-3"],[class*="bg-blue-4"],[class*="bg-blue-5"],[class*="bg-indigo-3"],[class*="bg-indigo-4"],[class*="bg-indigo-5"],[class*="bg-violet-3"],[class*="bg-violet-4"],[class*="bg-violet-5"],[class*="bg-purple-3"],[class*="bg-purple-4"],[class*="bg-purple-5"],[class*="bg-pink-3"],[class*="bg-pink-4"],[class*="bg-pink-5"],[class*="bg-teal-3"],[class*="bg-teal-4"],[class*="bg-teal-5"]):not(.azota-hero):not(.quiz-hero),
+#quiz-mode-container :is([class*="bg-sky-3"],[class*="bg-sky-4"],[class*="bg-sky-5"],[class*="bg-cyan-3"],[class*="bg-cyan-4"],[class*="bg-cyan-5"],[class*="bg-blue-3"],[class*="bg-blue-4"],[class*="bg-blue-5"],[class*="bg-indigo-3"],[class*="bg-indigo-4"],[class*="bg-indigo-5"],[class*="bg-violet-3"],[class*="bg-violet-4"],[class*="bg-violet-5"],[class*="bg-purple-3"],[class*="bg-purple-4"],[class*="bg-purple-5"],[class*="bg-pink-3"],[class*="bg-pink-4"],[class*="bg-pink-5"],[class*="bg-teal-3"],[class*="bg-teal-4"],[class*="bg-teal-5"]):not(.azota-hero):not(.quiz-hero){background-color:var(--za)!important;background-image:none!important;color:#FFFDF7!important}
+#dashboard-container :is([class*="bg-rose-3"],[class*="bg-rose-4"],[class*="bg-rose-5"],[class*="bg-rose-6"],[class*="bg-red-3"],[class*="bg-red-4"],[class*="bg-red-5"],[class*="bg-red-6"]),
+#quiz-mode-container :is([class*="bg-rose-3"],[class*="bg-rose-4"],[class*="bg-rose-5"],[class*="bg-rose-6"],[class*="bg-red-3"],[class*="bg-red-4"],[class*="bg-red-5"],[class*="bg-red-6"]){background-color:#B06A52!important;background-image:none!important;color:#FFFDF7!important}
+#dashboard-container :is([class*="bg-emerald-3"],[class*="bg-emerald-4"],[class*="bg-emerald-5"],[class*="bg-green-3"],[class*="bg-green-4"],[class*="bg-green-5"],[class*="bg-lime-3"],[class*="bg-lime-4"],[class*="bg-lime-5"]),
+#quiz-mode-container :is([class*="bg-emerald-3"],[class*="bg-emerald-4"],[class*="bg-emerald-5"],[class*="bg-green-3"],[class*="bg-green-4"],[class*="bg-green-5"],[class*="bg-lime-3"],[class*="bg-lime-4"],[class*="bg-lime-5"]){background-color:#7A9A68!important;background-image:none!important;color:#FFFDF7!important}
+#dashboard-container :is([class*="bg-amber-3"],[class*="bg-amber-4"],[class*="bg-amber-5"],[class*="bg-yellow-3"],[class*="bg-yellow-4"],[class*="bg-yellow-5"],[class*="bg-orange-3"],[class*="bg-orange-4"],[class*="bg-orange-5"]),
+#quiz-mode-container :is([class*="bg-amber-3"],[class*="bg-amber-4"],[class*="bg-amber-5"],[class*="bg-yellow-3"],[class*="bg-yellow-4"],[class*="bg-yellow-5"],[class*="bg-orange-3"],[class*="bg-orange-4"],[class*="bg-orange-5"]){background-color:#C2A15C!important;background-image:none!important;color:#FFFDF7!important}
+/* Gradient màu -> giấy kem; nút gradient -> màu nhấn đặc */
+#dashboard-container [class*="bg-gradient"]:not(.azota-hero):not(.quiz-hero):not(button),
+#quiz-mode-container [class*="bg-gradient"]:not(.azota-hero):not(.quiz-hero):not(button){background-image:linear-gradient(135deg,#FFFDF7,#F3EAD8)!important}
+#dashboard-container button[class*="bg-gradient"],#quiz-mode-container button[class*="bg-gradient"]{
+ background:var(--za)!important;color:#FFFDF7!important;border:1px solid var(--za)!important;box-shadow:0 8px 20px rgba(93,72,48,.18)!important}
+#dashboard-container button[class*="bg-gradient"] *,#quiz-mode-container button[class*="bg-gradient"] *{color:#FFFDF7!important}
+/* Viền/ring/shadow màu -> be + bóng nâu mềm */
+#dashboard-container :is([class*="border-sky-"],[class*="border-cyan-"],[class*="border-blue-"],[class*="border-indigo-"],[class*="border-violet-"],[class*="border-purple-"],[class*="border-pink-"],[class*="border-rose-"],[class*="border-amber-"],[class*="border-emerald-"],[class*="border-teal-"],[class*="border-white"],[class*="border-slate-"],[class*="border-gray-"]),
+#quiz-mode-container :is([class*="border-sky-"],[class*="border-cyan-"],[class*="border-blue-"],[class*="border-indigo-"],[class*="border-violet-"],[class*="border-purple-"],[class*="border-pink-"],[class*="border-rose-"],[class*="border-amber-"],[class*="border-emerald-"],[class*="border-teal-"],[class*="border-white"],[class*="border-slate-"],[class*="border-gray-"]){border-color:#E7DCC6!important}
+#dashboard-container,#quiz-mode-container{--tw-ring-color:rgba(231,220,198,.9)}
+/* Nav/tab/nút/input */
+#dashboard-container .azota-nav,#quiz-space-header{border-bottom:1px solid #E7DCC6!important}
+#dashboard-container .liquid-pill:not(.liquid-pill-active),#quiz-mode-container .liquid-pill:not(.liquid-pill-active){
+ background:#FFFDF7!important;border:1px solid #E7DCC6!important;color:#5C4F3D!important;box-shadow:0 4px 14px rgba(93,72,48,.08)!important}
+#dashboard-container .liquid-pill:not(.liquid-pill-active):hover,#quiz-mode-container .liquid-pill:not(.liquid-pill-active):hover{background:var(--za-soft)!important}
+#dashboard-container .liquid-pill-active,#quiz-mode-container .liquid-pill-active,
+#dashboard-container .liquid-btn-primary,#quiz-mode-container .liquid-btn-primary{
+ background:var(--za)!important;color:#FFFDF7!important;border:1px solid var(--za)!important;box-shadow:0 8px 20px rgba(93,72,48,.18)!important}
+#dashboard-container .liquid-pill-active *,#quiz-mode-container .liquid-pill-active *,
+#dashboard-container .liquid-btn-primary *,#quiz-mode-container .liquid-btn-primary *{color:#FFFDF7!important}
+#dashboard-container .liquid-btn-primary:hover,#quiz-mode-container .liquid-btn-primary:hover{filter:brightness(.96)}
+#dashboard-container :is(.liquid-input,input,textarea,select),#quiz-mode-container :is(.liquid-input,input,textarea,select){
+ background:#FFFDF7!important;border:1px solid #E7DCC6!important;color:#3E3428!important}
+#dashboard-container :is(input,textarea)::placeholder,#quiz-mode-container :is(input,textarea)::placeholder{color:#A79B86!important}
+#dashboard-container :is(input,textarea,select):focus,#quiz-mode-container :is(input,textarea,select):focus{
+ outline:2px solid var(--za-soft)!important;border-color:var(--za)!important}
+#dashboard-container select option,#quiz-mode-container select option{background:#FFFDF7;color:#3E3428}
+/* Bảng */
+#dashboard-container table,#quiz-mode-container table{border-color:#E7DCC6!important}
+#dashboard-container th,#quiz-mode-container th{background:#F3EAD8!important;color:#5C4F3D!important;border-color:#E7DCC6!important}
+#dashboard-container td,#quiz-mode-container td{border-color:#EFE5D0!important;color:#3E3428}
+/* Hero giữ ảnh thật, kicker kem dịu */
+.azota-hero-kicker,.quiz-hero-kicker{color:#F6ECC8!important}
+@media (max-width:760px){#dashboard-container,#quiz-mode-container{border-radius:20px!important}}
+/* Cánh hoa rơi trong khu: kem dịu thay hồng sakura */
+.sakura-petal{background:linear-gradient(135deg,#F6ECC8,#EAD9C8)!important;box-shadow:0 2px 6px rgba(169,106,75,.18)!important;opacity:.55}
