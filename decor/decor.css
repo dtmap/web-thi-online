@@ -193,3 +193,14 @@ html body #quiz-mode-container #quiz-stage>div:first-child p[class*="text-pink-"
 html body #dashboard-container #exams-list button.btn-start-exam.liquid-btn-primary.text-white,
 html body #dashboard-container #exams-list button.btn-start-exam.liquid-btn-primary.text-white *{
  color:#FFFDF7!important;text-shadow:none!important}
+
+/* Quiz: gỡ vệt viền/bóng hồng kawaii quanh phần điền thanh tiến độ */
+html body #quiz-mode-container #quiz-stage div[class~="h-2"][class*="overflow-hidden"]>*,
+html body #quiz-mode-container #quiz-stage div[class~="h-1.5"][class*="overflow-hidden"]>*,
+html body #quiz-mode-container #quiz-stage [role="progressbar"]>*{
+ background:#6E8F5E!important;background-image:none!important;
+ border:none!important;box-shadow:none!important;outline:none!important}
+html body #quiz-mode-container #quiz-stage div[class~="h-2"][class*="overflow-hidden"],
+html body #quiz-mode-container #quiz-stage div[class~="h-1.5"][class*="overflow-hidden"]{
+ background:#EFE5D0!important;background-image:none!important;
+ border:1px solid #E7DCC6!important;box-shadow:none!important;outline:none!important}
