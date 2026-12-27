@@ -5,15 +5,15 @@
 (function () {
   var SLIDES = [
     { id:'azota', name:'Azota', zone:'01. Thư viện cổ kính', enter:'KHÁM PHÁ NGAY',
-      meta:'Azota · Thi & soạn đề',
+      meta:'Azota · Thi & soạn đề', jp:'図書館', jpRead:'toshokan · thư viện', phrase:'ようこそ',
       desc:'Không gian yên tĩnh, ngập tràn sách cổ và ánh nắng ấm. Soạn đề từ Word, PDF, Markdown rồi làm bài có lời giải chi tiết, câu sai tự vào sổ tay hẹn ôn.',
       info:['Soạn đề từ Word, PDF, Markdown và file text','Làm bài luyện tập hoặc thi thật có chấm điểm','Câu sai vào sổ tay và được hẹn ôn đúng lúc'] },
     { id:'quiz', name:'Quiz', zone:'02. Khu vườn tự nhiên', enter:'KHÁM PHÁ NGAY',
-      meta:'Quiz · Từ vựng & phản xạ',
+      meta:'Quiz · Từ vựng & phản xạ', jp:'庭', jpRead:'niwa · khu vườn', phrase:'勉強',
       desc:'Học giữa thiên nhiên xanh mát, chim hót và gió lành. Kho từ vựng chuyên ngành theo thẻ với Flashcard, Learn, Spell, Match, Random và Block Blast.',
       info:['Flashcard hẹn ôn theo mức độ thuộc','Learn, Spell, Match và Random luyện phản xạ','Block Blast vừa chơi vừa nhớ từ'] },
     { id:'nihongo', name:'Nihongo', zone:'03. Phòng gác mái', enter:'KHÁM PHÁ NGAY',
-      meta:'Nihongo · Tiếng Nhật 0 → N1',
+      meta:'Nihongo · Tiếng Nhật 0 → N1', jp:'屋根裏部屋', jpRead:'yaneura-beya · phòng gác mái', phrase:'がんばろう',
       desc:'Góc học ấm dưới mái nhà, nơi tiếng Nhật bắt đầu từ những chữ kana đầu tiên. Lộ trình từ số 0 tới N1 theo mạch Minna no Nihongo, có hội thoại, kanji, đọc hiểu và nghe chép.',
       info:['Kana, từ vựng và ngữ pháp theo mạch Minna','Kanji, đọc hiểu, nghe chép và shadowing','Flashcard hẹn ôn và boss cuối bài'] }
   ];
@@ -65,6 +65,21 @@
     if (linksEl) linksEl.appendChild(underline);
     var fadeEl = document.createElement('div'); fadeEl.className = 'lobby-enter-fade'; fadeEl.setAttribute('aria-hidden', 'true');
     document.body.appendChild(fadeEl);
+    /* Chu Nhat trang tri doc theo canh + decor phu kieu Pinterest (den long, la roi nhe) */
+    var jpEl = document.createElement('div'); jpEl.className = 'lobby-jp'; jpEl.setAttribute('aria-hidden', 'true');
+    jpEl.innerHTML = '<span class="lobby-jp-main"></span><span class="lobby-jp-read"></span><span class="lobby-jp-phrase"></span>';
+    root.appendChild(jpEl);
+    var decorEl = document.createElement('div'); decorEl.className = 'lobby-decor'; decorEl.setAttribute('aria-hidden', 'true');
+    var lantern = '<svg viewBox="0 0 40 64" fill="none"><path d="M20 0v10" stroke="rgba(255,244,214,.75)" stroke-width="1.6"/><ellipse cx="20" cy="30" rx="14" ry="17" fill="currentColor" opacity=".88"/><path d="M8 22c7 4 17 4 24 0M7 30h26M8 38c7-4 17-4 24 0" stroke="rgba(120,72,30,.45)" stroke-width="1.4" fill="none"/><path d="M20 47v9M15 60h10" stroke="rgba(255,220,160,.9)" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    decorEl.innerHTML = '<span class="lobby-lantern lobby-lantern-l">' + lantern + '</span><span class="lobby-lantern lobby-lantern-r">' + lantern + '</span>';
+    for (var li = 0; li < 7; li++) {
+      var leaf = document.createElement('span'); leaf.className = 'lobby-leaf';
+      leaf.style.left = (6 + li * 14) + '%';
+      leaf.style.animationDelay = (li * 1.9) + 's';
+      leaf.style.animationDuration = (11 + (li % 4) * 1.7) + 's';
+      decorEl.appendChild(leaf);
+    }
+    root.appendChild(decorEl);
     function moveUnderline() {
       if (!linksEl) return;
       var btn = null;
@@ -113,6 +128,11 @@
       els.zone.textContent = s.zone;
       els.enterLabel.textContent = s.enter;
       els.meta.textContent = s.meta;
+      var jpMain = jpEl.querySelector('.lobby-jp-main'), jpRead = jpEl.querySelector('.lobby-jp-read'), jpPhrase = jpEl.querySelector('.lobby-jp-phrase');
+      if (jpMain) jpMain.textContent = s.jp || '';
+      if (jpRead) jpRead.textContent = s.jpRead || '';
+      if (jpPhrase) jpPhrase.textContent = s.phrase || '';
+      if (!reduced) { jpEl.classList.remove('lobby-jp-in'); void jpEl.offsetWidth; jpEl.classList.add('lobby-jp-in'); }
       els.desc.textContent = s.desc;
       els.prevName.textContent = SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].name;
       els.nextName.textContent = SLIDES[(idx + 1) % SLIDES.length].name;

@@ -1,5 +1,5 @@
 /* Sảnh dtgetSinh toàn màn hình — tranh vẽ tay, mỗi cảnh một khu học. */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=M+PLUS+Rounded+1c:wght@500;700&display=swap');
 #home-container .home-hero,#home-container .home-cards,#home-container .home-top,#home-container .home-foot{display:none!important}
 #home-container:not(.hidden){position:fixed;inset:0;z-index:30;width:100dvw;height:100dvh;margin:0;padding:0}
 body:has(#home-container:not(.hidden)){overflow:hidden}
@@ -120,4 +120,35 @@ body.lobby-settings-open:has(#home-container:not(.hidden)) #global-settings-wrap
 .lobby-scene,.lobby-copy,.lobby-underline,.lobby-enter,.lobby-more,.lobby-arrow,.lobby-dots button,.lobby-links button,.lobby-icon-btn,.lobby-user{transition:none!important}
 .lobby-scene.is-on .lobby-scene-inner,.lobby-stagger>*,#home-container:not(.hidden) .lobby-main{animation:none!important}
 .lobby-scene{transform:none}.lobby-copy{transform:none}
+}
+
+/* ===== Chu Nhat trang tri + decor phu kieu Pinterest ===== */
+.lobby-jp{position:absolute;z-index:4;right:clamp(20px,4.5vw,72px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none;color:#fff8e6;text-shadow:0 2px 14px rgba(20,34,20,.75)}
+.lobby-jp-main{writing-mode:vertical-rl;font-family:'M PLUS Rounded 1c','Be Vietnam Pro',sans-serif;font-weight:700;font-size:clamp(30px,3.4vw,46px);letter-spacing:.32em;padding:20px 10px 14px;border-radius:99px;background:rgba(255,248,230,.2);border:1px solid rgba(255,255,255,.38);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3)}
+.lobby-jp-read{writing-mode:vertical-rl;font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;opacity:.92}
+.lobby-jp-phrase{font-family:'M PLUS Rounded 1c',sans-serif;font-weight:700;font-size:14px;letter-spacing:.14em;padding:6px 13px;border-radius:99px;background:rgba(255,248,230,.34);border:1px solid rgba(255,255,255,.4);color:#fffdf2;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lobby-jp-in{animation:lobbyJpIn .7s cubic-bezier(.22,.61,.21,1) both}
+@keyframes lobbyJpIn{from{opacity:0;transform:translateY(-46%)}to{opacity:1;transform:translateY(-50%)}}
+.lobby-decor{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.lobby-lantern{position:absolute;top:96px;width:38px;color:rgba(255,196,110,.95);filter:drop-shadow(0 6px 16px rgba(255,170,70,.45));transform-origin:50% 0;animation:lobbySway 5.5s ease-in-out infinite alternate}
+.lobby-lantern svg{width:100%;height:auto;display:block}
+.lobby-lantern-l{left:clamp(14px,3vw,48px)}
+.lobby-lantern-r{right:clamp(86px,9vw,150px);animation-delay:-2.4s;width:30px;opacity:.9}
+.lobby[data-slide="1"] .lobby-lantern{color:rgba(255,214,150,.9)}
+@keyframes lobbySway{from{transform:rotate(2.6deg)}to{transform:rotate(-2.6deg)}}
+.lobby-leaf{position:absolute;top:-24px;width:11px;height:11px;border-radius:80% 4px 80% 4px;background:rgba(255,205,220,.75);box-shadow:0 2px 8px rgba(90,60,40,.18);animation:lobbyLeafFall 12s linear infinite;opacity:0}
+.lobby[data-slide="0"] .lobby-leaf{background:rgba(255,214,150,.7)}
+.lobby[data-slide="1"] .lobby-leaf{background:rgba(255,196,214,.8)}
+.lobby[data-slide="2"] .lobby-leaf{background:rgba(255,226,170,.65)}
+@keyframes lobbyLeafFall{0%{transform:translate3d(0,-4vh,0) rotate(0deg);opacity:0}8%{opacity:.85}50%{transform:translate3d(3.2vw,52vh,0) rotate(210deg)}92%{opacity:.7}100%{transform:translate3d(-1.6vw,106vh,0) rotate(420deg);opacity:0}}
+@media (max-width:760px){
+.lobby-jp{right:14px;top:34%;gap:9px}
+.lobby-jp-main{font-size:24px;padding:14px 7px 10px}
+.lobby-jp-read{display:none}
+.lobby-jp-phrase{font-size:11px;padding:4px 9px}
+.lobby-lantern{top:82px;width:28px}.lobby-lantern-r{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+.lobby-jp-in,.lobby-lantern,.lobby-leaf{animation:none!important}
+.lobby-leaf{display:none}
 }
