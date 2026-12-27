@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-4SweDhvv.js?v=5"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DLXvHMfa.css?v=5">
+    <script type="module" crossorigin src="./assets/index-DhBwy1MY.js?v=6"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CX9sRQkz.css?v=6">
     <style>
       #dtg-back-lobby{
         position:fixed;left:14px;bottom:14px;z-index:9999;
@@ -72,6 +72,10 @@
       #root .ring-sakuraDeep,#root .hover\:ring-sakuraDeep:hover{--tw-ring-color:rgba(231,220,198,.9)!important}
       #root .hover\:border-sakuraDeep:hover{border-color:#E7DCC6!important}
       #root .text-sakura{color:#F3EAD8!important}
+          #dtg-attic-decor{z-index:1!important;opacity:.55!important}
+      #dtg-string-lights{z-index:2!important}
+      body::after{z-index:30!important}
+      #root .dtg-mikasa-greet{white-space:nowrap!important;min-width:max-content!important;z-index:60!important;color:#3E3428!important;background:#FFFDF7!important}
     </style>
     <script>
       // Decor gác mái: đèn dây + cửa sổ tròn (aria-hidden, không chữ alt)
@@ -107,11 +111,11 @@
       if ('serviceWorker' in navigator) {
         var reloaded = false;
         navigator.serviceWorker.addEventListener('controllerchange', function () {
-          if (reloaded || sessionStorage.getItem('dtg-nihongo-sw5')) return;
-          reloaded = true; sessionStorage.setItem('dtg-nihongo-sw5','1'); location.reload();
+          if (reloaded || sessionStorage.getItem('dtg-nihongo-sw6')) return;
+          reloaded = true; sessionStorage.setItem('dtg-nihongo-sw6','1'); location.reload();
         });
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('./sw.js?v=5', { updateViaCache: 'none' })
+          navigator.serviceWorker.register('./sw.js?v=6', { updateViaCache: 'none' })
             .then(function (reg) { return reg.update(); }).catch(function () {});
         });
       }

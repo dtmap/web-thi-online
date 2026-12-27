@@ -1,6 +1,6 @@
-/* Nihongo offline v5: index/sw network-first (không kẹt bản cũ), asset hash cache-first. */
-const CACHE = 'dtg-nihongo-v5';
-const CORE = ['./','./index.html','./assets/index-4SweDhvv.js','./assets/index-DLXvHMfa.css','./hero.js','./hero-m.js'];
+/* Nihongo offline v6: index/sw network-first (không kẹt bản cũ), asset hash cache-first. */
+const CACHE = 'dtg-nihongo-v6';
+const CORE = ['./','./index.html','./assets/index-DhBwy1MY.js','./assets/index-CX9sRQkz.css','./hero.js','./hero-m.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
