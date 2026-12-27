@@ -1,190 +1,71 @@
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-}
+import { parseExamText, summarize } from './parser-core.js';
+import { loadMammoth, extractPdfText } from './js/file-libs.js';
 
-function cleanOptionText(value) {
-  const raw = String(value || '').trim();
-  const hasMarker = /^\*+/.test(raw) || /\*+$/.test(raw);
-  return {
-    text: raw.replace(/^\*+\s*/, '').replace(/\s*\*+$/, '').trim(),
-    hasMarker
-  };
-}
-
+// Một parser duy nhất: parser-core.js. Bản cũ tự đoán đáp án A đã bỏ.
+const DIFF = { 'dễ': 'easy', 'de': 'easy', 'easy': 'easy', 'trung bình': 'medium', 'trung binh': 'medium', 'medium': 'medium', 'tb': 'medium', 'khó': 'hard', 'kho': 'hard', 'hard': 'hard' };
 export function phanTichVanBanDeThi(rawText) {
-  let text = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  text = text.replace(/([ \t\u00A0]{2,}|\t)([\*]?[A-D][\.\)])([ \t\u00A0]+)/g, '\n$2 ');
-  text = text.replace(/\s+([\*]?[B-D][\.\)])\s+/g, '\n$1 ');
-
-  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-  const questions = [];
-  let currentQ = null;
-  let readingExplanation = false;
-
-  const qHeaderRegex = /^(?:[\*\#\-\s]*)(?:Câu|Bài|Question)\s*\d+[\.\:\)\-\s]+(.*)$/i;
-  const optRegex = /^(?:[\-\*\s]*)(\*?)([A-Da-d])[\.\)\:]\s*(.*)$/;
-  const ansKeyRegex = /^(?:Đáp án|Answer|Key)\s*[\:\-]?\s*([A-Da-d])(?:[\.\:\-\s]+(.*))?$/i;
-  const expRegex = /^(?:Giải thích|Lời giải|Hướng dẫn|Explanation)\s*[\:\-]?\s*(.*)$/i;
-  const chapterRegex = /^(?:Chương|Chapter)\s*[\:\-]\s*(.+)$/i;
-  const topicRegex = /^(?:Chủ đề|Chu de|Topic)\s*[\:\-]\s*(.+)$/i;
-  const difficultyRegex = /^(?:Độ khó|Do kho|Difficulty)\s*[\:\-]\s*(.+)$/i;
-  const imageRegex = /^(?:Ảnh|Anh|Hình|Hinh|Image)\s*[\:\-]\s*(https?:\/\/\S+)$/i;
-  const difficultyMap = {
-    'dễ': 'easy', 'de': 'easy', 'easy': 'easy',
-    'trung bình': 'medium', 'trung binh': 'medium', 'medium': 'medium', 'tb': 'medium',
-    'khó': 'hard', 'kho': 'hard', 'hard': 'hard'
-  };
-
-  for (const line of lines) {
-    const cleanLine = line.replace(/\*\*/g, '').trim();
-
-    const qMatch = cleanLine.match(qHeaderRegex);
-    if (qMatch) {
-      if (currentQ && currentQ.text) questions.push(currentQ);
-      currentQ = { text: qMatch[1].trim(), options: ["", "", "", ""], correct: 0, imageUrl: "", audioUrl: "", explanation: "", chapter: "", topic: "", difficulty: "" };
-      readingExplanation = false;
-      continue;
-    }
-
-    if (!currentQ) continue;
-
-    const chapterMatch = cleanLine.match(chapterRegex);
-    if (chapterMatch) { currentQ.chapter = chapterMatch[1].trim(); continue; }
-    const topicMatch = cleanLine.match(topicRegex);
-    if (topicMatch) { currentQ.topic = topicMatch[1].trim(); continue; }
-    const difficultyMatch = cleanLine.match(difficultyRegex);
-    if (difficultyMatch) {
-      currentQ.difficulty = difficultyMap[difficultyMatch[1].trim().toLowerCase()] || "";
-      continue;
-    }
-
-    const imageMatch = cleanLine.match(imageRegex);
-    if (imageMatch) { currentQ.imageUrl = imageMatch[1].trim(); continue; }
-
-    const expMatch = cleanLine.match(expRegex);
-    if (expMatch) {
-      readingExplanation = true;
-      const expContent = expMatch[1].trim();
-      if (expContent) {
-        currentQ.explanation = currentQ.explanation ? (currentQ.explanation + "\n" + expContent) : expContent;
-      }
-      continue;
-    }
-
-    const ansMatch = cleanLine.match(ansKeyRegex);
-    if (ansMatch) {
-      const map = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
-      currentQ.correct = map[ansMatch[1].toUpperCase()] ?? 0;
-      if (ansMatch[2] && ansMatch[2].trim()) {
-        currentQ.explanation = currentQ.explanation
-          ? (currentQ.explanation + "\n" + ansMatch[2].trim())
-          : ansMatch[2].trim();
-        readingExplanation = true;
-      }
-      continue;
-    }
-
-    if (readingExplanation) {
-      currentQ.explanation += (currentQ.explanation ? "\n" : "") + cleanLine;
-      continue;
-    }
-
-    const multiOptMatches = [...cleanLine.matchAll(/(?:^|\s)(\*?)([A-D])[\.\)]\s*([^\n]*?)(?=(?:\s+\*?[A-D][\.\)]\s)|$)/g)];
-    if (multiOptMatches.length >= 2) {
-      for (const m of multiOptMatches) {
-        const cleaned = cleanOptionText(m[3]);
-        const hasStar = m[1] === '*' || cleaned.hasMarker;
-        const letter = m[2].toUpperCase();
-        const val = cleaned.text;
-        const idx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 }[letter];
-        if (idx !== undefined) {
-          currentQ.options[idx] = val;
-          if (hasStar) currentQ.correct = idx;
-        }
-      }
-      continue;
-    }
-
-    const optMatch = cleanLine.match(optRegex);
-    if (optMatch) {
-      const cleaned = cleanOptionText(optMatch[3]);
-      const hasStar = optMatch[1] === '*' || cleaned.hasMarker || line.includes('*' + optMatch[2]);
-      const letter = optMatch[2].toUpperCase();
-      const optText = cleaned.text;
-      const idx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 }[letter];
-      if (idx !== undefined) {
-        currentQ.options[idx] = optText;
-        if (hasStar) currentQ.correct = idx;
-      }
-      continue;
-    }
-
-    if (currentQ.options.every(o => o === "")) {
-      currentQ.text += "\n" + cleanLine;
-    } else {
-      for (let i = 3; i >= 0; i--) {
-        if (currentQ.options[i] !== "") {
-          currentQ.options[i] += " " + cleanLine;
-          break;
-        }
-      }
-    }
-  }
-
-  if (currentQ && currentQ.text) questions.push(currentQ);
-  return questions;
+  return parseExamText(rawText).map((q) => ({
+    ...q,
+    options: [0, 1, 2, 3].map((i) => q.options[i] || ''),
+    audioUrl: q.audioUrl || '',
+    difficulty: DIFF[String(q.difficulty || '').toLowerCase()] || '',
+  }));
 }
 
 export async function xuLyFileTaiLen(file, { parseStatus, titleInput, questionsBuilder, themKhungCauHoi }) {
   if (!file) return;
   parseStatus.classList.remove('hidden');
   parseStatus.className = "mt-2.5 text-xs font-semibold text-sky-200 text-crisp";
-  parseStatus.innerText = `⏳ Đang đọc và phân tích file "${file.name}"...`;
-
+  parseStatus.innerText = `Đang đọc và phân tích file "${file.name}"...`;
   try {
     const fileName = file.name.toLowerCase();
     let extractedText = "";
-
     if (fileName.endsWith('.docx')) {
-      const arrayBuffer = await file.arrayBuffer();
-      const result = await mammoth.extractRawText({ arrayBuffer });
+      const mammoth = await loadMammoth();
+      const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
       extractedText = result.value;
     } else if (fileName.endsWith('.pdf')) {
-      const arrayBuffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
-        extractedText += content.items.map(item => item.str).join(' ') + "\n";
+      extractedText = await extractPdfText(file);
+      if (extractedText.replace(/\s/g, '').length < 20) {
+        throw new Error('PDF này gần như không có chữ (có thể là bản scan ảnh). Hãy dùng PDF có text hoặc file Word/Markdown.');
       }
+    } else if (fileName.endsWith('.doc')) {
+      throw new Error('Định dạng .doc cũ chưa hỗ trợ trực tiếp. Hãy lưu lại thành .docx hoặc .txt rồi thả vào nhé!');
     } else {
       extractedText = await file.text();
     }
-
     const parsedQuestions = phanTichVanBanDeThi(extractedText);
-
     if (parsedQuestions.length === 0) {
       parseStatus.className = "mt-2.5 text-xs font-semibold text-rose-300 text-crisp";
-      parseStatus.innerText = "⚠️ Không tìm thấy cấu trúc 'Câu 1: ... A. ... B. ...' trong file.";
+      parseStatus.innerText = "Không tìm thấy cấu trúc 'Câu 1: ... A. ... B. ...' trong file.";
       return;
     }
-
-    if (!titleInput.value.trim()) {
-      titleInput.value = file.name.replace(/\.[^/.]+$/, "");
-    }
-
+    if (!titleInput.value.trim()) titleInput.value = file.name.replace(/\.[^/.]+$/, "");
     questionsBuilder.innerHTML = "";
-    parsedQuestions.forEach(q => themKhungCauHoi(q));
-
-    const missingOptsCount = parsedQuestions.filter(q => q.options.some(o => !o)).length;
-    const expCount = parsedQuestions.filter(q => q.explanation && q.explanation.trim()).length;
-    const topicCount = parsedQuestions.filter(q => q.topic && q.topic.trim()).length;
-    parseStatus.className = "mt-2.5 text-xs font-semibold text-emerald-300 text-crisp";
-    parseStatus.innerText = missingOptsCount === 0
-      ? `✅ Đã nhận diện ${parsedQuestions.length} câu hỏi (${expCount} câu có lời giải, ${topicCount} câu đã gắn chủ đề)!`
-      : `✅ Đã tách ${parsedQuestions.length} câu hỏi (${missingOptsCount} câu cần kiểm tra lại ô đáp án trống).`;
+    parsedQuestions.forEach((q) => themKhungCauHoi(q));
+    const s = summarize(parsedQuestions);
+    const missingIdx = parsedQuestions.map((q, i) => (q.correct === null ? i : -1)).filter((i) => i >= 0);
+    parseStatus.className = "mt-2.5 text-xs font-semibold " + (s.needAnswer ? "text-amber-300" : "text-emerald-300") + " text-crisp";
+    parseStatus.textContent = s.needAnswer
+      ? `Đã tách ${s.total} câu. Còn ${s.needAnswer} câu chưa có đáp án đúng — bấm số câu để nhảy tới chọn, chưa chọn đủ thì chưa lưu được: `
+      : `Đã nhận diện ${s.total} câu hỏi, đủ đáp án (${s.withExplanation} câu có lời giải)!`;
+    // Nút nhảy tới từng câu thiếu đáp án.
+    for (const idx of missingIdx.slice(0, 30)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = `Câu ${idx + 1}`;
+      b.className = 'ml-1 px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[11px] font-bold';
+      b.onclick = () => {
+        const item = questionsBuilder.children[idx];
+        item?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        item?.classList.add('ring-2', 'ring-amber-400');
+        setTimeout(() => item?.classList.remove('ring-2', 'ring-amber-400'), 2400);
+      };
+      parseStatus.appendChild(b);
+    }
+    if (missingIdx.length > 30) parseStatus.append(` …và ${missingIdx.length - 30} câu nữa`);
   } catch (err) {
     parseStatus.className = "mt-2.5 text-xs font-semibold text-rose-300 text-crisp";
-    parseStatus.innerText = "❌ Lỗi đọc file: " + err.message;
+    parseStatus.innerText = "Lỗi đọc file: " + err.message + " (thả lại file để thử lại)";
   }
 }

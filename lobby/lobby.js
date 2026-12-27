@@ -15,17 +15,22 @@
     { id:'nihongo', name:'Nihongo', zone:'03. Phòng gác mái', enter:'KHÁM PHÁ NGAY',
       meta:'Nihongo · Tiếng Nhật 0 → N1', jp:'屋根裏部屋', jpRead:'yaneura-beya · phòng gác mái', phrase:'がんばろう',
       desc:'Góc học ấm dưới mái nhà, nơi tiếng Nhật bắt đầu từ những chữ kana đầu tiên. Lộ trình từ số 0 tới N1 theo mạch Minna no Nihongo, có hội thoại, kanji, đọc hiểu và nghe chép.',
-      info:['Kana, từ vựng và ngữ pháp theo mạch Minna','Kanji, đọc hiểu, nghe chép và shadowing','Flashcard hẹn ôn và boss cuối bài'] }
+      info:['Kana, từ vựng và ngữ pháp theo mạch Minna','Kanji, đọc hiểu, nghe chép và shadowing','Flashcard hẹn ôn và boss cuối bài'] },
+    { id:'anatomy', name:'Giải phẫu 3D', zone:'04. Phòng xương', enter:'KHÁM PHÁ NGAY',
+      meta:'Giải phẫu 3D · Xương theo vùng', jp:'解剖', jpRead:'kaibou · giải phẫu', phrase:'がんばろう',
+      desc:'Xoay mô hình xương thật theo từng vùng, bấm vào xương để xem tên Việt, Latin, mốc giải phẫu và ghi chú lâm sàng. Kiểm tra bấm đúng mốc, câu sai vào sổ tay hẹn ôn.',
+      info:['Mục lục xương theo vùng toàn thân','Bấm xương xem mốc và ghi chú lâm sàng','Kiểm tra bấm đúng mốc, sai thì hẹn ôn'] }
   ];
   var SCENE_LOADED = {};
   var IS_MOBILE = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
   function loadScene(id, cb) {
-    var key = '__DTG_SCENE_' + id.toUpperCase() + (IS_MOBILE ? '_M' : '');
+    var sceneId = id === 'anatomy' ? 'nihongo' : id;
+    var key = '__DTG_SCENE_' + sceneId.toUpperCase() + (IS_MOBILE ? '_M' : '');
     if (window[key]) return cb(window[key]);
     if (SCENE_LOADED[id]) return SCENE_LOADED[id].push(cb);
     SCENE_LOADED[id] = [cb];
     var sc = document.createElement('script');
-    sc.src = 'lobby/scene-' + id + (IS_MOBILE ? '-m' : '') + '.js?v=3';
+    sc.src = 'lobby/scene-' + sceneId + (IS_MOBILE ? '-m' : '') + '.js?v=3';
     sc.onload = function () { var q = SCENE_LOADED[id]; delete SCENE_LOADED[id]; var url = window[key] || '';
       var fired = false;
       var done = function () { if (fired) return; fired = true; q.forEach(function (f) { f(url); }); };
@@ -137,7 +142,7 @@
       els.desc.textContent = s.desc;
       els.prevName.textContent = SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].name;
       els.nextName.textContent = SLIDES[(idx + 1) % SLIDES.length].name;
-      els.infoKicker.textContent = 'KHÔNG GIAN 0' + (idx + 1) + ' / 03';
+      els.infoKicker.textContent = 'KHÔNG GIAN 0' + (idx + 1) + ' / 0' + SLIDES.length;
       els.infoTitle.textContent = s.zone.replace(/^\d+\.\s*/, '');
       els.infoList.innerHTML = s.info.map(function (t) { return '<li>' + t + '</li>'; }).join('');
       els.infoEnterLabel.textContent = s.enter;
@@ -162,6 +167,7 @@
       var act = function () {
         if (id === 'azota') document.getElementById('home-go-azota')?.click();
         else if (id === 'quiz') document.getElementById('home-go-quiz')?.click();
+        else if (id === 'anatomy') window.location.href = 'anatomy3d/catalog.html';
         else window.location.href = 'nihongo/';
       };
       if (reduced) { act(); return; }

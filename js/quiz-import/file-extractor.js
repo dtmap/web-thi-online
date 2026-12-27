@@ -1,10 +1,7 @@
 // js/quiz-import/file-extractor.js
 // Đọc nội dung văn bản & bảng biểu từ .docx, .pdf, .md, .txt, .csv
 
-if (window.pdfjsLib && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-}
+import { loadMammoth, loadPdfJs, pdfItemsToLines, stripPdfChrome } from '../file-libs.js';
 
 function htmlToStructuredLines(html) {
   const container = document.createElement('div');
@@ -56,46 +53,29 @@ export async function extractTextFromFile(file) {
   const name = String(file.name || '').toLowerCase();
 
   if (name.endsWith('.docx')) {
-    if (!window.mammoth) {
-      throw new Error('Thiếu thư viện Mammoth.js để đọc file Word (.docx).');
-    }
+    const mammoth = await loadMammoth();
     const arrayBuffer = await file.arrayBuffer();
     try {
-      const htmlRes = await window.mammoth.convertToHtml({ arrayBuffer });
+      const htmlRes = await mammoth.convertToHtml({ arrayBuffer });
       const structured = htmlToStructuredLines(htmlRes.value);
       if (structured.trim()) return structured;
     } catch (_) {
       // Fallback sang extractRawText nếu convertToHtml gặp lỗi
     }
-    const rawRes = await window.mammoth.extractRawText({ arrayBuffer });
+    const rawRes = await mammoth.extractRawText({ arrayBuffer });
     return String(rawRes.value || '');
   }
 
   if (name.endsWith('.pdf')) {
-    if (!window.pdfjsLib) {
-      throw new Error('Thiếu thư viện PDF.js để đọc file PDF.');
-    }
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const pdfjsLib = await loadPdfJs();
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
     const pages = [];
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
-      let pageText = '';
-      let lastY = null;
-      for (const item of content.items) {
-        const y = Array.isArray(item.transform) ? Math.round(item.transform[5]) : null;
-        if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
-          pageText += '\n';
-        } else if (pageText && !pageText.endsWith('\n') && !pageText.endsWith(' ')) {
-          pageText += ' ';
-        }
-        pageText += item.str;
-        lastY = y;
-      }
-      pages.push(pageText);
+      pages.push(pdfItemsToLines(content.items, page.getViewport({ scale: 1 }).width));
     }
-    return pages.join('\n');
+    return stripPdfChrome(pages).map((l) => l.join('\n')).join('\n');
   }
 
   if (name.endsWith('.doc')) {

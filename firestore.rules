@@ -1,0 +1,146 @@
+rules_version = '2';
+
+// dtgetSinh — Firestore Security Rules (đợt night-upgrade, CHƯA áp dụng lên production)
+// Nguyên tắc:
+//   - exams: riêng tư mặc định. Chỉ tác giả (authorId) đọc/sửa/xóa;
+//     người khác chỉ đọc được khi shared == true (đề cũ chưa có field
+//     `shared` được coi là riêng tư nhờ .get('shared', false)).
+//   - results: chỉ chủ (userId) đọc/ghi/xóa. Không còn kết quả "guest".
+//   - progress/{uid}: chỉ chính chủ.
+//   - users/{uid}/**: chỉ chính chủ (quizData, profile, pet).
+//   - sharedDecks: ai có link (biết id) thì đọc được 1 bộ thẻ, nhưng
+//     không liệt kê (list) được toàn bộ; chỉ chủ tạo/sửa/xóa.
+//   - leaderboard: chỉ hiện mục public != false cho người đã đăng nhập.
+//   - Mọi đường dẫn khác: cấm hết (mặc định của Firestore cũng là cấm,
+//     dòng cuối chỉ để nói rõ ý định).
+//
+// LƯU Ý QUAN TRỌNG: rules không phải bộ lọc. Client hiện tại đọc
+// getDocs(collection(db, "exams")) và getDocs(collection(db, "results"))
+// không có where() — các query đó sẽ bị TỪ CHỐI TOÀN BỘ sau khi áp rules
+// này. Phải sửa client sang query có where() trước (xem
+// FIRESTORE-RULES-GUIDE.md) rồi mới Publish rules.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // ---------- Đề thi ----------
+    match /exams/{examId} {
+      function isAuthor() {
+        return signedIn() && resource.data.authorId == request.auth.uid;
+      }
+      // Đề cũ chưa có field `shared` -> false -> riêng tư.
+      function isShared() {
+        return resource.data.get('shared', false) == true;
+      }
+      function sharedFieldValid(data) {
+        return data.get('shared', false) is bool;
+      }
+
+      // Mở 1 đề theo link: tác giả luôn được; người khác (kể cả chưa
+      // đăng nhập, qua link ?exam=...) chỉ khi đề đã bật shared.
+      allow get: if isAuthor() || isShared();
+
+      // Liệt kê: tác giả liệt kê đề của mình (query where authorId == uid),
+      // người đã đăng nhập liệt kê đề được chia sẻ (query where shared == true).
+      // Khách chưa đăng nhập không liệt kê được để tránh quét toàn bộ đề shared.
+      allow list: if isAuthor() || (signedIn() && isShared());
+
+      // Tạo đề: phải đăng nhập và authorId phải là chính mình
+      // (chặn tạo đề mạo danh người khác, chặn authorId rỗng/'guest').
+      // Không bắt buộc có field `shared`: thiếu = riêng tư.
+      allow create: if signedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && sharedFieldValid(request.resource.data);
+
+      // Sửa đề (nội dung, thư mục, bật/tắt shared): chỉ tác giả,
+      // và không được đổi authorId sang người khác.
+      allow update: if isAuthor()
+        && request.resource.data.authorId == resource.data.authorId
+        && sharedFieldValid(request.resource.data);
+
+      allow delete: if isAuthor();
+    }
+
+    // ---------- Kết quả làm bài ----------
+    match /results/{resultId} {
+      function isResultOwner() {
+        return signedIn() && resource.data.userId == request.auth.uid;
+      }
+
+      // Chỉ chủ đọc được kết quả của mình.
+      // Query danh sách phải có where('userId', '==', uid).
+      allow get, list: if isResultOwner();
+
+      // Chỉ ghi kết quả dưới tên chính mình. Kết quả userId == 'guest'
+      // (chưa đăng nhập) sẽ bị từ chối — exam-room.js đã nuốt lỗi này
+      // bằng catch nên bài làm của khách vẫn xem được điểm tại chỗ,
+      // chỉ là không lưu lên mây.
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid;
+
+      // Code hiện tại không update results, nhưng vẫn cho chủ sửa
+      // (không đổi được userId) để đúng nghĩa "chỉ chủ đọc/ghi".
+      allow update: if isResultOwner()
+        && request.resource.data.userId == resource.data.userId;
+
+      allow delete: if isResultOwner();
+    }
+
+    // ---------- Tiến độ học (progress-sync.js: progress/{uid}) ----------
+    match /progress/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+
+    // ---------- Dữ liệu riêng theo tài khoản ----------
+    // users/{uid}/quizData/mainDeck, users/{uid}/profile/info,
+    // users/{uid}/profile/streak_sync, users/{uid}/pet/main, ...
+    match /users/{uid}/{document=**} {
+      allow read, write: if isOwner(uid);
+    }
+
+    // ---------- Bộ thẻ Quiz chia sẻ qua link ----------
+    match /sharedDecks/{shareId} {
+      // Ai có link (biết shareId) đọc được đúng bộ đó, kể cả chưa đăng nhập.
+      allow get: if true;
+      // Không cho liệt kê toàn bộ sharedDecks để tránh quét link của người khác.
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid;
+
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+
+      allow delete: if signedIn()
+        && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // ---------- Bảng xếp hạng streak ----------
+    match /leaderboard/{uid} {
+      // Mục public == false chỉ chính chủ thấy.
+      // Query bảng xếp hạng phải thêm where('public', '==', true)
+      // (hiện tại profile.js chưa có where này — xem guide).
+      allow get, list: if isOwner(uid)
+        || (signedIn() && resource.data.get('public', true) == true);
+
+      allow create, update: if isOwner(uid)
+        && request.resource.data.uid == uid;
+
+      allow delete: if isOwner(uid);
+    }
+
+    // ---------- Mặc định: cấm mọi thứ còn lại ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
