@@ -1,0 +1,126 @@
+/* Màn đăng nhập dtgetSinh — thế giới Ghibli: ảnh thật đồng hoa Howl toàn màn hình,
+   thẻ kính mờ giấy kem, chữ Nhật nhỏ, đèn lồng + lá rơi nhẹ như sảnh. */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=M+PLUS+Rounded+1c:wght@500;700&display=swap');
+
+/* Lớp nền toàn màn hình, chỉ hiện khi form đăng nhập đang hiện */
+#auth-bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+  background:linear-gradient(180deg,#a9c9dd 0%,#e6eccf 52%,#7d9b63 100%)}
+#auth-bg .auth-bg-img{position:absolute;inset:-3%;background-position:center 42%;background-size:cover;background-repeat:no-repeat;
+  opacity:0;transition:opacity 1.1s ease;animation:auth-kenburns 26s ease-in-out infinite alternate}
+#auth-bg.is-ready .auth-bg-img{opacity:1}
+#auth-bg .auth-bg-shade{position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(30,46,28,.34) 0%,rgba(30,46,28,.10) 46%,rgba(30,46,28,.16) 100%),
+             linear-gradient(0deg,rgba(24,38,24,.34) 0%,rgba(24,38,24,0) 30%),
+             linear-gradient(180deg,rgba(24,38,24,.18) 0%,rgba(24,38,24,0) 22%)}
+@keyframes auth-kenburns{from{transform:scale(1)}to{transform:scale(1.055)}}
+body:not(:has(#auth-container:not(.hidden))) #auth-bg{display:none}
+body:has(#auth-container:not(.hidden)){min-height:100dvh}
+
+/* Đèn lồng đung đưa hai góc trên */
+#auth-bg .auth-lantern{position:absolute;top:0;width:44px;height:96px;transform-origin:50% 0;
+  animation:auth-sway 5.5s ease-in-out infinite alternate;filter:drop-shadow(0 6px 14px rgba(60,40,10,.35))}
+#auth-bg .auth-lantern.l{left:clamp(14px,4vw,58px)}
+#auth-bg .auth-lantern.r{right:clamp(14px,4vw,58px);animation-delay:-2.6s;width:36px;height:82px}
+@keyframes auth-sway{from{transform:rotate(-3.2deg)}to{transform:rotate(3.2deg)}}
+
+/* Lá / cánh hoa rơi nhẹ */
+#auth-bg .auth-leaf{position:absolute;top:-4vh;border-radius:80% 4px 80% 4px;opacity:0;
+  animation:auth-fall linear infinite}
+@keyframes auth-fall{
+  0%{transform:translate3d(0,-4vh,0) rotate(0deg);opacity:0}
+  8%{opacity:.85}
+  50%{transform:translate3d(3.2vw,52vh,0) rotate(210deg)}
+  92%{opacity:.7}
+  100%{transform:translate3d(-1.6vw,106vh,0) rotate(420deg);opacity:0}}
+
+/* Thẻ đăng nhập kính mờ giấy kem */
+#auth-container{position:relative;z-index:10;width:min(980px,100%);margin-top:0!important;
+  background:rgba(255,248,230,.66)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.35);backdrop-filter:blur(20px) saturate(1.35);
+  border:1px solid rgba(255,255,255,.55)!important;border-radius:28px!important;
+  box-shadow:0 30px 80px rgba(35,48,28,.42),inset 0 1px 0 rgba(255,255,255,.65)!important;
+  color:#3a2e1c;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+#auth-container::after{display:none!important}
+#auth-container .text-crisp{text-shadow:none!important}
+
+/* Cột trái: nhận diện */
+#auth-container .auth-brand{font-family:'Playfair Display',serif!important;font-weight:700!important;
+  font-size:clamp(42px,4.6vw,56px)!important;letter-spacing:.02em;color:#33402a!important}
+#auth-container .auth-tagline{color:#5a4a30!important;font-weight:600!important}
+#auth-container .auth-jp{display:inline-flex;align-items:center;gap:8px;margin-top:14px;
+  font-family:'M PLUS Rounded 1c','Be Vietnam Pro',sans-serif;font-weight:700;font-size:13px;letter-spacing:.22em;
+  color:#6d5a33;background:rgba(255,253,246,.62);border:1px solid rgba(255,255,255,.6);
+  padding:6px 14px 6px 17px;border-radius:99px}
+#auth-container .auth-zones{margin-top:18px;font-size:11px;font-weight:800;letter-spacing:.2em;
+  text-transform:uppercase;color:rgba(74,60,36,.78);line-height:2}
+#auth-container .auth-zones b{color:#4c663c}
+#auth-container .auth-quote{font-family:'Playfair Display',serif;font-style:italic;
+  font-size:16px;color:#6d5a33}
+
+/* Nút khách làm thử: giấy kem viền xanh lá */
+#btn-guest-trial{background:rgba(255,253,246,.78)!important;color:#3d5a34!important;
+  border:1.5px solid rgba(93,138,78,.55)!important;box-shadow:0 10px 24px rgba(52,72,40,.18)!important;
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+#btn-guest-trial:hover{background:#fffdf6!important;transform:translateY(-2px);box-shadow:0 14px 30px rgba(52,72,40,.24)!important}
+#btn-guest-trial:active{transform:scale(.99)}
+
+/* Tab đăng nhập / tạo tài khoản */
+#auth-container #tab-login,#auth-container #tab-register{color:#6d5a33!important;font-weight:700!important;
+  border:1px solid transparent!important;background:transparent!important;box-shadow:none!important;padding-top:10px;padding-bottom:10px}
+#auth-container #tab-login.bg-white\/30,#auth-container #tab-register.bg-white\/30{
+  background:rgba(255,253,246,.92)!important;color:#33402a!important;
+  border-color:rgba(255,255,255,.7)!important;box-shadow:0 6px 16px rgba(52,72,40,.16)!important}
+#auth-container .auth-tabs{background:rgba(93,110,70,.16)!important;border:1px solid rgba(255,255,255,.45)!important}
+
+/* Nhãn + input giấy kem chữ mực */
+#auth-container label{color:#4a3c24!important;font-weight:700!important}
+#auth-container label .text-rose-300{color:#c0564a!important}
+#auth-container .liquid-input{background:rgba(255,253,246,.82)!important;
+  border:1.5px solid rgba(180,152,102,.45)!important;color:#3a2e1c!important;
+  padding-top:12px!important;padding-bottom:12px!important;font-size:15px!important}
+#auth-container .liquid-input::placeholder{color:rgba(90,74,48,.48)!important}
+#auth-container .liquid-input:focus{border-color:#7fae62!important;background:#fffdf6!important;
+  box-shadow:0 0 0 4px rgba(127,174,98,.22)!important}
+#btn-toggle-password{color:#6d5a33!important}
+#btn-toggle-password:hover{background:rgba(127,174,98,.16)!important;color:#33402a!important}
+#btn-forgot-password{color:#4c663c!important}
+#btn-forgot-password:hover{color:#33402a!important}
+
+/* Nút chính xanh đồng hoa */
+#btn-submit{background:linear-gradient(120deg,#4c7a3e,#6f9e57)!important;color:#fffdf6!important;
+  box-shadow:0 14px 30px rgba(52,84,40,.34)!important;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+#btn-submit:hover{filter:brightness(1.06);transform:translateY(-2px);box-shadow:0 18px 36px rgba(52,84,40,.4)!important}
+#btn-submit:active{transform:scale(.99)}
+
+/* Thông báo lỗi/thành công: pill tối chữ sáng, đọc rõ trên thẻ kem */
+#status-msg:not(.hidden){background:rgba(58,42,24,.9);color:#fff3d6!important;
+  padding:10px 14px;border-radius:14px;font-weight:600!important}
+
+/* Dòng Hoặc + Google + footer */
+#auth-container .auth-or span{color:rgba(90,74,48,.75)!important}
+#auth-container .auth-or .auth-or-line{background:linear-gradient(90deg,transparent,rgba(120,98,60,.4))!important}
+#auth-container .auth-or .auth-or-line.r{background:linear-gradient(270deg,transparent,rgba(120,98,60,.4))!important}
+#btn-google{background:rgba(255,253,246,.8)!important;color:#3a2e1c!important;
+  border:1.5px solid rgba(180,152,102,.45)!important;transition:transform .18s ease,background .18s ease}
+#btn-google:hover{background:#fffdf6!important;transform:translateY(-1px)}
+#auth-container footer{border-top-color:rgba(120,98,60,.25)!important;color:rgba(90,74,48,.85)!important}
+#auth-container footer button,#auth-container footer a{color:inherit}
+#auth-container footer button:hover,#auth-container footer a:hover{color:#33402a!important}
+
+/* Mobile: vừa một khung, cột trái gọn lại */
+@media (max-width:767px){
+  #auth-container{border-radius:24px!important}
+  #auth-container .auth-left{padding:26px 24px 6px!important;gap:12px!important}
+  #auth-container .auth-right{padding:18px 24px 26px!important}
+  #auth-container .auth-zones{display:none}
+  #auth-container .auth-quote{display:none}
+  #auth-bg .auth-lantern{width:32px;height:72px}
+  #auth-bg .auth-lantern.r{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #auth-bg .auth-bg-img,#auth-bg .auth-lantern,#auth-bg .auth-leaf{animation:none!important}
+  #auth-bg .auth-leaf{display:none}
+}
+
+#btn-submit,#btn-google,#btn-guest-trial{outline:none!important}
+#btn-submit{border:1px solid rgba(255,255,255,.35)!important}
