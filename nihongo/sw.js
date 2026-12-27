@@ -1,10 +1,10 @@
 /* Nihongo offline: app shell + bundle (chứa toàn bộ dữ liệu từ điển) + hero.
    Cache-first cho GET cùng origin trong /nihongo/, cập nhật nền khi có mạng. */
-const CACHE = 'dtg-nihongo-v3';
+const CACHE = 'dtg-nihongo-v4';
 const CORE = [
   './',
   './index.html',
-  './assets/index-DoagCWdj.js',
+  './assets/index-CiRU94fP.js',
   './assets/index-DgQMkBbe.css',
   './hero.js',
   './hero-m.js',
