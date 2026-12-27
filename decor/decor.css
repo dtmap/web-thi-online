@@ -13,8 +13,8 @@
 /* ---------- AZOTA: thư viện cổ kính ---------- */
 .azota-hero{background:
  radial-gradient(circle at 88% 8%,rgba(255,217,138,.55),transparent 42%),
- linear-gradient(180deg,rgba(46,125,116,.9) 0 14px,transparent 14px),
- repeating-linear-gradient(90deg,#8a4a34 0 26px,#d9a441 26px 44px,#4f7d6a 44px 72px,#3e5f7a 72px 96px,#a63d40 96px 122px,#6a7d3f 122px 146px) right 36px bottom 0/340px 62% no-repeat,
+ linear-gradient(180deg,#7a5230,#5d3d24) right 28px bottom 20px/356px 12px no-repeat,
+ repeating-linear-gradient(90deg,#8a4a34 0 26px,#d9a441 26px 44px,#4f7d6a 44px 72px,#3e5f7a 72px 96px,#a63d40 96px 122px,#6a7d3f 122px 146px) right 36px bottom 32px/340px 52% no-repeat,
  linear-gradient(100deg,#5d3d24 0%,#7a5230 58%,#8a6238 100%)!important;
  box-shadow:0 14px 34px rgba(93,61,36,.4)!important;border:1px solid rgba(255,217,138,.35)}
 .azota-hero::after{background:
@@ -29,8 +29,9 @@
  radial-gradient(ellipse 340px 120px at 88% 112%,#6fa457 62%,transparent 63%),
  radial-gradient(ellipse 460px 150px at 62% 118%,#8fbc72 62%,transparent 63%),
  radial-gradient(circle at 90% 16%,rgba(255,233,168,.95) 0 34px,rgba(255,233,168,.35) 60px,transparent 110px),
- radial-gradient(circle at 76% 30%,#4f7d44 0 74px,transparent 75px),
- radial-gradient(circle at 84% 18%,#5d8a4e 0 92px,transparent 93px),
+ radial-gradient(ellipse 120px 86px at 78% 42%,#4f7d44 62%,transparent 63%),
+ radial-gradient(ellipse 150px 104px at 87% 32%,#5d8a4e 62%,transparent 63%),
+ linear-gradient(180deg,#7a5230,#5d3d24) 86% 100%/16px 46% no-repeat,
  linear-gradient(180deg,#8ec9e8 0%,#cfe9d8 62%,#a8cf8a 100%)!important;
  box-shadow:0 14px 34px rgba(79,125,68,.35)!important;border:1px solid rgba(255,255,255,.5)}
 .quiz-hero::after{background:
@@ -48,7 +49,7 @@
 @media (max-width:760px){
  .azota-hero{background:
   radial-gradient(circle at 88% 8%,rgba(255,217,138,.5),transparent 42%),
-  linear-gradient(180deg,rgba(46,125,116,.9) 0 12px,transparent 12px),
+  
   linear-gradient(100deg,#5d3d24,#8a6238)!important}
  .azota-hero-text,.quiz-hero-text{max-width:100%!important}
 }
