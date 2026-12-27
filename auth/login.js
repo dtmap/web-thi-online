@@ -37,15 +37,17 @@
   function loadScene() {
     if (loaded || auth.classList.contains('hidden')) return;
     loaded = true;
+    var isMobile = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
+    var key = '__DTG_SCENE_QUIZ' + (isMobile ? '_M' : '');
     var apply = function () {
-      if (window.__DTG_SCENE_QUIZ) {
-        bg.querySelector('.auth-bg-img').style.backgroundImage = 'url(' + window.__DTG_SCENE_QUIZ + ')';
+      if (window[key]) {
+        bg.querySelector('.auth-bg-img').style.backgroundImage = 'url(' + window[key] + ')';
         bg.classList.add('is-ready');
       }
     };
-    if (window.__DTG_SCENE_QUIZ) { apply(); return; }
+    if (window[key]) { apply(); return; }
     var s = document.createElement('script');
-    s.src = 'lobby/scene-quiz.js?v=2';
+    s.src = 'lobby/scene-quiz' + (isMobile ? '-m' : '') + '.js?v=3';
     s.onload = apply;
     document.head.appendChild(s);
   }

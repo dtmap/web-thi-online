@@ -18,13 +18,14 @@
       info:['Kana, từ vựng và ngữ pháp theo mạch Minna','Kanji, đọc hiểu, nghe chép và shadowing','Flashcard hẹn ôn và boss cuối bài'] }
   ];
   var SCENE_LOADED = {};
+  var IS_MOBILE = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
   function loadScene(id, cb) {
-    var key = '__DTG_SCENE_' + id.toUpperCase();
+    var key = '__DTG_SCENE_' + id.toUpperCase() + (IS_MOBILE ? '_M' : '');
     if (window[key]) return cb(window[key]);
     if (SCENE_LOADED[id]) return SCENE_LOADED[id].push(cb);
     SCENE_LOADED[id] = [cb];
     var sc = document.createElement('script');
-    sc.src = 'lobby/scene-' + id + '.js?v=2';
+    sc.src = 'lobby/scene-' + id + (IS_MOBILE ? '-m' : '') + '.js?v=3';
     sc.onload = function () { var q = SCENE_LOADED[id]; delete SCENE_LOADED[id]; var url = window[key] || '';
       var fired = false;
       var done = function () { if (fired) return; fired = true; q.forEach(function (f) { f(url); }); };
