@@ -109,8 +109,8 @@ function highlight() {
     const dim = selectedPart && boneId === selected.id && !hot;
     obj.traverse((n) => {
       if (n.isMesh) {
-        n.material.color.set(hot ? 0xd9a05b : dim ? 0xd8cdb4 : (bones.find((x) => x.id === boneId)?.color || 0xf3ead8));
-        n.material.emissive?.set(hot ? 0x6b4420 : 0x000000);
+        n.material.color.set(hot ? 0xe8cf9e : dim ? 0xd8cdb4 : (bones.find((x) => x.id === boneId)?.color || 0xf3ead8));
+        n.material.emissive?.set(hot ? 0x4a3820 : 0x000000);
       }
     });
   }
@@ -508,7 +508,7 @@ async function init3D() {
   }
   try {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
     stage.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
@@ -521,8 +521,8 @@ async function init3D() {
     const fill = new THREE.DirectionalLight(0xffe9c9, 0.5); fill.position.set(-3, -1, -2); scene.add(fill);
     const rim = new THREE.DirectionalLight(0x9fc8e8, 0.9); rim.position.set(-2, 2, -4); scene.add(rim);
     const root = new THREE.Group(); scene.add(root);
-    const skinShell = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 1.5, 8, 24),
-      new THREE.MeshStandardMaterial({ color: 0xd9a98a, transparent: true, opacity: 0.08, roughness: 0.8, depthWrite: false }));
+    const skinShell = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 1.5, 32, 64),
+      new THREE.MeshStandardMaterial({ color: 0xe8c4a8, transparent: true, opacity: 0.06, roughness: 0.9, flatShading: false, depthWrite: false }));
     skinShell.visible = false; scene.add(skinShell); sceneRefs = { skinShell };
     sceneRefs = { renderer, scene, camera, controls, root, HOME, skinShell };
 
@@ -564,6 +564,25 @@ function modelJobs() {
   }
   return jobs;
 }
+
+// Làm mịn bề mặt: OBJ giảm đa giác là geometry không chỉ số nên mặt phẳng thô.
+// Gộp đỉnh trùng vị trí rồi tính lại normal mịn (smooth shading).
+function smoothGeometry(geo) {
+  const pos = geo.attributes.position; if (!pos) return geo;
+  const map = new Map(); const verts = []; const idx = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const k = `${Math.round(x*1000)},${Math.round(y*1000)},${Math.round(z*1000)}`;
+    let id = map.get(k);
+    if (id === undefined) { id = verts.length/3; map.set(k, id); verts.push(x, y, z); }
+    idx.push(id);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
 async function loadModels(onlyMissing = false) {
   const { root } = sceneRefs;
   const jobs = modelJobs().filter((j) => !meshes.has(j.key) && (!onlyMissing || missing.has(j.key)));
@@ -584,8 +603,9 @@ async function loadModels(onlyMissing = false) {
         wrap.userData = { boneId: job.boneId, partId: job.partId, key: job.key, userVisible: true };
         obj.traverse((n) => {
           if (n.isMesh) {
+            n.geometry = smoothGeometry(n.geometry);
             n.userData = { boneId: job.boneId, partId: job.partId, key: job.key };
-            n.material = new THREE.MeshStandardMaterial({ color: bones.find((x) => x.id === job.boneId)?.color || 0xf3ead8, roughness: 0.52, metalness: 0.02 });
+            n.material = new THREE.MeshStandardMaterial({ color: bones.find((x) => x.id === job.boneId)?.color || 0xf3ead8, roughness: 0.68, metalness: 0.0, flatShading: false });
           }
         });
         root.add(wrap); meshes.set(job.key, wrap); missing.delete(job.key);
