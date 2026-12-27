@@ -1,0 +1,55 @@
+/* Decor từng khu dtgetSinh — hướng Ghibli vẽ tay bằng CSS/SVG, không ảnh AI, không Mikasa.
+   Azota = thư viện gỗ nâu/vàng đèn/xanh ngọc · Quiz = khu vườn xanh · Nihongo = gác mái xanh đêm/vàng đèn.
+   Chỉ decor sảnh/header từng khu; màn làm bài giữ tập trung. */
+
+/* Bỏ Mikasa khỏi giao diện */
+.mikasa-decor,.mikasa-img,#azota-hero-img,#quiz-hero-img{display:none!important}
+
+/* Đăng nhập: đèn lồng + sao vẽ tay thay decor cũ */
+#auth-container .auth-card, #auth-container{position:relative}
+#auth-container::after{content:"";position:absolute;top:18px;right:22px;width:54px;height:72px;pointer-events:none;opacity:.9;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 72'%3E%3Cline x1='27' y1='0' x2='27' y2='14' stroke='%237a5230' stroke-width='3'/%3E%3Crect x='14' y='14' width='26' height='8' rx='3' fill='%235d3d24'/%3E%3Cellipse cx='27' cy='42' rx='20' ry='21' fill='%23ffd98a'/%3E%3Cellipse cx='27' cy='42' rx='20' ry='21' fill='none' stroke='%23d9a441' stroke-width='2'/%3E%3Cpath d='M12 34q15 8 30 0M12 50q15-8 30 0' stroke='%23d9a441' fill='none' stroke-width='2'/%3E%3Crect x='17' y='62' width='20' height='7' rx='3' fill='%235d3d24'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* ---------- AZOTA: thư viện cổ kính ---------- */
+.azota-hero{background:
+ radial-gradient(circle at 88% 8%,rgba(255,217,138,.55),transparent 42%),
+ linear-gradient(180deg,rgba(46,125,116,.9) 0 14px,transparent 14px),
+ repeating-linear-gradient(90deg,#8a4a34 0 26px,#d9a441 26px 44px,#4f7d6a 44px 72px,#3e5f7a 72px 96px,#a63d40 96px 122px,#6a7d3f 122px 146px) right 36px bottom 0/340px 62% no-repeat,
+ linear-gradient(100deg,#5d3d24 0%,#7a5230 58%,#8a6238 100%)!important;
+ box-shadow:0 14px 34px rgba(93,61,36,.4)!important;border:1px solid rgba(255,217,138,.35)}
+.azota-hero::after{background:
+ linear-gradient(0deg,rgba(43,26,12,.42),transparent 55%)!important}
+.azota-hero-kicker{color:#ffd98a!important}
+#dashboard-container{--zone-accent:#2e7d74}
+#dashboard-container .azota-nav{border-bottom:2px solid rgba(217,164,65,.45)!important}
+#dashboard-container .liquid-pill-active{background:linear-gradient(120deg,#2e7d74,#3f9c8f)!important}
+
+/* ---------- QUIZ: khu vườn tự nhiên ---------- */
+.quiz-hero{background:
+ radial-gradient(ellipse 340px 120px at 88% 112%,#6fa457 62%,transparent 63%),
+ radial-gradient(ellipse 460px 150px at 62% 118%,#8fbc72 62%,transparent 63%),
+ radial-gradient(circle at 90% 16%,rgba(255,233,168,.95) 0 34px,rgba(255,233,168,.35) 60px,transparent 110px),
+ radial-gradient(circle at 76% 30%,#4f7d44 0 74px,transparent 75px),
+ radial-gradient(circle at 84% 18%,#5d8a4e 0 92px,transparent 93px),
+ linear-gradient(180deg,#8ec9e8 0%,#cfe9d8 62%,#a8cf8a 100%)!important;
+ box-shadow:0 14px 34px rgba(79,125,68,.35)!important;border:1px solid rgba(255,255,255,.5)}
+.quiz-hero::after{background:
+ radial-gradient(circle at 12% 88%,#f2b8c6 0 5px,transparent 6px),
+ radial-gradient(circle at 22% 94%,#f6d365 0 5px,transparent 6px),
+ radial-gradient(circle at 34% 90%,#ffffff 0 5px,transparent 6px),
+ radial-gradient(circle at 48% 95%,#e88ca0 0 5px,transparent 6px),
+ radial-gradient(circle at 60% 91%,#f6d365 0 5px,transparent 6px),
+ linear-gradient(90deg,rgba(38,66,38,.34),transparent 58%)!important}
+.quiz-hero-kicker{color:#fff3c9!important}
+#quiz-mode-container{--zone-accent:#5d8a4e}
+#quiz-mode-container .liquid-pill-active{background:linear-gradient(120deg,#5d8a4e,#7fae62)!important}
+#quiz-space-header{border-bottom:2px solid rgba(127,174,98,.5)!important}
+
+@media (max-width:760px){
+ .azota-hero{background:
+  radial-gradient(circle at 88% 8%,rgba(255,217,138,.5),transparent 42%),
+  linear-gradient(180deg,rgba(46,125,116,.9) 0 12px,transparent 12px),
+  linear-gradient(100deg,#5d3d24,#8a6238)!important}
+ .azota-hero-text,.quiz-hero-text{max-width:100%!important}
+}
+@media (prefers-reduced-motion:reduce){.azota-hero,.quiz-hero{transition:none!important}}

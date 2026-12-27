@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#FDE7EC" />
-    <meta name="description" content="Nihongo — học tiếng Nhật 0 đến N1 cùng Mikasa: kana, Minna N5–N4, ngữ pháp N3–N1, kanji, đọc, nghe, SRS. Một không gian học của dtgetSinh." />
-    <title>Nihongo — 0 đến N1 cùng Mikasa · dtgetSinh</title>
-    <link rel="icon" type="image/webp" href="https://cdn.jsdelivr.net/gh/dtmap/isekai-nihongo@main/public/assets/mikasa-face.webp" />
+    <meta name="theme-color" content="#22304f" />
+    <meta name="description" content="Nihongo — học tiếng Nhật 0 đến N1 dưới mái gác ấm: kana, Minna N5–N4, ngữ pháp N3–N1, kanji, đọc, nghe, SRS. Một không gian học của dtgetSinh." />
+    <title>Nihongo — Phòng gác mái · dtgetSinh</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322304f'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23f6ecc8'/%3E%3Ccircle cx='39' cy='26' r='15' fill='%2322304f'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -22,6 +22,38 @@
       }
       #dtg-back-lobby:hover{background:#fff}
     </style>
+    <style>
+      /* Decor phòng gác mái: xanh đêm – vàng đèn, vẽ tay CSS/SVG, bỏ Mikasa */
+      body{background:linear-gradient(180deg,#1b2742 0,#2c3e63 340px,#f7f1e3 341px)}
+      img[src*="mikasa" i],img[src*="village" i]{display:none!important}
+      #dtg-attic-decor{position:fixed;bottom:0;right:0;z-index:40;pointer-events:none;width:min(190px,34vw);opacity:.96}
+      #dtg-string-lights{opacity:.55;position:fixed;top:0;left:0;right:0;height:26px;z-index:41;pointer-events:none;
+        background:radial-gradient(circle at 13px 16px,#ffd98a 0 4px,rgba(255,217,138,.35) 9px,transparent 14px) 0 0/52px 26px repeat-x}
+      #dtg-back-lobby{background:rgba(34,48,79,.92)!important;color:#f6ecc8!important}
+    </style>
+    <script>
+      // Đổi nhãn Mikasa thành hướng gác mái, giữ nguyên cơ chế giọng đọc
+      (function(){
+        function fix(root){
+          var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;
+          while(n=w.nextNode()){
+            if(/mikasa/i.test(n.nodeValue)){
+              n.nodeValue=n.nodeValue.replace(/cùng Mikasa/gi,'dưới mái gác').replace(/giọng Mikasa/gi,'giọng đọc').replace(/Mikasa Ackerman/g,'Mèo gác mái').replace(/Mikasa/g,'Mèo gác mái').replace(/Ackerman/g,'').replace(/ミカサ/g,'ねこ');
+            }
+          }
+          root.querySelectorAll&&root.querySelectorAll('img[src*="mikasa" i],img[src*="village" i]').forEach(function(i){i.remove()});
+        }
+        function start(){
+          fix(document.body);
+          new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(x){if(x.nodeType===1)fix(x);else if(x.nodeType===3&&/mikasa/i.test(x.nodeValue))fix(x.parentNode||document.body)})})}).observe(document.body,{childList:true,subtree:true});
+          var d=document.createElement('div');d.id='dtg-string-lights';document.body.appendChild(d);
+          var a=document.createElement('div');a.id='dtg-attic-decor';a.setAttribute('aria-hidden','true');
+          a.innerHTML='<svg viewBox="0 0 300 190" xmlns="http://www.w3.org/2000/svg"><polygon points="300,0 300,150 120,0" fill="#543f2b"/><circle cx="228" cy="74" r="52" fill="#16233f"/><circle cx="246" cy="56" r="15" fill="#f6ecc8"/><circle cx="239" cy="51" r="13" fill="#16233f"/><circle cx="205" cy="60" r="2.4" fill="#fff3c9"/><circle cx="218" cy="96" r="2" fill="#fff3c9"/><circle cx="252" cy="92" r="2.4" fill="#fff3c9"/><circle cx="228" cy="74" r="52" fill="none" stroke="#7a5230" stroke-width="9"/><line x1="228" y1="22" x2="228" y2="126" stroke="#7a5230" stroke-width="6"/><line x1="176" y1="74" x2="280" y2="74" stroke="#7a5230" stroke-width="6"/></svg>';
+          document.body.appendChild(a);
+        }
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
