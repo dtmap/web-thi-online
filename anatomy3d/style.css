@@ -37,3 +37,22 @@ aside{border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0
 .card.ready .stage{background:#24352f}
 .open{margin-top:auto;color:var(--accent);font-weight:700;text-decoration:none}
 .soon{margin-top:auto;color:var(--muted);font-weight:600}
+
+/* Khu giải phẫu: nền tối xanh đêm, xương ngà nổi, chữ xanh nhạt (thẻ Clavicle) */
+:root{--paper:#0b1118;--card:#101a24;--ink:#dbe7f2;--muted:#93a7ba;--line:#2b4256;--accent:#7fb3d9;--accent2:#d9a98a}
+body{background:#0b1118;color:var(--ink)}
+header,footer,aside{background:#0e1620;border-color:var(--line)}
+header a{color:var(--accent)}
+#stage{background:radial-gradient(120% 100% at 50% 0%,#162635 0%,#0b1118 72%)}
+button{background:#14222f;color:var(--ink);border-color:var(--line)}
+button[aria-pressed="true"]{background:#24506e;border-color:#7fb3d9;color:#fff}
+#status{background:rgba(16,26,36,.94);border-color:var(--line);color:var(--ink)}
+.clinical{background:#162635}.quiz{background:#12202e;border-color:#2b4256}
+input[type=search]{background:#0e1620;color:var(--ink);border-color:var(--line)}
+.bone-list button[aria-current="true"]{background:#1b3448;border-color:#7fb3d9}
+.card{background:#0e1620;border:1px solid #2b4256;box-shadow:0 0 0 1px rgba(127,179,217,.08),0 18px 40px rgba(0,0,0,.35)}
+.card h2{color:#dbe7f2}.card p,.card ul{color:#a9bfd2}
+.stage{background:radial-gradient(90% 100% at 50% 20%,#1d3448,#0a121c);color:#e8dcc3;border:1px solid #2b4256}
+.card.ready .stage{background:radial-gradient(90% 100% at 50% 20%,#24435c,#0a121c)}
+.open{color:#8fc3e8}.soon{color:#7d93a8}
+.catalog h1{font-family:'Cormorant Garamond',serif;font-size:40px;color:#e6eef6}

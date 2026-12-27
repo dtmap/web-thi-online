@@ -1,1 +1,179 @@
-{"regions":[{"description":"Đòn, vai, cánh tay, quay, trụ, bàn tay — model thật, bấm chọn từng xương, kiểm tra mốc.","href":"./index.html","id":"upper-limb","nameEn":"Upper limb","nameVi":"Chi trên","status":"ready","topics":["Xương đòn","Xương vai","Xương cánh tay","Xương quay & trụ","Xương bàn tay"]},{"description":"Sọ, hàm, đốt sống cổ. Đang dựng dữ liệu từ BodyParts3D.","id":"head-neck","nameEn":"Head & neck","nameVi":"Đầu mặt cổ","status":"planned","topics":["Sọ","Xương hàm","Đốt sống cổ"]},{"description":"Đốt sống, xương sườn, xương ức. Đang dựng dữ liệu.","id":"spine-thorax","nameEn":"Spine & thorax","nameVi":"Cột sống & ngực","status":"planned","topics":["Đốt sống","Xương sườn","Xương ức"]},{"description":"Đùi, bánh chè, chày, mác, bàn chân. Đang dựng dữ liệu.","id":"lower-limb","nameEn":"Lower limb","nameVi":"Chi dưới","status":"planned","topics":["Xương đùi","Xương chày & mác","Xương bàn chân"]},{"description":"Xương chậu, cùng, cụt. Đang dựng dữ liệu.","id":"pelvis","nameEn":"Pelvis","nameVi":"Chậu","status":"planned","topics":["Xương chậu","Xương cùng"]},{"description":"Chỉ làm khi model giấy phép cho phép và tách lớp sạch. Đang khảo sát.","id":"systems","nameEn":"Muscles, nerves, vessels","nameVi":"Cơ · Thần kinh · Mạch","status":"planned","topics":["Cơ","Thần kinh","Mạch máu"]}]}
+{
+ "regions": [
+  {
+   "id": "upper-limb",
+   "nameVi": "Chi trên",
+   "nameEn": "Upper limb",
+   "status": "ready",
+   "href": "./index.html",
+   "description": "Đòn, vai, cánh tay, quay, trụ, bàn tay — model thật, bấm chọn từng xương, kiểm tra mốc.",
+   "topics": [
+    "Xương đòn",
+    "Xương vai",
+    "Xương cánh tay",
+    "Xương quay & trụ",
+    "Xương bàn tay"
+   ]
+  },
+  {
+   "id": "lower-limb",
+   "nameVi": "Chi dưới",
+   "nameEn": "Lower limb",
+   "status": "ready",
+   "href": "./index.html?system=lower-limb",
+   "description": "Đùi, bánh chè, chày, mác — model BodyParts3D, đang bổ sung bàn chân.",
+   "topics": [
+    "Xương đùi",
+    "Xương bánh chè",
+    "Xương chày & mác"
+   ]
+  },
+  {
+   "id": "head-neck",
+   "nameVi": "Đầu mặt cổ",
+   "nameEn": "Head & neck",
+   "status": "ready",
+   "href": "./index.html?system=head-neck",
+   "description": "Hộp sọ và xương hàm dưới — model thật, nội dung cần dò giáo trình.",
+   "topics": [
+    "Hộp sọ",
+    "Xương hàm dưới"
+   ]
+  },
+  {
+   "id": "spine-thorax",
+   "nameVi": "Cột sống & ngực",
+   "nameEn": "Spine & thorax",
+   "status": "ready",
+   "href": "./index.html?system=spine-thorax",
+   "description": "Lồng ngực và xương ức — đang bổ sung từng đốt sống.",
+   "topics": [
+    "Lồng ngực",
+    "Xương ức"
+   ]
+  },
+  {
+   "id": "pelvis",
+   "nameVi": "Chậu",
+   "nameEn": "Pelvis",
+   "status": "ready",
+   "href": "./index.html?system=pelvis",
+   "description": "Xương chậu và xương cùng.",
+   "topics": [
+    "Xương chậu",
+    "Xương cùng"
+   ]
+  },
+  {
+   "id": "cardiovascular",
+   "nameVi": "Tim mạch",
+   "nameEn": "Cardiovascular",
+   "status": "ready",
+   "href": "./index.html?system=cardiovascular",
+   "description": "Động mạch chủ và tĩnh mạch chủ — tim đang dựng lớp sạch.",
+   "topics": [
+    "Động mạch chủ",
+    "Tĩnh mạch chủ trên",
+    "Tĩnh mạch chủ dưới"
+   ]
+  },
+  {
+   "id": "respiratory",
+   "nameVi": "Hô hấp",
+   "nameEn": "Respiratory",
+   "status": "ready",
+   "href": "./index.html?system=respiratory",
+   "description": "Khí quản và thùy phổi trên hai bên — đang bổ sung các thùy còn lại.",
+   "topics": [
+    "Khí quản",
+    "Thùy phổi"
+   ]
+  },
+  {
+   "id": "digestive",
+   "nameVi": "Tiêu hóa",
+   "nameEn": "Digestive",
+   "status": "ready",
+   "href": "./index.html?system=digestive",
+   "description": "Thực quản, dạ dày, gan, tụy, túi mật — ruột đang dựng.",
+   "topics": [
+    "Dạ dày",
+    "Gan",
+    "Tụy",
+    "Túi mật"
+   ]
+  },
+  {
+   "id": "urinary",
+   "nameVi": "Tiết niệu",
+   "nameEn": "Urinary",
+   "status": "ready",
+   "href": "./index.html?system=urinary",
+   "description": "Thận, niệu quản, bàng quang.",
+   "topics": [
+    "Thận",
+    "Niệu quản",
+    "Bàng quang"
+   ]
+  },
+  {
+   "id": "nervous",
+   "nameVi": "Thần kinh",
+   "nameEn": "Nervous",
+   "status": "ready",
+   "href": "./index.html?system=nervous",
+   "description": "Thân não và tủy sống — não bộ đang dựng lớp sạch.",
+   "topics": [
+    "Thân não",
+    "Tủy sống"
+   ]
+  },
+  {
+   "id": "senses",
+   "nameVi": "Giác quan",
+   "nameEn": "Senses",
+   "status": "ready",
+   "href": "./index.html?system=senses",
+   "description": "Nhãn cầu và lưỡi — tai đang khảo sát model.",
+   "topics": [
+    "Nhãn cầu",
+    "Lưỡi"
+   ]
+  },
+  {
+   "id": "endocrine",
+   "nameVi": "Nội tiết",
+   "nameEn": "Endocrine",
+   "status": "ready",
+   "href": "./index.html?system=endocrine",
+   "description": "Tuyến yên và thượng thận — tuyến giáp đang khảo sát.",
+   "topics": [
+    "Tuyến yên",
+    "Thượng thận"
+   ]
+  },
+  {
+   "id": "reproductive",
+   "nameVi": "Sinh dục",
+   "nameEn": "Reproductive",
+   "status": "ready",
+   "href": "./index.html?system=reproductive",
+   "description": "Tuyến tiền liệt (model nam BodyParts3D) — cơ quan còn lại đang khảo sát.",
+   "topics": [
+    "Tuyến tiền liệt"
+   ]
+  },
+  {
+   "id": "muscle-nerve-vessel",
+   "nameVi": "Cơ · Thần kinh ngoại biên · Mạch",
+   "nameEn": "Muscles, nerves, vessels",
+   "status": "planned",
+   "description": "BodyParts3D part-of tách cơ/thần kinh ngoại biên chưa sạch — đang khảo sát, chưa mở.",
+   "topics": [
+    "Cơ",
+    "Thần kinh ngoại biên",
+    "Mạch máu"
+   ]
+  }
+ ]
+}

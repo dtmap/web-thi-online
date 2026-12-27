@@ -23,8 +23,8 @@
   ];
   var SCENE_LOADED = {};
   var IS_MOBILE = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
-  function loadScene(id, cb) {
-    var sceneId = id === 'anatomy' ? 'nihongo' : id;
+  function loadScene(id, cb) { if (cb) cb(''); return;
+    var sceneId = id;
     var key = '__DTG_SCENE_' + sceneId.toUpperCase() + (IS_MOBILE ? '_M' : '');
     if (window[key]) return cb(window[key]);
     if (SCENE_LOADED[id]) return SCENE_LOADED[id].push(cb);
