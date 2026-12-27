@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-BXDZd-Az.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CvlkRVIA.css">
+    <script type="module" crossorigin src="./assets/index-B_dO9lz6.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DgQMkBbe.css">
     <style>
       #dtg-back-lobby{
         position:fixed;left:14px;bottom:14px;z-index:9999;
@@ -23,17 +23,16 @@
       #dtg-back-lobby:hover{background:#fff}
     </style>
     <style>
-      /* Decor phòng gác mái: xanh đêm – vàng đèn, vẽ tay CSS/SVG, bỏ Mikasa */
+      /* Decor phòng gác mái: xanh đêm – vàng đèn, vẽ tay CSS/SVG */
       body{background:linear-gradient(180deg,#1b2742 0,#2c3e63 340px,#f7f1e3 341px)}
       /* Hero Làng Kana: ảnh làng đã ẩn nên nền phải là trời đêm gác mái, chữ kem mới đọc được */
-      #root div[class*="overflow-hidden"]:has(>img[alt*="Kana"]){background:linear-gradient(90deg,rgba(20,24,42,.42) 0%,rgba(20,24,42,.16) 46%,rgba(20,24,42,0) 72%),var(--dtg-hero-nihongo,none) center 42%/cover no-repeat!important;min-height:208px}
+      #root .dtg-hero-wrap{background:linear-gradient(90deg,rgba(20,24,42,.42) 0%,rgba(20,24,42,.16) 46%,rgba(20,24,42,0) 72%),var(--dtg-hero-nihongo,none) center 42%/cover no-repeat!important;min-height:208px}
       /* Gỡ lớp phủ tối + blur của bundle che ảnh Kiki, chỉ giữ vệt tối nhẹ phía chữ */
-      #root div[class*="overflow-hidden"]:has(>img[alt*="Kana"])>div{background:linear-gradient(90deg,rgba(18,22,40,.48) 0%,rgba(18,22,40,.18) 55%,rgba(18,22,40,0) 85%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-      #root div[class*="overflow-hidden"]:has(>img[alt*="Kana"]) h1{color:#fff8e6!important;text-shadow:0 2px 14px rgba(10,14,28,.55)}
-      #root div[class*="overflow-hidden"]:has(>img[alt*="Kana"]) p{text-shadow:0 1px 10px rgba(10,14,28,.6)}
+      #root .dtg-hero-wrap>div{background:linear-gradient(90deg,rgba(18,22,40,.48) 0%,rgba(18,22,40,.18) 55%,rgba(18,22,40,0) 85%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+      #root .dtg-hero-wrap h1{color:#fff8e6!important;text-shadow:0 2px 14px rgba(10,14,28,.55)}
+      #root .dtg-hero-wrap p{text-shadow:0 1px 10px rgba(10,14,28,.6)}
       /* Cửa sổ tròn decor: thu nhỏ, nằm trọn trong khung, không cắt mép */
       #dtg-attic-decor{width:min(132px,28vw)!important;right:16px!important;bottom:16px!important}
-      img[src*="mikasa" i],img[src*="village" i]{display:none!important}
       #dtg-attic-decor{position:fixed;bottom:0;right:0;z-index:40;pointer-events:none;width:min(190px,34vw);opacity:.96}
       #dtg-string-lights{opacity:.55;position:fixed;top:0;left:0;right:0;height:26px;z-index:41;pointer-events:none;
         background:radial-gradient(circle at 13px 16px,#ffd98a 0 4px,rgba(255,217,138,.35) 9px,transparent 14px) 0 0/52px 26px repeat-x}
@@ -75,30 +74,10 @@
       #root .text-sakura{color:#F3EAD8!important}
     </style>
     <script>
-      // Đổi nhãn Mikasa thành hướng gác mái, giữ nguyên cơ chế giọng đọc
+      // Decor gác mái: đèn dây + cửa sổ tròn (aria-hidden, không chữ alt)
       (function(){
-        function fix(root){
-          if(root.nodeType===1&&root.getAttribute){['aria-label','title','alt'].forEach(function(at){var v=root.getAttribute(at);if(v&&/mikasa|ミカサ/i.test(v))root.setAttribute(at,v.replace(/Nghe Mikasa chào/gi,'Nghe mèo gác mái chào').replace(/Mikasa/g,'mèo gác mái').replace(/ミカサ/g,'ねこ'))})}
-          var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;
-          while(n=w.nextNode()){
-            if(/mikasa/i.test(n.nodeValue)){
-              n.nodeValue=n.nodeValue.replace(/cùng Mikasa/gi,'dưới mái gác').replace(/giọng Mikasa/gi,'giọng đọc').replace(/Mikasa Ackerman/g,'Mèo gác mái').replace(/Mikasa/g,'Mèo gác mái').replace(/Ackerman/g,'').replace(/ミカサ/g,'ねこ');
-            }
-          }
-          if(root.querySelectorAll){
-            root.querySelectorAll('img[src*="mikasa" i]').forEach(function(i){i.remove()});
-            root.querySelectorAll('[aria-label],[title],[alt]').forEach(function(el){
-              ['aria-label','title','alt'].forEach(function(at){
-                var v=el.getAttribute(at);
-                if(v&&/mikasa|ミカサ/i.test(v))el.setAttribute(at,v.replace(/Nghe Mikasa chào/gi,'Nghe mèo gác mái chào').replace(/cùng Mikasa/gi,'dưới mái gác').replace(/giọng Mikasa/gi,'giọng đọc').replace(/Mikasa Ackerman/g,'Mèo gác mái').replace(/Mikasa/g,'mèo gác mái').replace(/Ackerman/g,'').replace(/ミカサ/g,'ねこ'));
-              });
-            });
-          }
-        }
         function start(){
-          fix(document.body);
-          new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(x){if(x.nodeType===1)fix(x);else if(x.nodeType===3&&/mikasa/i.test(x.nodeValue))fix(x.parentNode||document.body)})})}).observe(document.body,{childList:true,subtree:true});
-          var d=document.createElement('div');d.id='dtg-string-lights';document.body.appendChild(d);
+          var d=document.createElement('div');d.id='dtg-string-lights';d.setAttribute('aria-hidden','true');document.body.appendChild(d);
           var a=document.createElement('div');a.id='dtg-attic-decor';a.setAttribute('aria-hidden','true');
           a.innerHTML='<svg viewBox="0 0 300 190" xmlns="http://www.w3.org/2000/svg"><polygon points="300,0 300,170 150,0" fill="#543f2b"/><circle cx="222" cy="82" r="46" fill="#16233f"/><circle cx="238" cy="64" r="13" fill="#f6ecc8"/><circle cx="231" cy="59" r="11" fill="#16233f"/><circle cx="202" cy="68" r="2.4" fill="#fff3c9"/><circle cx="214" cy="102" r="2" fill="#fff3c9"/><circle cx="244" cy="98" r="2.4" fill="#fff3c9"/><circle cx="222" cy="82" r="46" fill="none" stroke="#7a5230" stroke-width="9"/><line x1="222" y1="36" x2="222" y2="128" stroke="#7a5230" stroke-width="6"/><line x1="176" y1="82" x2="268" y2="82" stroke="#7a5230" stroke-width="6"/></svg>';
           document.body.appendChild(a);
@@ -123,5 +102,13 @@
   <body>
     <div id="root"></div>
     <a id="dtg-back-lobby" href="../" aria-label="Về sảnh dtgetSinh">← Sảnh dtgetSinh</a>
+    <script>
+      // Từ điển + app shell offline: cache-first cho file cùng thư mục /nihongo/
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+    </script>
   </body>
 </html>
