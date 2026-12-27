@@ -78,3 +78,46 @@ body.lobby-settings-open:has(#home-container:not(.hidden)) #global-settings-wrap
 .lobby[data-slide="2"] .lobby-nav{background:rgba(255,238,214,.56);color:#3d2c1e;border-color:rgba(255,232,196,.5)}
 .lobby[data-slide="1"] .lobby-links button[aria-current="true"]{box-shadow:inset 0 -2px 0 #4e7d4a}
 .lobby[data-slide="0"] .lobby-links button[aria-current="true"],.lobby[data-slide="2"] .lobby-links button[aria-current="true"]{box-shadow:inset 0 -2px 0 #a97c3f}
+
+/* ===== Chuyen dong muot: crossfade + truot theo huong, Ken Burns, parallax, stagger ===== */
+.lobby{--px:0;--py:0}
+.lobby-scene{overflow:hidden;opacity:0;transform:translate3d(0,0,0) scale(1.015);transition:opacity .72s cubic-bezier(.22,.61,.21,1),transform .72s cubic-bezier(.22,.61,.21,1);will-change:opacity,transform}
+.lobby-scene.is-on{opacity:1;transform:translate3d(0,0,0) scale(1);z-index:0}
+.lobby-scene.is-leaving{opacity:0;z-index:0}
+.lobby-scene-inner{position:absolute;inset:-2.5%;background-position:center 42%;background-size:cover;background-repeat:no-repeat;will-change:transform,translate}
+.lobby-scene.is-on .lobby-scene-inner{animation:lobbyKenBurns 14s ease-in-out infinite alternate}
+@keyframes lobbyKenBurns{from{transform:scale(1)}to{transform:scale(1.06)}}
+@media (max-width:760px){.lobby-scene-inner{background-position:64% 42%}}
+.lobby-copy{transform:translate3d(calc(var(--px)*5px),calc(var(--py)*3px),0);transition:transform .5s cubic-bezier(.22,.61,.21,1)}
+.lobby-stagger>*{animation:lobbyFadeUp .55s cubic-bezier(.22,.61,.21,1) both}
+.lobby-stagger>*:nth-child(1){animation-delay:.02s}.lobby-stagger>*:nth-child(2){animation-delay:.08s}
+.lobby-stagger>*:nth-child(3){animation-delay:.15s}.lobby-stagger>*:nth-child(4){animation-delay:.22s}
+.lobby-stagger>*:nth-child(5){animation-delay:.29s}.lobby-stagger>*:nth-child(6){animation-delay:.36s}
+@keyframes lobbyFadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.lobby-links{position:relative}
+.lobby-links button{transition:opacity .25s ease,transform .25s ease}
+.lobby-links button[aria-current="true"]{box-shadow:none!important}
+.lobby-underline{position:absolute;left:0;bottom:-1px;height:2px;border-radius:99px;background:#a97c3f;pointer-events:none;transition:transform .48s cubic-bezier(.22,.61,.21,1),width .48s cubic-bezier(.22,.61,.21,1),background .5s ease;will-change:transform,width}
+.lobby[data-slide="1"] .lobby-underline{background:#4e7d4a}
+.lobby-enter{transition:transform .22s cubic-bezier(.22,.61,.21,1),box-shadow .22s ease}
+.lobby-enter:hover{transform:translateY(-2px) scale(1.02)}
+.lobby-enter:active{transform:scale(.97)}
+.lobby-more{transition:opacity .22s ease,transform .22s ease}
+.lobby-more:hover{transform:translateX(3px)}
+.lobby-arrow{transition:transform .28s cubic-bezier(.22,.61,.21,1),opacity .28s ease}
+#lobby-prev:hover{transform:translateX(-5px)}#lobby-next:hover{transform:translateX(5px)}
+.lobby-arrow:active{transform:scale(.94)}
+.lobby-dots button{transition:width .4s cubic-bezier(.22,.61,.21,1),background .3s ease,transform .3s ease}
+.lobby-dots button:hover{transform:scale(1.35)}
+.lobby-dots button[aria-current="true"]{width:22px}
+.lobby-icon-btn,.lobby-user{transition:background .25s ease,transform .25s ease,opacity .25s ease}
+.lobby-icon-btn:hover{transform:translateY(-1px)}.lobby-icon-btn:active,.lobby-user:active{transform:scale(.94)}
+.lobby-enter-fade{position:fixed;inset:0;z-index:90;background:#1c2418;opacity:0;pointer-events:none;transition:opacity .24s ease}
+.lobby-enter-fade.is-on{opacity:1;pointer-events:auto}
+#home-container:not(.hidden) .lobby-main{animation:lobbyReturn .5s cubic-bezier(.22,.61,.21,1) both}
+@keyframes lobbyReturn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){
+.lobby-scene,.lobby-copy,.lobby-underline,.lobby-enter,.lobby-more,.lobby-arrow,.lobby-dots button,.lobby-links button,.lobby-icon-btn,.lobby-user{transition:none!important}
+.lobby-scene.is-on .lobby-scene-inner,.lobby-stagger>*,#home-container:not(.hidden) .lobby-main{animation:none!important}
+.lobby-scene{transform:none}.lobby-copy{transform:none}
+}
