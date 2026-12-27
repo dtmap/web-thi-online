@@ -34,7 +34,7 @@ function renderList(filter = '') {
   const q = fold(filter.trim());
   const list = $('bone-list'); list.innerHTML = '';
   for (const b of bones) {
-    const hay = fold(`${b.nameVi} ${b.nameLatin} ${b.landmarks.join(' ')}`);
+    const hay = fold(`${b.nameVi} ${b.nameLatin} ${b.landmarks.map((m) => m.nameVi || m).join(' ')}`);
     if (!q || hay.includes(q)) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -66,7 +66,7 @@ function showInfo(b, part) {
     : b.description;
   const c = $('bone-clinical');
   c.hidden = !b.clinical || !!part; c.textContent = b.clinical ? 'Lâm sàng: ' + b.clinical : '';
-  $('bone-landmarks').innerHTML = b.landmarks.map((m) => `<li>${m}</li>`).join('');
+  renderLandmarks(b);
   renderPartList(b);
 }
 
@@ -128,6 +128,106 @@ function pick(boneId, partId, source) {
   setStatus(`Đang xem: ${selectedPart ? selectedPart.nameVi : b.nameVi} (${selectedPart ? selectedPart.nameLatin : b.nameLatin})`);
 }
 
+
+// --- Mốc giải phẫu: bấm mốc -> điểm sáng trên bề mặt + camera khung xương ---
+let landmarkMarker = null, activeLandmark = null;
+function renderLandmarks(b) {
+  const box = $('bone-landmarks'); box.innerHTML = '';
+  $('landmark-info').hidden = true; activeLandmark = null;
+  if (!b.landmarks?.length) { box.innerHTML = '<p class="muted">Chưa soạn mốc cho cấu trúc này.</p>'; return; }
+  for (const m of b.landmarks) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'landmark-btn';
+    btn.textContent = (m.nameVi || m) + (m.nameLatin ? ` · ${m.nameLatin}` : '');
+    btn.setAttribute('aria-current', 'false');
+    btn.addEventListener('click', () => pickLandmark(b, m, btn));
+    box.appendChild(btn);
+  }
+}
+function pickLandmark(b, m, btn) {
+  activeLandmark = m;
+  for (const el of $('bone-landmarks').children) el.setAttribute('aria-current', String(el === btn));
+  const info = $('landmark-info');
+  info.hidden = false;
+  info.innerHTML = '';
+  const t = document.createElement('strong'); t.textContent = `${m.nameVi || m}${m.nameLatin ? ' · ' + m.nameLatin : ''}`;
+  const d = document.createElement('p'); d.textContent = m.desc || 'Mô tả đang soạn theo giáo trình.';
+  info.append(t, d);
+  if (m.needsCheck) { const n = document.createElement('p'); n.className = 'muted'; n.textContent = 'Vị trí điểm mốc cần kiểm tra với giáo trình/model.'; info.appendChild(n); }
+  if (!sceneRefs || !THREE || !m.anchor) { setStatus(`Mốc: ${m.nameVi || m} (model chưa tải xong nên chưa đánh dấu điểm).`); return; }
+  const objs = [...meshes.entries()].filter(([k]) => k === b.id || k.startsWith(b.id + ':')).map(([, o]) => o);
+  if (!objs.length) { setStatus(`Mốc: ${m.nameVi || m} (chưa có model để đánh dấu).`); return; }
+  const box = new THREE.Box3();
+  for (const o of objs) box.union(new THREE.Box3().setFromObject(o));
+  const min = box.min, size = box.getSize(new THREE.Vector3());
+  const point = new THREE.Vector3(min.x + m.anchor[0] * size.x, min.y + m.anchor[1] * size.y, min.z + m.anchor[2] * size.z);
+  if (!landmarkMarker) {
+    landmarkMarker = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffb454, depthTest: false, transparent: true, opacity: 0.95 }));
+    landmarkMarker.renderOrder = 10;
+    sceneRefs.scene.add(landmarkMarker);
+  }
+  landmarkMarker.visible = true;
+  landmarkMarker.position.copy(point);
+  landmarkMarker.scale.setScalar(Math.max(size.length() * 0.035, 2.5));
+  const center = box.getCenter(new THREE.Vector3());
+  const dir = sceneRefs.camera.position.clone().sub(sceneRefs.controls.target).normalize();
+  sceneRefs.controls.target.copy(point);
+  sceneRefs.camera.position.copy(point).add(dir.multiplyScalar(Math.max(size.length() * 1.15, 90)));
+  setStatus(`Mốc: ${m.nameVi || m} — điểm cam trên ${b.nameVi}.`);
+}
+// --- Góc nhìn atlas: Trước/Sau/Bên/Trong + thu phóng + sáng/tối + toàn màn hình ---
+function setView(name) {
+  if (!sceneRefs) { setStatus('Model chưa tải xong.'); return; }
+  const { camera, controls } = sceneRefs;
+  const dist = camera.position.distanceTo(controls.target) || 600;
+  const dirs = { front: [0, 0, 1], back: [0, 0, -1], lateral: [-1, 0, 0], medial: [1, 0, 0] };
+  const d = dirs[name] || dirs.front;
+  camera.position.set(controls.target.x + d[0] * dist, controls.target.y + d[1] * dist, controls.target.z + d[2] * dist);
+  camera.up.set(0, 1, 0); camera.lookAt(controls.target);
+  scheduleLabels(true);
+}
+for (const btn of document.querySelectorAll('[data-view]')) btn.addEventListener('click', () => setView(btn.dataset.view));
+function zoomBy(f) {
+  if (!sceneRefs) return;
+  const { camera, controls } = sceneRefs;
+  const v = camera.position.clone().sub(controls.target).multiplyScalar(f);
+  camera.position.copy(controls.target).add(v);
+}
+$('btn-zoom-in')?.addEventListener('click', () => zoomBy(0.8));
+$('btn-zoom-out')?.addEventListener('click', () => zoomBy(1.25));
+$('btn-theme')?.addEventListener('click', (e) => {
+  const light = document.body.classList.toggle('light');
+  e.currentTarget.textContent = light ? 'Tối' : 'Sáng';
+  e.currentTarget.setAttribute('aria-pressed', String(light));
+});
+$('btn-full')?.addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else stage.requestFullscreen?.();
+});
+for (const btn of document.querySelectorAll('[data-syslayer]')) {
+  btn.addEventListener('click', () => {
+    const k = btn.dataset.syslayer; layers[k] = !layers[k];
+    btn.setAttribute('aria-pressed', String(layers[k])); highlight();
+  });
+}
+// --- Cây vùng/hệ bên trái ---
+async function renderRegionTree(current) {
+  try {
+    const data = await fetch('./regions.json').then((r) => r.json());
+    const regions = data.regions || data;
+    const nav = $('region-tree'); nav.innerHTML = '<strong>Vùng / hệ</strong>';
+    for (const r of regions) {
+      const a = document.createElement('a');
+      a.textContent = r.nameVi || r.name || r.id;
+      a.href = r.href || `./index.html?system=${encodeURIComponent(r.id)}`;
+      if (r.id === current) a.setAttribute('aria-current', 'page');
+      if (r.status && r.status !== 'ready') a.textContent += ' · đang dựng';
+      nav.appendChild(a);
+    }
+  } catch { /* catalog vẫn vào được từ sảnh */ }
+}
+
 // --- Quiz: 3 kiểu câu (bấm mốc/xương, gọi tên phần tô sáng, trắc nghiệm chữ) + tổng kết ---
 const shuffle = (arr) => arr.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 const sample = (arr, n, exclude) => shuffle(arr.filter((x) => x !== exclude)).slice(0, n);
@@ -151,7 +251,7 @@ function buildQuiz() {
       options: shuffle([t.label, ...wrong]),
     };
   });
-  const mcPool = bones.flatMap((b) => b.landmarks.map((m) => ({ b, m })));
+  const mcPool = bones.flatMap((b) => b.landmarks.map((m) => ({ b, m: m.nameVi || m })));
   const mcQs = sample(mcPool, 3).map(({ b, m }) => ({
     type: 'mc', bone: b, part: null, targetKey: b.id,
     prompt: `Mốc “${m}” thuộc xương nào?`, answerLabel: b.nameVi,
@@ -372,9 +472,10 @@ async function init3D() {
     camera.position.copy(HOME);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = !reduced;
-    scene.add(new THREE.HemisphereLight(0xfff6e0, 0xcbb894, 1.15));
+    scene.add(new THREE.HemisphereLight(0xfff6e0, 0x33424e, 1.05));
     const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(2, 3, 4); scene.add(key);
     const fill = new THREE.DirectionalLight(0xffe9c9, 0.5); fill.position.set(-3, -1, -2); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0x9fc8e8, 0.9); rim.position.set(-2, 2, -4); scene.add(rim);
     const root = new THREE.Group(); scene.add(root);
     const skinShell = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 1.5, 8, 24),
       new THREE.MeshStandardMaterial({ color: 0xd9a98a, transparent: true, opacity: 0.08, roughness: 0.8, depthWrite: false }));
@@ -440,7 +541,7 @@ async function loadModels(onlyMissing = false) {
         obj.traverse((n) => {
           if (n.isMesh) {
             n.userData = { boneId: job.boneId, partId: job.partId, key: job.key };
-            n.material = new THREE.MeshStandardMaterial({ color: bones.find((x) => x.id === job.boneId)?.color || 0xf3ead8, roughness: 0.65, metalness: 0.02 });
+            n.material = new THREE.MeshStandardMaterial({ color: bones.find((x) => x.id === job.boneId)?.color || 0xf3ead8, roughness: 0.52, metalness: 0.02 });
           }
         });
         root.add(wrap); meshes.set(job.key, wrap); missing.delete(job.key);
@@ -487,6 +588,7 @@ try {
     bones = data.bones.map((b) => ({ ...b, layer: 'bone' }));
   }
   handParts = bones.find((b) => b.id === 'hand')?.parts || [];
+  renderRegionTree(systemId || 'upper-limb');
   renderList();
   pick(bones.find((b) => b.id === 'humerus')?.id || bones[0]?.id, null, 'init');
   setStatus('Đang tải mô hình…');

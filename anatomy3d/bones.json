@@ -5,9 +5,90 @@
    "description": "Xương dài hình chữ S, nối xương ức với mỏm cùng vai, là xương dài duy nhất nằm ngang.",
    "id": "clavicle",
    "landmarks": [
-    "Đầu ức",
-    "Đầu cùng vai",
-    "Củ nón"
+    {
+     "nameVi": "Đầu ức",
+     "nameLatin": "Extremitas sternalis",
+     "desc": "Đầu trong, khớp với cán xương ức và sụn sườn 1; tròn và to hơn đầu ngoài.",
+     "anchor": [
+      0.97,
+      0.45,
+      0.55
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Đầu cùng vai",
+     "nameLatin": "Extremitas acromialis",
+     "desc": "Đầu ngoài dẹt, khớp với mỏm cùng vai của xương vai.",
+     "anchor": [
+      0.03,
+      0.6,
+      0.45
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Thân xương đòn",
+     "nameLatin": "Corpus claviculae",
+     "desc": "Phần giữa hình chữ S: 2/3 trong lồi ra trước, 1/3 ngoài lõm ra trước.",
+     "anchor": [
+      0.5,
+      0.55,
+      0.75
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Củ nón",
+     "nameLatin": "Tuberculum conoideum",
+     "desc": "Lồi ở mặt dưới đầu ngoài, nơi bám dây chằng nón.",
+     "anchor": [
+      0.16,
+      0.15,
+      0.35
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Đường thang",
+     "nameLatin": "Linea trapezoidea",
+     "desc": "Gờ ở mặt dưới đầu ngoài, nơi bám dây chằng thang.",
+     "anchor": [
+      0.1,
+      0.2,
+      0.6
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Rãnh cơ dưới đòn",
+     "nameLatin": "Sulcus musculi subclavii",
+     "desc": "Rãnh mặt dưới thân xương, nơi bám cơ dưới đòn.",
+     "anchor": [
+      0.45,
+      0.1,
+      0.5
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Ấn dây chằng sườn-đòn",
+     "nameLatin": "Impressio ligamenti costoclavicularis",
+     "desc": "Vùng ráp mặt dưới đầu trong, nơi bám dây chằng sườn-đòn.",
+     "anchor": [
+      0.85,
+      0.1,
+      0.45
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    }
    ],
    "model": "models/clavicle.obj",
    "nameLatin": "Clavicula",
@@ -19,10 +100,90 @@
    "description": "Xương dẹt hình tam giác ở mặt sau lồng ngực; ổ chảo khớp với chỏm xương cánh tay.",
    "id": "scapula",
    "landmarks": [
-    "Mỏm quạ (processus coracoideus)",
-    "Mỏm cùng vai (acromion)",
-    "Ổ chảo (cavitas glenoidalis)",
-    "Gai vai (spina scapulae)"
+    {
+     "nameVi": "Mỏm quạ",
+     "nameLatin": "Processus coracoideus",
+     "desc": "Mỏm cong ra trước trên ổ chảo; bám cơ ngực bé, đầu ngắn nhị đầu, cơ quạ-cánh tay.",
+     "anchor": [
+      0.15,
+      0.82,
+      0.95
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Mỏm cùng vai",
+     "nameLatin": "Acromion",
+     "desc": "Phần tận cùng của gai vai, khớp đầu ngoài xương đòn, tạo mái trên khớp vai.",
+     "anchor": [
+      0.05,
+      0.95,
+      0.55
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Ổ chảo",
+     "nameLatin": "Cavitas glenoidalis",
+     "desc": "Hố nông ở góc ngoài, khớp chỏm xương cánh tay.",
+     "anchor": [
+      0.08,
+      0.72,
+      0.5
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Gai vai",
+     "nameLatin": "Spina scapulae",
+     "desc": "Gờ xương mặt sau, chia hố trên gai và hố dưới gai.",
+     "anchor": [
+      0.55,
+      0.8,
+      0.08
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Hố trên gai",
+     "nameLatin": "Fossa supraspinata",
+     "desc": "Hố phía trên gai vai, chứa cơ trên gai.",
+     "anchor": [
+      0.6,
+      0.9,
+      0.12
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Hố dưới gai",
+     "nameLatin": "Fossa infraspinata",
+     "desc": "Hố rộng phía dưới gai vai, chứa cơ dưới gai.",
+     "anchor": [
+      0.6,
+      0.45,
+      0.1
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Góc dưới",
+     "nameLatin": "Angulus inferior",
+     "desc": "Góc dưới cùng của xương vai, mốc mức đốt sống ngực 7.",
+     "anchor": [
+      0.75,
+      0.03,
+      0.3
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    }
    ],
    "model": "models/scapula.obj",
    "nameLatin": "Scapula",
@@ -34,15 +195,126 @@
    "description": "Xương dài của cánh tay. Đầu trên có chỏm khớp ổ chảo, củ lớn và củ bé; thân có rãnh xoắn chứa thần kinh quay; đầu dưới có ròng rọc khớp xương trụ và chỏm con khớp xương quay.",
    "id": "humerus",
    "landmarks": [
-    "Chỏm (caput humeri)",
-    "Củ lớn (tuberculum majus)",
-    "Củ bé (tuberculum minus)",
-    "Rãnh gian củ",
-    "Lồi củ delta",
-    "Rãnh xoắn (sulcus nervi radialis)",
-    "Ròng rọc (trochlea)",
-    "Chỏm con (capitulum)",
-    "Mỏm trên lồi cầu trong/ngoài"
+    {
+     "nameVi": "Chỏm xương cánh tay",
+     "nameLatin": "Caput humeri",
+     "desc": "Mặt khớp cầu hướng vào trong, khớp ổ chảo xương vai.",
+     "anchor": [
+      0.85,
+      0.96,
+      0.5
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Củ lớn",
+     "nameLatin": "Tuberculum majus",
+     "desc": "Lồi ngoài đầu trên, bám cơ trên gai, dưới gai, tròn bé.",
+     "anchor": [
+      0.15,
+      0.93,
+      0.55
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Củ bé",
+     "nameLatin": "Tuberculum minus",
+     "desc": "Lồi trước đầu trên, bám cơ dưới vai.",
+     "anchor": [
+      0.55,
+      0.9,
+      0.9
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Rãnh gian củ",
+     "nameLatin": "Sulcus intertubercularis",
+     "desc": "Rãnh giữa củ lớn và củ bé, chứa gân đầu dài cơ nhị đầu.",
+     "anchor": [
+      0.35,
+      0.88,
+      0.95
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Lồi củ delta",
+     "nameLatin": "Tuberositas deltoidea",
+     "desc": "Vùng ráp giữa thân mặt ngoài, nơi bám cơ delta.",
+     "anchor": [
+      0.2,
+      0.62,
+      0.7
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Rãnh xoắn",
+     "nameLatin": "Sulcus nervi radialis",
+     "desc": "Rãnh mặt sau thân xương, chứa thần kinh quay và động mạch cánh tay sâu.",
+     "anchor": [
+      0.5,
+      0.55,
+      0.08
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Ròng rọc",
+     "nameLatin": "Trochlea humeri",
+     "desc": "Mặt khớp trong đầu dưới, khớp khuyết ròng rọc xương trụ.",
+     "anchor": [
+      0.7,
+      0.04,
+      0.55
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Chỏm con",
+     "nameLatin": "Capitulum humeri",
+     "desc": "Mặt khớp cầu ngoài đầu dưới, khớp chỏm xương quay.",
+     "anchor": [
+      0.3,
+      0.05,
+      0.6
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Mỏm trên lồi cầu trong",
+     "nameLatin": "Epicondylus medialis",
+     "desc": "Lồi trong đầu dưới, bám nhóm cơ gấp cẳng tay; thần kinh trụ đi phía sau.",
+     "anchor": [
+      0.95,
+      0.08,
+      0.35
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Mỏm trên lồi cầu ngoài",
+     "nameLatin": "Epicondylus lateralis",
+     "desc": "Lồi ngoài đầu dưới, bám nhóm cơ duỗi cẳng tay.",
+     "anchor": [
+      0.05,
+      0.09,
+      0.4
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    }
    ],
    "model": "models/humerus.obj",
    "nameLatin": "Humerus",
@@ -54,9 +326,54 @@
    "description": "Xương ngoài của cẳng tay; đầu trên nhỏ xoay quanh xương trụ khi sấp/ngửa, đầu dưới lớn tham gia khớp cổ tay.",
    "id": "radius",
    "landmarks": [
-    "Chỏm quay",
-    "Lồi củ quay",
-    "Mỏm trâm quay"
+    {
+     "nameVi": "Chỏm quay",
+     "nameLatin": "Caput radii",
+     "desc": "Đầu trên hình đĩa, khớp chỏm con xương cánh tay và khuyết quay xương trụ.",
+     "anchor": [
+      0.5,
+      0.97,
+      0.5
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Lồi củ quay",
+     "nameLatin": "Tuberositas radii",
+     "desc": "Lồi mặt trong dưới cổ xương, nơi bám gân cơ nhị đầu.",
+     "anchor": [
+      0.85,
+      0.88,
+      0.55
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Mỏm trâm quay",
+     "nameLatin": "Processus styloideus radii",
+     "desc": "Mỏm nhọn đầu dưới phía ngoài, thấp hơn mỏm trâm trụ.",
+     "anchor": [
+      0.08,
+      0.02,
+      0.5
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Khuyết trụ",
+     "nameLatin": "Incisura ulnaris",
+     "desc": "Khuyết mặt trong đầu dưới, khớp đầu xương trụ.",
+     "anchor": [
+      0.92,
+      0.06,
+      0.5
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    }
    ],
    "model": "models/radius.obj",
    "nameLatin": "Radius",
@@ -68,9 +385,54 @@
    "description": "Xương trong của cẳng tay; đầu trên có mỏm khuỷu và mỏm vẹt tạo khuyết ròng rọc khớp xương cánh tay.",
    "id": "ulna",
    "landmarks": [
-    "Mỏm khuỷu (olecranon)",
-    "Mỏm vẹt (processus coronoideus)",
-    "Mỏm trâm trụ"
+    {
+     "nameVi": "Mỏm khuỷu",
+     "nameLatin": "Olecranon",
+     "desc": "Mỏm sau đầu trên, tạo điểm nhọn khuỷu tay, bám cơ tam đầu.",
+     "anchor": [
+      0.5,
+      0.97,
+      0.08
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Mỏm vẹt",
+     "nameLatin": "Processus coronoideus",
+     "desc": "Mỏm trước đầu trên, cùng mỏm khuỷu tạo khuyết ròng rọc.",
+     "anchor": [
+      0.5,
+      0.9,
+      0.9
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Khuyết ròng rọc",
+     "nameLatin": "Incisura trochlearis",
+     "desc": "Khuyết lớn đầu trên, khớp ròng rọc xương cánh tay.",
+     "anchor": [
+      0.5,
+      0.93,
+      0.5
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Mỏm trâm trụ",
+     "nameLatin": "Processus styloideus ulnae",
+     "desc": "Mỏm nhỏ đầu dưới phía trong-sau.",
+     "anchor": [
+      0.85,
+      0.02,
+      0.3
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    }
    ],
    "model": "models/ulna.obj",
    "nameLatin": "Ulna",
@@ -82,10 +444,54 @@
    "description": "Gồm 8 xương cổ tay (2 hàng), 5 xương bàn tay và 14 xương đốt ngón tay.",
    "id": "hand",
    "landmarks": [
-    "Xương thuyền (scaphoideum)",
-    "Xương nguyệt (lunatum)",
-    "Xương bàn I–V",
-    "Đốt gần/giữa/xa"
+    {
+     "nameVi": "Xương thuyền",
+     "nameLatin": "Os scaphoideum",
+     "desc": "Xương cổ tay hàng gần phía quay, hay gãy khi ngã chống tay.",
+     "anchor": [
+      0.15,
+      0.85,
+      0.6
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Xương nguyệt",
+     "nameLatin": "Os lunatum",
+     "desc": "Xương cổ tay hàng gần ở giữa, khớp đầu dưới xương quay.",
+     "anchor": [
+      0.45,
+      0.88,
+      0.5
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Xương bàn I",
+     "nameLatin": "Os metacarpi I",
+     "desc": "Xương bàn của ngón cái, khớp xương thang tạo khớp yên.",
+     "anchor": [
+      0.08,
+      0.55,
+      0.65
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    },
+    {
+     "nameVi": "Đốt ngón",
+     "nameLatin": "Phalanges",
+     "desc": "14 đốt: ngón cái 2 đốt, bốn ngón còn lại mỗi ngón 3 đốt.",
+     "anchor": [
+      0.5,
+      0.15,
+      0.5
+     ],
+     "needsCheck": true,
+     "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+    }
    ],
    "model": "models/hand.obj",
    "nameLatin": "Ossa manus",
