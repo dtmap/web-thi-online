@@ -389,7 +389,8 @@ export function initWrongNotebook() {
   if (!window.__dtgetsinhWrongNotebookListener) {
     window.__dtgetsinhWrongNotebookListener = true;
     window.addEventListener('dtgetsinh:exam-submitted', (event) => {
-      const { examTitle, wrongQuestions = [], correctQuestions = [] } = event.detail || {};
+      const { examTitle, wrongQuestions = [], correctQuestions = [], isPreview, isGuestTrial } = event.detail || {};
+      if (isPreview || isGuestTrial) return; // preview/guest không ghi sổ tay SRS
       loadNotebookFromStorage();
 
       // Làm đúng khi ôn lại: giãn lịch SRS 1→3→7→14→30 ngày thay vì xóa ngay,

@@ -1,0 +1,419 @@
+{
+ "bones": [
+  {
+   "clinical": "Gãy xương đòn hay gặp khi ngã chống tay; đoạn giữa là vị trí gãy thường gặp nhất.",
+   "description": "Xương dài hình chữ S, nối xương ức với mỏm cùng vai, là xương dài duy nhất nằm ngang.",
+   "id": "clavicle",
+   "landmarks": [
+    "Đầu ức",
+    "Đầu cùng vai",
+    "Củ nón"
+   ],
+   "model": "models/clavicle.obj",
+   "nameLatin": "Clavicula",
+   "nameVi": "Xương đòn",
+   "needsCheck": true
+  },
+  {
+   "clinical": "Mỏm quạ là mốc sờ và là nơi bám cơ quạ-cánh tay, đầu ngắn cơ nhị đầu và cơ ngực bé.",
+   "description": "Xương dẹt hình tam giác ở mặt sau lồng ngực; ổ chảo khớp với chỏm xương cánh tay.",
+   "id": "scapula",
+   "landmarks": [
+    "Mỏm quạ (processus coracoideus)",
+    "Mỏm cùng vai (acromion)",
+    "Ổ chảo (cavitas glenoidalis)",
+    "Gai vai (spina scapulae)"
+   ],
+   "model": "models/scapula.obj",
+   "nameLatin": "Scapula",
+   "nameVi": "Xương vai",
+   "needsCheck": true
+  },
+  {
+   "clinical": "Gãy thân xương cánh tay có thể tổn thương thần kinh quay trong rãnh xoắn, gây yếu duỗi cổ tay (bàn tay rủ). Gãy trên lồi cầu ở trẻ em cần theo dõi mạch cánh tay.",
+   "description": "Xương dài của cánh tay. Đầu trên có chỏm khớp ổ chảo, củ lớn và củ bé; thân có rãnh xoắn chứa thần kinh quay; đầu dưới có ròng rọc khớp xương trụ và chỏm con khớp xương quay.",
+   "id": "humerus",
+   "landmarks": [
+    "Chỏm (caput humeri)",
+    "Củ lớn (tuberculum majus)",
+    "Củ bé (tuberculum minus)",
+    "Rãnh gian củ",
+    "Lồi củ delta",
+    "Rãnh xoắn (sulcus nervi radialis)",
+    "Ròng rọc (trochlea)",
+    "Chỏm con (capitulum)",
+    "Mỏm trên lồi cầu trong/ngoài"
+   ],
+   "model": "models/humerus.obj",
+   "nameLatin": "Humerus",
+   "nameVi": "Xương cánh tay",
+   "needsCheck": false
+  },
+  {
+   "clinical": "Gãy Colles ở đầu dưới xương quay gây biến dạng 'dĩa ăn' (dinner fork) sau ngã chống tay duỗi.",
+   "description": "Xương ngoài của cẳng tay; đầu trên nhỏ xoay quanh xương trụ khi sấp/ngửa, đầu dưới lớn tham gia khớp cổ tay.",
+   "id": "radius",
+   "landmarks": [
+    "Chỏm quay",
+    "Lồi củ quay",
+    "Mỏm trâm quay"
+   ],
+   "model": "models/radius.obj",
+   "nameLatin": "Radius",
+   "nameVi": "Xương quay",
+   "needsCheck": true
+  },
+  {
+   "clinical": "Thần kinh trụ đi sau mỏm trên lồi cầu trong, dễ tổn thương gây tê ngón út và yếu cơ nội tại bàn tay.",
+   "description": "Xương trong của cẳng tay; đầu trên có mỏm khuỷu và mỏm vẹt tạo khuyết ròng rọc khớp xương cánh tay.",
+   "id": "ulna",
+   "landmarks": [
+    "Mỏm khuỷu (olecranon)",
+    "Mỏm vẹt (processus coronoideus)",
+    "Mỏm trâm trụ"
+   ],
+   "model": "models/ulna.obj",
+   "nameLatin": "Ulna",
+   "nameVi": "Xương trụ",
+   "needsCheck": true
+  },
+  {
+   "clinical": "Gãy xương thuyền (scaphoid) dễ bị bỏ sót trên X-quang sớm và có nguy cơ hoại tử vô mạch cực gần.",
+   "description": "Gồm 8 xương cổ tay (2 hàng), 5 xương bàn tay và 14 xương đốt ngón tay.",
+   "id": "hand",
+   "landmarks": [
+    "Xương thuyền (scaphoideum)",
+    "Xương nguyệt (lunatum)",
+    "Xương bàn I–V",
+    "Đốt gần/giữa/xa"
+   ],
+   "model": "models/hand.obj",
+   "nameLatin": "Ossa manus",
+   "nameVi": "Xương bàn tay và ngón tay",
+   "needsCheck": true,
+   "parts": [
+    {
+     "id": "scaphoid",
+     "nameVi": "Xương thuyền",
+     "nameLatin": "Os scaphoideum",
+     "nameEn": "right scaphoid",
+     "group": "carpal",
+     "model": "models/hand/scaphoid.obj",
+     "source": "BP9926 partof_BP3D_4.0_obj_99/FJ3383.obj",
+     "vertices": 195,
+     "faces": 322
+    },
+    {
+     "id": "lunate",
+     "nameVi": "Xương nguyệt",
+     "nameLatin": "Os lunatum",
+     "nameEn": "right lunate",
+     "group": "carpal",
+     "model": "models/hand/lunate.obj",
+     "source": "BP10233 partof_BP3D_4.0_obj_99/FJ3374.obj",
+     "vertices": 196,
+     "faces": 332
+    },
+    {
+     "id": "triquetral",
+     "nameVi": "Xương tháp",
+     "nameLatin": "Os triquetrum",
+     "nameEn": "right triquetral",
+     "group": "carpal",
+     "model": "models/hand/triquetral.obj",
+     "source": "BP9704 partof_BP3D_4.0_obj_99/FJ3390.obj",
+     "vertices": 139,
+     "faces": 170
+    },
+    {
+     "id": "pisiform",
+     "nameVi": "Xương đậu",
+     "nameLatin": "Os pisiforme",
+     "nameEn": "right pisiform",
+     "group": "carpal",
+     "model": "models/hand/pisiform.obj",
+     "source": "BP9957 partof_BP3D_4.0_obj_99/FJ3382.obj",
+     "vertices": 110,
+     "faces": 190
+    },
+    {
+     "id": "trapezium",
+     "nameVi": "Xương thang",
+     "nameLatin": "Os trapezium",
+     "nameEn": "right trapezium",
+     "group": "carpal",
+     "model": "models/hand/trapezium.obj",
+     "source": "BP9841 partof_BP3D_4.0_obj_99/FJ3388.obj",
+     "vertices": 277,
+     "faces": 434
+    },
+    {
+     "id": "trapezoid",
+     "nameVi": "Xương thê",
+     "nameLatin": "Os trapezoideum",
+     "nameEn": "right trapezoid",
+     "group": "carpal",
+     "model": "models/hand/trapezoid.obj",
+     "source": "BP9408 partof_BP3D_4.0_obj_99/FJ3389.obj",
+     "vertices": 271,
+     "faces": 360
+    },
+    {
+     "id": "capitate",
+     "nameVi": "Xương cả",
+     "nameLatin": "Os capitatum",
+     "nameEn": "right capitate",
+     "group": "carpal",
+     "model": "models/hand/capitate.obj",
+     "source": "BP9824 partof_BP3D_4.0_obj_99/FJ3361.obj",
+     "vertices": 256,
+     "faces": 428
+    },
+    {
+     "id": "hamate",
+     "nameVi": "Xương móc",
+     "nameLatin": "Os hamatum",
+     "nameEn": "right hamate",
+     "group": "carpal",
+     "model": "models/hand/hamate.obj",
+     "source": "BP10220 partof_BP3D_4.0_obj_99/FJ3367.obj",
+     "vertices": 335,
+     "faces": 522
+    },
+    {
+     "id": "metacarpal-1",
+     "nameVi": "Xương bàn I",
+     "nameLatin": "Os metacarpi I",
+     "nameEn": "right first metacarpal bone",
+     "group": "metacarpal",
+     "model": "models/hand/metacarpal-1.obj",
+     "source": "BP9833 partof_BP3D_4.0_obj_99/FJ3350.obj",
+     "vertices": 307,
+     "faces": 566
+    },
+    {
+     "id": "metacarpal-2",
+     "nameVi": "Xương bàn II",
+     "nameLatin": "Os metacarpi II",
+     "nameEn": "right second metacarpal bone",
+     "group": "metacarpal",
+     "model": "models/hand/metacarpal-2.obj",
+     "source": "BP9671 partof_BP3D_4.0_obj_99/FJ3352.obj",
+     "vertices": 418,
+     "faces": 748
+    },
+    {
+     "id": "metacarpal-3",
+     "nameVi": "Xương bàn III",
+     "nameLatin": "Os metacarpi III",
+     "nameEn": "right third metacarpal bone",
+     "group": "metacarpal",
+     "model": "models/hand/metacarpal-3.obj",
+     "source": "BP9877 partof_BP3D_4.0_obj_99/FJ3354.obj",
+     "vertices": 404,
+     "faces": 702
+    },
+    {
+     "id": "metacarpal-4",
+     "nameVi": "Xương bàn IV",
+     "nameLatin": "Os metacarpi IV",
+     "nameEn": "right fourth metacarpal bone",
+     "group": "metacarpal",
+     "model": "models/hand/metacarpal-4.obj",
+     "source": "BP9775 partof_BP3D_4.0_obj_99/FJ3356.obj",
+     "vertices": 340,
+     "faces": 536
+    },
+    {
+     "id": "metacarpal-5",
+     "nameVi": "Xương bàn V",
+     "nameLatin": "Os metacarpi V",
+     "nameEn": "right fifth metacarpal bone",
+     "group": "metacarpal",
+     "model": "models/hand/metacarpal-5.obj",
+     "source": "BP10056 partof_BP3D_4.0_obj_99/FJ3358.obj",
+     "vertices": 279,
+     "faces": 506
+    },
+    {
+     "id": "phalanx-proximal-1",
+     "nameVi": "Đốt gần ngón I (ngón cái)",
+     "nameLatin": "Phalanx proximalis digiti I",
+     "nameEn": "proximal phalanx of right thumb",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-proximal-1.obj",
+     "source": "BP9557 partof_BP3D_4.0_obj_99/FJ3327.obj",
+     "vertices": 197,
+     "faces": 318
+    },
+    {
+     "id": "phalanx-distal-1",
+     "nameVi": "Đốt xa ngón I (ngón cái)",
+     "nameLatin": "Phalanx distalis digiti I",
+     "nameEn": "distal phalanx of right thumb",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-distal-1.obj",
+     "source": "BP9772 partof_BP3D_4.0_obj_99/FJ3198.obj",
+     "vertices": 187,
+     "faces": 240
+    },
+    {
+     "id": "phalanx-proximal-2",
+     "nameVi": "Đốt gần ngón II (ngón trỏ)",
+     "nameLatin": "Phalanx proximalis digiti II",
+     "nameEn": "proximal phalanx of right index finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-proximal-2.obj",
+     "source": "BP10051 partof_BP3D_4.0_obj_99/FJ3322.obj",
+     "vertices": 226,
+     "faces": 386
+    },
+    {
+     "id": "phalanx-middle-2",
+     "nameVi": "Đốt giữa ngón II (ngón trỏ)",
+     "nameLatin": "Phalanx media digiti II",
+     "nameEn": "middle phalanx of right index finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-middle-2.obj",
+     "source": "BP9821 partof_BP3D_4.0_obj_99/FJ3303.obj",
+     "vertices": 190,
+     "faces": 264
+    },
+    {
+     "id": "phalanx-distal-2",
+     "nameVi": "Đốt xa ngón II (ngón trỏ)",
+     "nameLatin": "Phalanx distalis digiti II",
+     "nameEn": "distal phalanx of right index finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-distal-2.obj",
+     "source": "BP10064 partof_BP3D_4.0_obj_99/FJ3193.obj",
+     "vertices": 188,
+     "faces": 210
+    },
+    {
+     "id": "phalanx-proximal-3",
+     "nameVi": "Đốt gần ngón III (ngón giữa)",
+     "nameLatin": "Phalanx proximalis digiti III",
+     "nameEn": "proximal phalanx of right middle finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-proximal-3.obj",
+     "source": "BP10103 partof_BP3D_4.0_obj_99/FJ3325.obj",
+     "vertices": 271,
+     "faces": 458
+    },
+    {
+     "id": "phalanx-middle-3",
+     "nameVi": "Đốt giữa ngón III (ngón giữa)",
+     "nameLatin": "Phalanx media digiti III",
+     "nameEn": "middle phalanx of right middle finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-middle-3.obj",
+     "source": "BP10170 partof_BP3D_4.0_obj_99/FJ3306.obj",
+     "vertices": 227,
+     "faces": 342
+    },
+    {
+     "id": "phalanx-distal-3",
+     "nameVi": "Đốt xa ngón III (ngón giữa)",
+     "nameLatin": "Phalanx distalis digiti III",
+     "nameEn": "distal phalanx of right middle finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-distal-3.obj",
+     "source": "BP9795 partof_BP3D_4.0_obj_99/FJ3196.obj",
+     "vertices": 143,
+     "faces": 174
+    },
+    {
+     "id": "phalanx-proximal-4",
+     "nameVi": "Đốt gần ngón IV (ngón nhẫn)",
+     "nameLatin": "Phalanx proximalis digiti IV",
+     "nameEn": "proximal phalanx of right ring finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-proximal-4.obj",
+     "source": "BP9711 partof_BP3D_4.0_obj_99/FJ3326.obj",
+     "vertices": 209,
+     "faces": 376
+    },
+    {
+     "id": "phalanx-middle-4",
+     "nameVi": "Đốt giữa ngón IV (ngón nhẫn)",
+     "nameLatin": "Phalanx media digiti IV",
+     "nameEn": "middle phalanx of right ring finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-middle-4.obj",
+     "source": "BP9777 partof_BP3D_4.0_obj_99/FJ3292.obj",
+     "vertices": 219,
+     "faces": 316
+    },
+    {
+     "id": "phalanx-distal-4",
+     "nameVi": "Đốt xa ngón IV (ngón nhẫn)",
+     "nameLatin": "Phalanx distalis digiti IV",
+     "nameEn": "distal phalanx of right ring finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-distal-4.obj",
+     "source": "BP9506 partof_BP3D_4.0_obj_99/FJ3197.obj",
+     "vertices": 114,
+     "faces": 112
+    },
+    {
+     "id": "phalanx-proximal-5",
+     "nameVi": "Đốt gần ngón V (ngón út)",
+     "nameLatin": "Phalanx proximalis digiti V",
+     "nameEn": "proximal phalanx of right little finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-proximal-5.obj",
+     "source": "BP9612 partof_BP3D_4.0_obj_99/FJ3323.obj",
+     "vertices": 187,
+     "faces": 314
+    },
+    {
+     "id": "phalanx-middle-5",
+     "nameVi": "Đốt giữa ngón V (ngón út)",
+     "nameLatin": "Phalanx media digiti V",
+     "nameEn": "middle phalanx of right little finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-middle-5.obj",
+     "source": "BP9799 partof_BP3D_4.0_obj_99/FJ3304.obj",
+     "vertices": 169,
+     "faces": 208
+    },
+    {
+     "id": "phalanx-distal-5",
+     "nameVi": "Đốt xa ngón V (ngón út)",
+     "nameLatin": "Phalanx distalis digiti V",
+     "nameEn": "distal phalanx of right little finger",
+     "group": "phalangeal",
+     "model": "models/hand/phalanx-distal-5.obj",
+     "source": "BP9881 partof_BP3D_4.0_obj_99/FJ3194.obj",
+     "vertices": 140,
+     "faces": 188
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "boneId": "scapula",
+   "landmark": "Mỏm quạ (processus coracoideus)",
+   "prompt": "Bấm vào mỏm quạ"
+  },
+  {
+   "boneId": "humerus",
+   "landmark": null,
+   "prompt": "Bấm vào xương cánh tay"
+  },
+  {
+   "boneId": "radius",
+   "landmark": null,
+   "prompt": "Bấm vào xương quay"
+  },
+  {
+   "boneId": "clavicle",
+   "landmark": null,
+   "prompt": "Bấm vào xương đòn"
+  }
+ ],
+ "region": "Xương chi trên (osteology)",
+ "sourceNote": "Nội dung tự soạn, đối chiếu thuật ngữ giải phẫu tiếng Việt thông dụng; mục có needsCheck=true cần Trọng dò lại với giáo trình UMP/Sobotta trước khi học thuộc."
+}

@@ -23,6 +23,7 @@ import {
   deleteDoc,
   serverTimestamp,
   query,
+  where,
   orderBy,
   limit
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -61,6 +62,7 @@ export {
   deleteDoc,
   serverTimestamp,
   query,
+  where,
   orderBy,
   limit
-};
+};

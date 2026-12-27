@@ -380,9 +380,12 @@ export function vaoPhongThiThang(examData, doShuffleQ, doShuffleA, mode = 'exam'
 
   clearInterval(timerInterval);
   if (!isPractice) {
-    let secondsLeft = (examData.duration || 45) * 60;
+    const durationMs = (examData.duration || 45) * 60 * 1000;
+    const deadline = (resume?.startedAt ? resume.startedAt + durationMs : Date.now() + durationMs);
+    let secondsLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     const timerEl = document.getElementById('room-timer');
     function capNhatDongHo() {
+      secondsLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       const m = Math.floor(secondsLeft / 60).toString().padStart(2, '0');
       const s = (secondsLeft % 60).toString().padStart(2, '0');
       timerEl.innerText = `${m}:${s}`;
@@ -395,11 +398,11 @@ export function vaoPhongThiThang(examData, doShuffleQ, doShuffleA, mode = 'exam'
           showGlassModal({ title: '⏰ Sắp hết giờ', message: 'Còn 5 phút nữa là hết giờ làm bài. Kiểm tra các câu chưa làm và câu phân vân nha!', icon: '⏰', confirmText: 'Làm tiếp' });
         }
       }
+      secondsLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       if (secondsLeft <= 0) {
         clearInterval(timerInterval);
         chamDiemBaiThi();
       }
-      secondsLeft--;
     }
     capNhatDongHo();
     timerInterval = setInterval(capNhatDongHo, 1000);
@@ -450,6 +453,8 @@ async function chamDiemBaiThi() {
       examTitle: activeExam.title,
     folder: activeExam.folder || '',
       mode: activeExam.sessionMode,
+      isPreview: Boolean(activeExam.isPreview),
+      isGuestTrial: Boolean(activeExam.isGuestTrial),
       wrongQuestions: wrongQuestionResults
         .filter(({ selected }) => selected !== undefined)
         .map(toNotebookQuestion),
@@ -484,8 +489,8 @@ async function chamDiemBaiThi() {
     timestampMs: Date.now()
   };
   clearExamDraft();
-  if (currentUser && !activeExam.isPreview) {
-    // Một nguồn streak/EXP chung: làm đề cũng cộng như học từ.
+  if (currentUser && !activeExam.isPreview && !activeExam.isGuestTrial && activeExam.sessionMode !== 'practice') {
+    // Thi thật mới cộng EXP; luyện tập/làm lại không cộng (chốt đợt 2).: làm đề cũng cộng như học từ.
     const expGain = Math.min(50, 10 + correctCount * 2);
     recordStudyActivity({ exp: expGain, actions: Math.max(1, Math.round(total / 5)), source: 'exam' });
     saveLastResult(lastResultDetail);
@@ -557,12 +562,12 @@ async function chamDiemBaiThi() {
   document.getElementById('room-result-box').classList.remove('hidden');
   document.getElementById('btn-submit-exam').classList.add('hidden');
 
-  if (!activeExam.isGuestTrial && !activeExam.isPreview) {
+  if (currentUser && !activeExam.isGuestTrial && !activeExam.isPreview && activeExam.sessionMode !== 'practice') {
     try {
       await addDoc(collection(db, "results"), {
         ...lastResultDetail,
-        score,
-        userId: currentUser ? currentUser.uid : 'guest',
+        score: Number(score),
+        userId: currentUser.uid,
         userName: currentUser ? (currentUser.displayName || currentUser.email) : 'Thí sinh khách'
       });
     } catch (_) {}

@@ -3,7 +3,7 @@ import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
   updateProfile, signInWithPopup, onAuthStateChanged,
   signOut, sendEmailVerification, sendPasswordResetEmail,
-  collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp
+  collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp, query, where
 } from './firebase.js';
 import { currentLang, I18N, initThemeAndLang, showGlassModal, renderMathIn } from './ui.js';
 import { xuLyFileTaiLen } from './parser.js?v=2';
@@ -1309,12 +1309,10 @@ function examResultStats(examId) {
 
 async function taiCacheKetQua() {
   try {
-    const snap = await getDocs(collection(db, "results"));
+    if (!currentUser) { allCachedResults = []; return allCachedResults; }
+    const snap = await getDocs(query(collection(db, "results"), where("userId", "==", currentUser.uid)));
     const records = [];
-    snap.forEach(d => {
-      const item = d.data();
-      if (!currentUser || item.userId === currentUser.uid) records.push({ id: d.id, ...item });
-    });
+    snap.forEach(d => records.push({ id: d.id, ...d.data() }));
     records.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
     allCachedResults = records;
   } catch (_) { /* giữ cache cũ */ }
@@ -1493,9 +1491,13 @@ async function taiDanhSachDeThi() {
   if (!listEl) return;
   listEl.innerHTML = `<p class="text-xs text-white/75 text-crisp">⏳ Đang tải danh sách đề thi...</p>`;
   try {
-    const snap = await getDocs(collection(db, "exams"));
-    allCachedExams = [];
-    snap.forEach(docSnap => allCachedExams.push({ id: docSnap.id, ...docSnap.data() }));
+    // Đề riêng tư mặc định: chỉ tải đề của mình + đề được bật chia sẻ.
+    const queries = [query(collection(db, "exams"), where("shared", "==", true))];
+    if (currentUser) queries.push(query(collection(db, "exams"), where("authorId", "==", currentUser.uid)));
+    const snaps = await Promise.all(queries.map((q) => getDocs(q)));
+    const byId = new Map();
+    snaps.forEach((snap) => snap.forEach((docSnap) => byId.set(docSnap.id, { id: docSnap.id, ...docSnap.data() })));
+    allCachedExams = [...byId.values()];
     allCachedExams
       .filter(exam => exam.authorId === currentUser?.uid)
       .forEach(exam => rememberExamFolder(getNormalizedFolder(exam)));

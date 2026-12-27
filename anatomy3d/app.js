@@ -1,0 +1,508 @@
+// Giải phẫu 3D — xương chi trên. Three.js chỉ tải khi mở trang này.
+// 5 xương dài/dẹt + bàn tay tách 27 xương riêng (models/hand/, xem split-hand.mjs).
+// CDN/model lỗi: báo rõ + nút Thử lại; danh sách/tìm kiếm/quiz chữ vẫn dùng được.
+let THREE, OrbitControls, OBJLoader;
+
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), statusEl = $('status'), labelsEl = $('labels');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GROUP_VI = { carpal: 'Xương cổ tay (8)', metacarpal: 'Xương bàn (5)', phalangeal: 'Xương đốt ngón (14)' };
+
+let bones = [], handParts = [];
+let selected = null, selectedPart = null, isolate = false, showLabels = false;
+let quiz = null;
+const layers = { skin: true, muscle: true, bone: true, organ: true };
+const meshes = new Map(); // key: boneId hoặc "hand:<partId>" -> Object3D
+const missing = new Map(); // key -> model path chưa tải được
+let sceneRefs = null; // {renderer, scene, camera, controls, root, HOME}
+let initRunning = false;
+
+function setStatus(msg, retryFn) {
+  statusEl.textContent = '';
+  const span = document.createElement('span'); span.textContent = msg; statusEl.appendChild(span);
+  if (retryFn) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'retry'; btn.textContent = 'Thử lại';
+    btn.addEventListener('click', retryFn);
+    statusEl.appendChild(btn);
+  }
+}
+
+// --- Danh sách + tìm kiếm (không dấu), gồm cả 27 xương bàn tay ---
+const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+function renderList(filter = '') {
+  const q = fold(filter.trim());
+  const list = $('bone-list'); list.innerHTML = '';
+  for (const b of bones) {
+    const hay = fold(`${b.nameVi} ${b.nameLatin} ${b.landmarks.join(' ')}`);
+    if (!q || hay.includes(q)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = `${b.nameVi} · ${b.nameLatin}${b.needsCheck ? ' · cần kiểm tra' : ''}`;
+      btn.setAttribute('aria-current', selected?.id === b.id && !selectedPart ? 'true' : 'false');
+      btn.addEventListener('click', () => pick(b.id, null, 'list'));
+      list.appendChild(btn);
+    }
+    if (q && b.parts) for (const p of b.parts) {
+      if (!fold(`${p.nameVi} ${p.nameLatin} ${p.nameEn}`).includes(q)) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'part-hit';
+      btn.textContent = `↳ ${p.nameVi} · ${p.nameLatin}`;
+      btn.setAttribute('aria-current', selectedPart?.id === p.id ? 'true' : 'false');
+      btn.addEventListener('click', () => pick(b.id, p.id, 'list'));
+      list.appendChild(btn);
+    }
+  }
+  if (!list.children.length) list.innerHTML = '<p class="muted">Không thấy xương nào khớp.</p>';
+}
+$('search').addEventListener('input', (e) => renderList(e.target.value));
+
+function showInfo(b, part) {
+  $('bone-name').textContent = part ? part.nameVi : b.nameVi;
+  $('bone-latin').textContent = (part ? `${part.nameLatin} · ${part.nameEn}` : b.nameLatin)
+    + (b.needsCheck ? ' · cần kiểm tra với giáo trình' : '');
+  $('bone-desc').textContent = part
+    ? `${GROUP_VI[part.group]} — thuộc ${b.nameVi.toLowerCase()}. Nguồn model: ${part.source}.`
+    : b.description;
+  const c = $('bone-clinical');
+  c.hidden = !b.clinical || !!part; c.textContent = b.clinical ? 'Lâm sàng: ' + b.clinical : '';
+  $('bone-landmarks').innerHTML = b.landmarks.map((m) => `<li>${m}</li>`).join('');
+  renderPartList(b);
+}
+
+function renderPartList(b) {
+  const box = $('part-box');
+  if (!b.parts) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false; box.innerHTML = '<h3>27 xương bàn tay — bấm để tô sáng từng xương</h3>';
+  for (const group of Object.keys(GROUP_VI)) {
+    const h = document.createElement('p'); h.className = 'part-group'; h.textContent = GROUP_VI[group]; box.appendChild(h);
+    const wrap = document.createElement('div'); wrap.className = 'part-list';
+    for (const p of b.parts.filter((x) => x.group === group)) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.textContent = p.nameVi.replace(/ \(.*\)$/, '');
+      btn.title = `${p.nameVi} · ${p.nameLatin}`;
+      btn.setAttribute('aria-current', selectedPart?.id === p.id ? 'true' : 'false');
+      btn.addEventListener('click', () => pick(b.id, p.id, 'part-list'));
+      wrap.appendChild(btn);
+    }
+    box.appendChild(wrap);
+  }
+}
+
+const keyOf = (boneId, partId) => (partId ? `${boneId}:${partId}` : boneId);
+function isHighlighted(key) {
+  if (quiz?.current?.type === 'name' && !quiz.current.answered) return key === quiz.current.targetKey;
+  if (selectedPart) return key === keyOf(selected.id, selectedPart.id);
+  return !!selected && (key === selected.id || key.startsWith(selected.id + ':'));
+}
+function highlight() {
+  for (const [key, obj] of meshes) {
+    const boneId = obj.userData.boneId;
+    let visible = obj.userData.userVisible !== false;
+    if (isolate && selected) {
+      visible = selectedPart ? key === keyOf(selected.id, selectedPart.id)
+        : boneId === selected.id;
+    }
+    if (layers[bones.find((x) => x.id === boneId)?.layer || 'bone'] === false) visible = false;
+    obj.visible = visible;
+    const hot = isHighlighted(key);
+    const dim = selectedPart && boneId === selected.id && !hot;
+    obj.traverse((n) => {
+      if (n.isMesh) {
+        n.material.color.set(hot ? 0xd9a05b : dim ? 0xd8cdb4 : (bones.find((x) => x.id === boneId)?.color || 0xf3ead8));
+        n.material.emissive?.set(hot ? 0x6b4420 : 0x000000);
+      }
+    });
+  }
+  scheduleLabels();
+}
+
+function pick(boneId, partId, source) {
+  const b = bones.find((x) => x.id === boneId);
+  if (!b) return;
+  const part = partId ? b.parts?.find((p) => p.id === partId) : null;
+  if (quiz && !quiz.current?.answered && quiz.current?.type === 'click') return answerQuiz(b, part);
+  if (quiz && !quiz.current?.answered) return; // đang chờ chọn đáp án, không đổi vùng tô sáng
+  selected = b; selectedPart = part || null;
+  showInfo(b, selectedPart); renderList($('search').value); highlight();
+  setStatus(`Đang xem: ${selectedPart ? selectedPart.nameVi : b.nameVi} (${selectedPart ? selectedPart.nameLatin : b.nameLatin})`);
+}
+
+// --- Quiz: 3 kiểu câu (bấm mốc/xương, gọi tên phần tô sáng, trắc nghiệm chữ) + tổng kết ---
+const shuffle = (arr) => arr.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+const sample = (arr, n, exclude) => shuffle(arr.filter((x) => x !== exclude)).slice(0, n);
+
+function buildQuiz() {
+  const clickTargets = [
+    ...bones.map((b) => ({ bone: b, part: null, label: b.nameVi })),
+    ...handParts.filter((p) => ['scaphoid', 'lunate', 'capitate', 'hamate', 'metacarpal-1', 'metacarpal-3'].includes(p.id))
+      .map((p) => ({ bone: bones.find((b) => b.id === 'hand'), part: p, label: p.nameVi })),
+  ];
+  const clickQs = sample(clickTargets, 3).map((t) => ({
+    type: 'click', bone: t.bone, part: t.part, targetKey: keyOf(t.bone.id, t.part?.id),
+    prompt: `Bấm vào: ${t.label}`, answerLabel: t.label,
+  }));
+  const nameQs = sample(clickTargets, 3).map((t) => {
+    const pool = t.part ? handParts : bones;
+    const wrong = sample(pool, 3, t.part || t.bone).map((x) => x.nameVi);
+    return {
+      type: 'name', bone: t.bone, part: t.part, targetKey: keyOf(t.bone.id, t.part?.id),
+      prompt: 'Phần đang tô sáng là xương nào?', answerLabel: t.label,
+      options: shuffle([t.label, ...wrong]),
+    };
+  });
+  const mcPool = bones.flatMap((b) => b.landmarks.map((m) => ({ b, m })));
+  const mcQs = sample(mcPool, 3).map(({ b, m }) => ({
+    type: 'mc', bone: b, part: null, targetKey: b.id,
+    prompt: `Mốc “${m}” thuộc xương nào?`, answerLabel: b.nameVi,
+    options: shuffle([b.nameVi, ...sample(bones, 3, b).map((x) => x.nameVi)]),
+  }));
+  // Trộn nhưng giữ mỗi kiểu rải đều: click, name, mc, click, name, mc...
+  const qs = [];
+  for (let i = 0; i < 3; i++) qs.push(clickQs[i], nameQs[i], mcQs[i]);
+  return qs;
+}
+
+function saveWrongToSrs(q, pickedLabel) {
+  try {
+    const key = 'dtg-anatomy3d-wrong';
+    const arr = JSON.parse(localStorage.getItem(key) || '[]');
+    arr.push({ prompt: q.prompt, boneId: q.bone.id, partId: q.part?.id || null, answer: q.answerLabel, picked: pickedLabel, at: new Date().toISOString(), due: Date.now() });
+    localStorage.setItem(key, JSON.stringify(arr.slice(-200)));
+  } catch { /* trình duyệt chặn lưu trữ thì bỏ qua */ }
+}
+
+function startQuiz() {
+  quiz = { qs: buildQuiz(), i: 0, score: 0, wrong: [], current: null };
+  $('quiz-box').hidden = false;
+  renderQuestion();
+}
+function endQuiz() {
+  const total = quiz.qs.length, score = quiz.score, wrong = quiz.wrong;
+  quiz = null;
+  $('btn-quiz').setAttribute('aria-pressed', 'false');
+  $('quiz-prompt').textContent = `Tổng kết: đúng ${score}/${total}`;
+  $('quiz-score').textContent = wrong.length
+    ? 'Câu sai đã ghi vào sổ tay ôn. Xem lại đáp án đúng ở dưới rồi làm lại một lượt nữa nhé.'
+    : 'Đúng hết, ngon. Làm lại để trộn câu khác.';
+  const box = $('quiz-options'); box.innerHTML = '';
+  for (const w of wrong) {
+    const p = document.createElement('p'); p.className = 'quiz-wrong';
+    p.textContent = `✗ ${w.prompt} — cậu chọn “${w.picked}”, đáp án đúng: ${w.answer}.`;
+    box.appendChild(p);
+  }
+  const again = document.createElement('button');
+  again.type = 'button'; again.textContent = 'Làm lại lượt mới';
+  again.addEventListener('click', () => { $('btn-quiz').setAttribute('aria-pressed', 'true'); startQuiz(); });
+  box.appendChild(again);
+  $('quiz-next').hidden = true;
+  highlight();
+}
+function renderQuestion() {
+  if (quiz.i >= quiz.qs.length) return endQuiz();
+  const q = quiz.qs[quiz.i]; q.answered = false; quiz.current = q;
+  $('quiz-prompt').textContent = `Câu ${quiz.i + 1}/${quiz.qs.length}: ${q.prompt}`;
+  $('quiz-score').textContent = `Điểm: ${quiz.score}/${quiz.i}`;
+  const box = $('quiz-options'); box.innerHTML = '';
+  $('quiz-next').hidden = true;
+  if (q.type === 'click') {
+    const hint = document.createElement('p'); hint.className = 'muted';
+    hint.textContent = q.part
+      ? 'Bấm đúng xương đó trên mô hình, hoặc chọn trong danh sách 27 xương bàn tay bên dưới.'
+      : 'Bấm đúng xương đó trên mô hình hoặc trong danh sách.';
+    box.appendChild(hint);
+    if (q.part) { selected = q.bone; selectedPart = null; showInfo(q.bone, null); }
+  } else {
+    for (const opt of q.options) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'quiz-option'; btn.textContent = opt;
+      btn.addEventListener('click', () => answerQuiz(null, null, opt));
+      box.appendChild(btn);
+    }
+    if (q.type === 'name') { selected = q.bone; selectedPart = q.part; }
+  }
+  highlight();
+}
+function answerQuiz(bone, part, optionLabel) {
+  const q = quiz.current;
+  if (!q || q.answered) return;
+  q.answered = true;
+  const pickedLabel = optionLabel ?? (part ? part.nameVi : bone.nameVi);
+  const correct = q.type === 'click'
+    ? bone.id === q.bone.id && (part?.id || null) === (q.part?.id || null)
+    : optionLabel === q.answerLabel;
+  if (correct) quiz.score++;
+  else { quiz.wrong.push({ prompt: q.prompt, picked: pickedLabel, answer: q.answerLabel }); saveWrongToSrs(q, pickedLabel); }
+  $('quiz-score').textContent = correct
+    ? `Đúng rồi. Điểm: ${quiz.score}/${quiz.i + 1}`
+    : `Chưa đúng — đáp án là ${q.answerLabel}. Đã ghi vào sổ tay ôn. Điểm: ${quiz.score}/${quiz.i + 1}`;
+  for (const btn of $('quiz-options').querySelectorAll('.quiz-option')) {
+    btn.disabled = true;
+    if (btn.textContent === q.answerLabel) btn.classList.add('correct');
+    else if (btn.textContent === pickedLabel) btn.classList.add('wrong');
+  }
+  selected = q.bone; selectedPart = q.part;
+  showInfo(q.bone, q.part); renderList($('search').value);
+  $('quiz-next').hidden = false;
+  $('quiz-next').textContent = quiz.i + 1 >= quiz.qs.length ? 'Xem tổng kết' : 'Câu tiếp';
+  highlight();
+}
+$('quiz-next').addEventListener('click', () => { if (quiz) { quiz.i++; renderQuestion(); } });
+$('btn-quiz').addEventListener('click', (e) => {
+  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', String(on));
+  if (on) startQuiz(); else { quiz = null; $('quiz-box').hidden = true; highlight(); }
+});
+$('btn-isolate').addEventListener('click', (e) => {
+  isolate = !isolate; e.currentTarget.setAttribute('aria-pressed', String(isolate)); highlight();
+  if (sceneRefs) { if (isolate && selected) frameSelected(); else fitCamera(); }
+});
+// Tách riêng thì đưa camera lại gần đúng xương/phần đang chọn cho dễ nhìn mốc.
+function frameSelected() {
+  const { camera, controls } = sceneRefs;
+  const objs = [...meshes.entries()]
+    .filter(([k]) => selectedPart ? k === keyOf(selected.id, selectedPart.id) : k === selected.id || k.startsWith(selected.id + ':'))
+    .map(([, o]) => o);
+  if (!objs.length) return;
+  const box = new THREE.Box3();
+  for (const o of objs) box.union(new THREE.Box3().setFromObject(o));
+  const center = box.getCenter(new THREE.Vector3());
+  const size = Math.max(box.getSize(new THREE.Vector3()).length(), 30);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  controls.target.copy(center);
+  camera.position.copy(center).add(dir.multiplyScalar(size * 1.6));
+  scheduleLabels(true);
+}
+$('btn-hide').addEventListener('click', () => {
+  if (!selected) { setStatus('Chọn một xương trước đã.'); return; }
+  const keys = selectedPart ? [keyOf(selected.id, selectedPart.id)]
+    : [...meshes.keys()].filter((k) => k === selected.id || k.startsWith(selected.id + ':'));
+  if (!keys.length) { setStatus('Xương này chưa có model để ẩn/hiện.'); return; }
+  const hide = keys.some((k) => meshes.get(k).userData.userVisible !== false);
+  for (const k of keys) meshes.get(k).userData.userVisible = !hide;
+  highlight();
+});
+$('btn-labels').addEventListener('click', (e) => {
+  showLabels = !showLabels; e.currentTarget.setAttribute('aria-pressed', String(showLabels)); scheduleLabels(true);
+});
+
+// --- Nhãn: ẩn khi bị xương khác che (raycast), không đè nhau (lọc chồng lấn) ---
+const labelPool = new Map(); // key -> span
+let labelTimer = 0;
+function scheduleLabels(now = false) {
+  if (!showLabels) { for (const el of labelPool.values()) el.style.display = 'none'; return; }
+  const t = performance.now();
+  if (!now && t - labelTimer < 120) return;
+  labelTimer = t;
+  renderLabels();
+}
+function labelTargets() {
+  // Đang chọn bàn tay (hoặc tách riêng bàn tay): nhãn 27 xương; còn lại nhãn 6 vùng xương.
+  if (selected?.id === 'hand' && handParts.length) {
+    return handParts.map((p) => ({ key: keyOf('hand', p.id), text: p.nameVi.replace(/ \(.*\)$/, ''), prio: selectedPart?.id === p.id ? 0 : 2 }));
+  }
+  return bones.map((b) => ({ key: b.id, text: b.nameVi, prio: selected?.id === b.id ? 0 : 1 }));
+}
+function renderLabels() {
+  if (!showLabels || !THREE || !sceneRefs) return;
+  const { camera, root } = sceneRefs;
+  const W = stage.clientWidth, H = stage.clientHeight;
+  const ray = new THREE.Raycaster();
+  const placed = [];
+  const targets = labelTargets().sort((a, b) => a.prio - b.prio);
+  const seen = new Set();
+  for (const t of targets) {
+    seen.add(t.key);
+    let el = labelPool.get(t.key);
+    if (!el) { el = document.createElement('span'); el.className = 'tag'; labelsEl.appendChild(el); labelPool.set(t.key, el); }
+    el.textContent = t.text;
+    // Tâm của xương (bàn tay gộp = tâm cả 27 phần)
+    const objs = t.key === 'hand'
+      ? [...meshes.entries()].filter(([k]) => k.startsWith('hand:')).map(([, o]) => o)
+      : [meshes.get(t.key)].filter(Boolean);
+    if (!objs.length || objs.every((o) => !o.visible)) { el.style.display = 'none'; continue; }
+    const box = new THREE.Box3();
+    for (const o of objs) box.union(new THREE.Box3().setFromObject(o));
+    const center = box.getCenter(new THREE.Vector3());
+    const proj = center.clone().project(camera);
+    if (proj.z > 1 || proj.z < -1) { el.style.display = 'none'; continue; }
+    // Che khuất: tia từ camera tới tâm, xương khác chắn trước tâm thì ẩn nhãn.
+    const dir = center.clone().sub(camera.position);
+    const dist = dir.length();
+    ray.set(camera.position, dir.normalize());
+    ray.far = dist;
+    const ownKeys = new Set(t.key === 'hand' ? [...meshes.keys()].filter((k) => k.startsWith('hand:')) : [t.key]);
+    const blocker = ray.intersectObjects(root.children, true)
+      .find((h) => h.object.visible && !ownKeys.has(h.object.userData.key) && h.distance < dist - 6);
+    if (blocker) { el.style.display = 'none'; continue; }
+    const x = (proj.x * 0.5 + 0.5) * W, y = (-proj.y * 0.5 + 0.5) * H;
+    const w = t.text.length * 7 + 18, h = 22;
+    const rect = { x1: x - w / 2, x2: x + w / 2, y1: y - h - 8, y2: y - 8 };
+    if (placed.some((r) => rect.x1 < r.x2 + 4 && rect.x2 > r.x1 - 4 && rect.y1 < r.y2 + 2 && rect.y2 > r.y1 - 2)) {
+      el.style.display = 'none'; continue; // đè nhãn ưu tiên cao hơn thì ẩn, xoay góc khác sẽ hiện
+    }
+    placed.push(rect);
+    el.style.display = '';
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+  }
+  for (const [key, el] of labelPool) if (!seen.has(key)) el.style.display = 'none';
+}
+
+// --- Three.js (import động, lỗi CDN không làm chết UI, có nút thử lại) ---
+async function init3D() {
+  if (initRunning || sceneRefs) return;
+  initRunning = true;
+  try {
+    THREE = await import('three');
+    ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
+    ({ OBJLoader } = await import('three/addons/loaders/OBJLoader.js'));
+  } catch (e) {
+    console.error('init3D', e);
+    initRunning = false;
+    setStatus('Chưa tải được thư viện 3D (mạng/CDN). Danh sách, tìm kiếm và quiz trắc nghiệm vẫn dùng được.', init3D);
+    return;
+  }
+  try {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    stage.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
+    const HOME = new THREE.Vector3(0, 0, 900);
+    camera.position.copy(HOME);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = !reduced;
+    scene.add(new THREE.HemisphereLight(0xfff6e0, 0xcbb894, 1.15));
+    const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(2, 3, 4); scene.add(key);
+    const fill = new THREE.DirectionalLight(0xffe9c9, 0.5); fill.position.set(-3, -1, -2); scene.add(fill);
+    const root = new THREE.Group(); scene.add(root);
+    const skinShell = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 1.5, 8, 24),
+      new THREE.MeshStandardMaterial({ color: 0xd9a98a, transparent: true, opacity: 0.08, roughness: 0.8, depthWrite: false }));
+    scene.add(skinShell); sceneRefs = { skinShell };
+    sceneRefs = { renderer, scene, camera, controls, root, HOME, skinShell };
+
+    function resize() {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+      scheduleLabels(true);
+    }
+    addEventListener('resize', resize); resize();
+    $('btn-reset').addEventListener('click', () => { camera.position.copy(HOME); controls.target.set(0, 0, 0); scheduleLabels(true); });
+    controls.addEventListener('change', () => scheduleLabels());
+
+    // Bấm chọn xương (phân biệt kéo xoay với bấm: chuột gần như đứng yên)
+    const ray = new THREE.Raycaster(); const ptr = new THREE.Vector2(); let downAt = null;
+    renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ptr, camera);
+      const hit = ray.intersectObjects(root.children, true).find((h) => h.object.visible);
+      if (hit?.object.userData.boneId) pick(hit.object.userData.boneId, hit.object.userData.partId || null, 'model');
+    });
+
+    renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); scheduleLabels(); });
+    await loadModels();
+  } catch (e) {
+    console.error('init3D scene', e);
+    sceneRefs = null;
+    setStatus('Không dựng được cảnh 3D trên máy này. Danh sách, tìm kiếm và quiz trắc nghiệm vẫn dùng được.', init3D);
+  } finally { initRunning = false; }
+}
+
+function modelJobs() {
+  const jobs = [];
+  for (const b of bones) {
+    if (b.parts?.length) for (const p of b.parts) jobs.push({ key: keyOf(b.id, p.id), boneId: b.id, partId: p.id, model: p.model });
+    else jobs.push({ key: b.id, boneId: b.id, partId: null, model: b.model });
+  }
+  return jobs;
+}
+async function loadModels(onlyMissing = false) {
+  const { root } = sceneRefs;
+  const jobs = modelJobs().filter((j) => !meshes.has(j.key) && (!onlyMissing || missing.has(j.key)));
+  if (!jobs.length) return;
+  setStatus(`Đang tải mô hình… (${meshes.size}/${modelJobs().length})`);
+  let next = 0;
+  async function worker() {
+    while (next < jobs.length) {
+      const job = jobs[next++];
+      try {
+        const obj = await Promise.race([
+          new OBJLoader().loadAsync('./' + job.model),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout 15s')), 15000)),
+        ]);
+        // BodyParts3D: giữ tọa độ mm khung toàn thân để xương khớp đúng vị trí;
+        // fitCamera() dời cả cụm về gốc và dựng trục đứng.
+        const wrap = new THREE.Group(); wrap.add(obj);
+        wrap.userData = { boneId: job.boneId, partId: job.partId, key: job.key, userVisible: true };
+        obj.traverse((n) => {
+          if (n.isMesh) {
+            n.userData = { boneId: job.boneId, partId: job.partId, key: job.key };
+            n.material = new THREE.MeshStandardMaterial({ color: bones.find((x) => x.id === job.boneId)?.color || 0xf3ead8, roughness: 0.65, metalness: 0.02 });
+          }
+        });
+        root.add(wrap); meshes.set(job.key, wrap); missing.delete(job.key);
+      } catch (e) { console.error('load', job.model, e); missing.set(job.key, job.model); }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(6, jobs.length) }, worker));
+  const total = modelJobs().length;
+  fitCamera(); highlight();
+  if (missing.size) {
+    setStatus(`Đã tải ${meshes.size}/${total} phần xương. Thiếu ${missing.size}: ${[...missing.values()].slice(0, 4).join(', ')}${missing.size > 4 ? '…' : ''}`,
+      () => loadModels(true));
+  } else {
+    const handCount = [...meshes.keys()].filter((k) => k.startsWith('hand:')).length;
+    setStatus(`Đã tải đủ ${total}/${total} phần xương (gồm ${handCount}/27 xương bàn tay). Bấm vào xương để xem thông tin.`);
+  }
+}
+
+function fitCamera() {
+  const { root, camera, controls, HOME } = sceneRefs;
+  root.position.set(0, 0, 0); root.rotation.set(0, 0, 0);
+  const box = new THREE.Box3().setFromObject(root);
+  if (box.isEmpty()) return;
+  const size = box.getSize(new THREE.Vector3()).length();
+  const center = box.getCenter(new THREE.Vector3());
+  root.position.set(-center.x, -center.z, center.y); root.rotation.x = -Math.PI / 2;
+  HOME.set(0, 0, size * 1.5);
+  if (sceneRefs.skinShell) sceneRefs.skinShell.scale.setScalar(size * 0.30);
+  camera.position.copy(HOME); controls.target.set(0, 0, 0);
+}
+
+// --- Khởi động ---
+try {
+  const systemId = new URLSearchParams(location.search).get('system');
+  if (systemId && systemId !== 'upper-limb') {
+    const organs = await fetch('./organs.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    bones = organs.filter((o) => o.system === systemId).map((o) => ({ ...o,
+      description: o.description || 'Cấu trúc thuộc hệ đang học. Nội dung chi tiết đang soạn theo giáo trình, chưa bịa thêm.',
+      clinical: o.clinical || '', landmarks: o.landmarks || [],
+      layer: ['lower-limb','head-neck','spine-thorax','pelvis'].includes(systemId) ? 'bone' : 'organ' }));
+    document.querySelector('header h1').textContent = 'Giải phẫu 3D';
+  } else {
+    const data = await fetch('./bones.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    bones = data.bones.map((b) => ({ ...b, layer: 'bone' }));
+  }
+  handParts = bones.find((b) => b.id === 'hand')?.parts || [];
+  renderList();
+  pick(bones.find((b) => b.id === 'humerus')?.id || bones[0]?.id, null, 'init');
+  setStatus('Đang tải mô hình…');
+  init3D();
+} catch (e) {
+  console.error('bones.json', e);
+  setStatus('Chưa tải được dữ liệu xương (bones.json). Kiểm tra mạng rồi thử lại.', () => location.reload());
+}
+
+// Lớp nhân vật gốc: vỏ da trừu tượng tự dựng, bóc da -> cơ -> xương -> cơ quan.
+for (const btn of document.querySelectorAll('[data-layer]')) {
+  btn.addEventListener('click', () => {
+    const k = btn.dataset.layer; layers[k] = !layers[k];
+    btn.setAttribute('aria-pressed', String(layers[k]));
+    if (sceneRefs?.skinShell) sceneRefs.skinShell.visible = layers.skin;
+    if (k === 'muscle' && layers.muscle) setStatus('Lớp cơ chi tiết đang dựng — cần model cơ gốc tách sạch (xem REPORT-2.md).');
+    highlight();
+  });
+}
