@@ -21,35 +21,12 @@
   button, .card { border-width: 2px; }
 }
 
-/* Sảnh đợt 2: mảng màu chia chéo, serif lớn, hình chủ đạo là vòng tròn
-   trừu tượng gốc (không nhân vật/hình phim nào). Màn làm bài không theo kiểu này. */
-.lobby{background:linear-gradient(112deg,#f3ead8 0 52%,#8fa3a8 52% 78%,#c08a72 78% 100%)}
-.lobby[data-slide="1"]{background:linear-gradient(112deg,#f3ead8 0 52%,#9db08f 52% 78%,#c08a72 78% 100%)}
-.lobby[data-slide="2"]{background:linear-gradient(112deg,#f6ecd9 0 52%,#b08a72 52% 78%,#7d8b96 78% 100%)}
-.lobby[data-slide="3"]{background:linear-gradient(112deg,#ece2cf 0 52%,#33424e 52% 78%,#141c24 78% 100%)}
-.lobby-scene,.lobby-shade,.lobby-decor,.lobby-jp{display:none!important}
-.lobby::after{content:"";position:absolute;right:9vw;top:22%;width:min(34vw,460px);aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle at 38% 34%,#fff8ea 0 34%,#e7dcc6 35% 58%,#c08a72 59% 72%,transparent 73%);
-  box-shadow:0 30px 70px rgba(52,42,32,.28);z-index:1}
-.lobby[data-slide="3"]::after{background:radial-gradient(circle at 38% 34%,#fdf6e3 0 30%,#d9c9a8 31% 52%,#5b7183 53% 68%,transparent 69%)}
-.lobby-main{position:relative;z-index:2}
-.lobby-title{font-family:'Cormorant Garamond',serif;font-weight:600;text-transform:none;letter-spacing:0;color:#33424e;text-shadow:none;font-size:clamp(72px,8.5vw,128px);line-height:.98}
-.lobby-zone{font-family:'Cormorant Garamond',serif;text-transform:none;letter-spacing:.02em;color:#8a5a44;text-shadow:none;font-size:clamp(26px,2.6vw,38px)}
-.lobby-desc{font-family:'Be Vietnam Pro',sans-serif;color:#4a4238;text-shadow:none;max-width:34rem}
-.lobby-meta{color:#6b5d4f;text-shadow:none}
-.lobby-enter{background:#fffdf6;color:#33424e;box-shadow:0 12px 28px rgba(52,42,32,.22)}
-.lobby-more{color:#33424e;text-shadow:none}
-.lobby-arrow{color:#33424e;text-shadow:none}
-.lobby[data-slide="3"] .lobby-arrow{color:#f3ead8}
-.lobby-nav{background:rgba(255,253,246,.72);backdrop-filter:blur(8px)}
-html.theme-dark .lobby{background:linear-gradient(112deg,#1d242c 0 52%,#33424e 52% 78%,#6e4a3c 78% 100%)}
-html.theme-dark .lobby-title{color:#f3ead8}
-html.theme-dark .lobby-zone{color:#d9a98a}
-html.theme-dark .lobby-desc,html.theme-dark .lobby-meta,html.theme-dark .lobby-more,html.theme-dark .lobby-arrow{color:#e8dcc6}
-html.theme-bright .lobby{background:linear-gradient(112deg,#fffaf0 0 52%,#b9c8c4 52% 78%,#d9b49c 78% 100%)}
-@media (max-width:760px){
-  .lobby{background:linear-gradient(168deg,#f3ead8 0 58%,#8fa3a8 58% 82%,#c08a72 82% 100%)}
-  .lobby::after{right:-18vw;top:auto;bottom:16%;width:62vw;opacity:.55}
-  .lobby-title{font-size:clamp(54px,15vw,72px)}
-  .lobby-desc{max-width:88vw}
-}
+/* Khu Giải phẫu 3D ở sảnh Ghibli: cảnh phòng Kiki phối tông tối,
+   bên trong khu giữ nền tối xương ngà. */
+.lobby[data-slide="3"] .lobby-scene-inner{filter:brightness(.52) saturate(.75) hue-rotate(-8deg)}
+.lobby[data-slide="3"] .lobby-shade{background:linear-gradient(90deg,rgba(8,12,20,.62) 0%,rgba(8,12,20,.3) 45%,rgba(8,12,20,.08) 72%),linear-gradient(0deg,rgba(8,12,20,.5) 0%,rgba(8,12,20,0) 30%)}
+.lobby[data-slide="3"] .lobby-nav{background:rgba(20,28,36,.55);color:#f3ead8;border-color:rgba(243,234,216,.35)}
+.lobby[data-slide="3"] .lobby-links button[aria-current="true"]{box-shadow:inset 0 -2px 0 #d9c9a8}
+.lobby[data-slide="3"] .lobby-underline{background:#d9c9a8}
+.lobby[data-slide="3"] .lobby-lantern{color:rgba(255,214,150,.85)}
+.lobby[data-slide="3"] .lobby-leaf{background:rgba(217,201,168,.65)}
