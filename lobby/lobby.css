@@ -23,9 +23,8 @@ body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;lef
 .lobby-icon-btn{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:99px;background:transparent;color:inherit;cursor:pointer;text-decoration:none}
 .lobby-icon-btn:hover{background:rgba(122,143,95,.16)}.lobby-icon-btn svg{width:21px;height:21px}
 .lobby-user{border:0;background:transparent;color:inherit;cursor:pointer;font:700 13px 'Be Vietnam Pro',sans-serif;white-space:nowrap;padding:6px 2px}.lobby-user:empty{display:none}
-.lobby-main{position:absolute;z-index:3;inset:0;display:flex;align-items:center;padding:128px clamp(24px,6vw,92px) 86px;box-sizing:border-box}
-.lobby-copy{max-width:660px;margin-top:2vh}
-.lobby-kicker{display:inline-block;margin:0 0 22px;padding:8px 17px;border-radius:99px;background:rgba(255,248,230,.55);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.45);color:#4a3a20;font-size:11px;font-weight:800;letter-spacing:.24em}
+.lobby-main{position:absolute;z-index:3;inset:0;display:flex;align-items:center;padding:112px clamp(24px,6vw,92px) 86px;box-sizing:border-box}
+.lobby-copy{max-width:660px;margin-top:0}
 .lobby-title{font-family:'Playfair Display',serif;font-weight:600;font-size:clamp(64px,7.4vw,112px);line-height:1.04;margin:0 0 26px;color:#fffdf4;text-transform:uppercase;letter-spacing:.015em;text-shadow:0 3px 28px rgba(20,34,20,.42)}
 .lobby-zone{font-size:clamp(20px,2vw,30px);line-height:1.25;margin:0 0 16px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff8df;text-shadow:0 2px 16px rgba(20,34,20,.65)}
 .lobby-desc{max-width:540px;margin:0 0 30px;font-size:16px;line-height:1.72;font-weight:500;color:rgba(255,252,240,.98);text-shadow:0 1px 12px rgba(20,34,20,.7),0 1px 3px rgba(20,34,20,.85)}
@@ -54,8 +53,7 @@ body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;lef
 .lobby-brand{color:inherit;font-size:16px}.lobby-brand small{display:none}.lobby-brand-mark{width:28px;height:28px}.lobby-brand-mark svg{width:24px;height:24px}
 .lobby-links{gap:11px}.lobby-links button:first-child{display:none}.lobby-user{display:none}
 .lobby-icon-btn{width:31px;height:31px}.lobby-tools{gap:2px}
-.lobby-main{align-items:flex-end;padding:104px 24px 92px}.lobby-copy{margin:0}
-.lobby-kicker{margin-bottom:16px;padding:7px 14px;font-size:10px}
+.lobby-main{align-items:flex-end;padding:96px 24px 92px}.lobby-copy{margin:0}
 .lobby-title{font-size:clamp(48px,14vw,66px);margin-bottom:18px}
 .lobby-zone{font-size:19px;margin-bottom:12px}
 .lobby-desc{font-size:14px;line-height:1.65;margin-bottom:24px;max-width:96%}
