@@ -208,24 +208,6 @@
     syncUser();
     var nameEl2 = document.getElementById('home-user-name');
     if (nameEl2 && window.MutationObserver) new MutationObserver(syncUser).observe(nameEl2, { childList: true, characterData: true, subtree: true });
-    /* Parallax chuot rat nhe (desktop, con tro chinh xac), throttle bang rAF + noi suy muot */
-    if (!reduced && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
-      var tx = 0, ty = 0, cx = 0, cy = 0, rafId = null;
-      var tick = function () {
-        cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06;
-        root.style.setProperty('--px', cx.toFixed(3));
-        root.style.setProperty('--py', cy.toFixed(3));
-        els.scenes.forEach(function (sc) { if (sc && sc.firstChild) sc.firstChild.style.translate = (cx * -12).toFixed(1) + 'px ' + (cy * -7).toFixed(1) + 'px'; });
-        if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) rafId = requestAnimationFrame(tick);
-        else rafId = null;
-      };
-      root.addEventListener('mousemove', function (e) {
-        tx = (e.clientX / window.innerWidth - 0.5) * 2;
-        ty = (e.clientY / window.innerHeight - 0.5) * 2;
-        if (!rafId) rafId = requestAnimationFrame(tick);
-      }, { passive: true });
-      root.addEventListener('mouseleave', function () { tx = 0; ty = 0; if (!rafId) rafId = requestAnimationFrame(tick); });
-    }
     render(false);
     requestAnimationFrame(moveUnderline);
     setTimeout(moveUnderline, 350);
