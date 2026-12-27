@@ -54,7 +54,7 @@
   <!-- CSS hoa đào rơi & chế độ tập trung Quiz tách từ inline -->
   <link rel="stylesheet" href="./app-shell/app-shell.css">
   <!-- Sảnh carousel điện ảnh Azota / Quiz / Nihongo -->
-  <link rel="stylesheet" href="./lobby/lobby.css?v=1">
+  <link rel="stylesheet" href="./lobby/lobby.css?v=2">
   <script>
     try {
       var _p = localStorage.getItem('dtgetsinh_theme_preset_v1');
@@ -379,25 +379,32 @@
 
 
     <section id="lobby" class="lobby" data-slide="0" aria-label="Sảnh chọn không gian học">
-      <div class="lobby-village" aria-hidden="true"></div>
-      <div class="lobby-diagonal" aria-hidden="true"></div>
+      <div class="lobby-scene" id="lobby-scene-a" aria-hidden="true"></div>
+      <div class="lobby-scene" id="lobby-scene-b" aria-hidden="true"></div>
+      <div class="lobby-shade" aria-hidden="true"></div>
       <nav class="lobby-nav" aria-label="Không gian học">
-        <span class="lobby-brand">dtgetSinh</span>
-        <button type="button" data-lobby-go="0">Azota</button>
-        <button type="button" data-lobby-go="1">Quiz</button>
-        <button type="button" data-lobby-go="2">Nihongo</button>
+        <span class="lobby-brand"><span class="lobby-brand-mark" aria-hidden="true">✿</span><span>dtgetSinh<small>KHÔNG GIAN HỌC TẬP</small></span></span>
+        <span class="lobby-links">
+          <button type="button" data-lobby-go="0">Trang chủ</button>
+          <button type="button" data-lobby-go="0">Azota</button>
+          <button type="button" data-lobby-go="1">Quiz</button>
+          <button type="button" data-lobby-go="2">Nihongo</button>
+        </span>
+        <span class="lobby-user" id="lobby-user"></span>
       </nav>
       <div class="lobby-main" id="lobby-main">
         <div class="lobby-copy">
           <p class="lobby-kicker" id="lobby-kicker">KHÔNG GIAN 01 / 03</p>
-          <h1 class="lobby-title" id="lobby-title">Không gian<br><em>Azota</em></h1>
-          <button type="button" class="lobby-enter" id="lobby-enter">
-            <span aria-hidden="true">▶</span><span id="lobby-enter-label">VÀO AZOTA</span>
-          </button>
-          <p class="lobby-meta" id="lobby-meta"></p>
+          <h1 class="lobby-title" id="lobby-title">Thư Viện<br><em>Azota</em></h1>
+          <p class="lobby-desc" id="lobby-desc"></p>
+          <div class="lobby-actions">
+            <button type="button" class="lobby-enter" id="lobby-enter">
+              <span aria-hidden="true">▶</span><span id="lobby-enter-label">VÀO AZOTA</span>
+            </button>
+            <p class="lobby-meta" id="lobby-meta"></p>
+          </div>
         </div>
         <div class="lobby-char-wrap"><img class="lobby-char" id="lobby-char" alt="Mikasa"></div>
-        <p class="lobby-desc" id="lobby-desc"></p>
       </div>
       <button type="button" class="lobby-arrow" id="lobby-prev" aria-label="Không gian trước">
         <span class="lobby-arrow-box" aria-hidden="true">←</span><span id="lobby-prev-name"></span>
@@ -741,7 +748,7 @@
   <script type="module" src="main.js"></script>
   <script type="module" src="./AIassistant/gemini-tutor.js"></script>
   <script type="module" src="./app-shell/app-shell.js"></script>
-  <script src="./lobby/lobby.js?v=1" defer></script>
+  <script src="./lobby/lobby.js?v=2" defer></script>
 
 </body>
 </html>

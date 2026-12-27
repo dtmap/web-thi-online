@@ -1,29 +1,46 @@
-/* Sảnh dtgetSinh — carousel điện ảnh 3 không gian: Azota / Quiz / Nihongo.
-   Mũi tên hai góc dưới lướt từng khu, nút trắng vào khu đang đứng.
-   Nihongo là app riêng ở route nihongo/ — chỉ tải khi bấm vào,
-   sảnh và Azota/Quiz không gánh bundle của nó. */
+/* Sảnh dtgetSinh — hero tranh vẽ tay toàn khung, mỗi cảnh là một khu học.
+   Azota = thư viện cổ kính, Quiz = khu vườn, Nihongo = nhà Nhật + Mikasa.
+   Mũi tên hai góc dưới lướt từng khu, nút trắng pill để vào khu.
+   Ảnh cảnh nhúng base64 trong lobby/scene-*.js, tải lười từng cảnh:
+   cảnh đang đứng tải trước, hai cảnh còn lại tải nền khi rảnh.
+   Nihongo là app riêng ở route nihongo/ — chỉ tải khi bấm vào. */
 (function () {
   var CDN = 'https://cdn.jsdelivr.net/gh/dtmap/isekai-nihongo@main/public/assets/';
   var SLIDES = [
     {
-      id: 'azota', name: 'Azota', title: 'Không gian<br><em>Azota</em>',
-      enter: 'VÀO AZOTA', meta: 'Thi & soạn đề · sổ tay câu sai hẹn ôn SRS',
-      desc: 'Soạn đề từ Word, PDF, Markdown rồi làm bài có lời giải chi tiết. Câu sai tự vào sổ tay và được hẹn ôn lại đúng lúc sắp quên.',
-      note: 'ĐỀ · LỜI GIẢI · ÔN TẬP', img: CDN + 'mikasa-think.webp', alt: 'Mikasa suy nghĩ'
+      id: 'azota', name: 'Azota', title: 'Thư Viện<br>Azota',
+      enter: 'VÀO AZOTA', meta: 'Thi & soạn đề · chấm điểm tự động',
+      desc: 'Không gian yên tĩnh ngập tràn sách và ánh nắng ấm. Soạn đề từ Word, PDF, Markdown rồi làm bài có lời giải chi tiết, câu sai tự vào sổ tay hẹn ôn.',
+      note: 'ĐỀ · LỜI GIẢI · ÔN TẬP', char: null
     },
     {
-      id: 'quiz', name: 'Quiz', title: 'Không gian<br><em>Quiz</em>',
+      id: 'quiz', name: 'Quiz', title: 'Khu Vườn<br>Quiz',
       enter: 'VÀO QUIZ', meta: 'Từ vựng & phản xạ · flashcard hẹn ôn',
-      desc: 'Kho từ vựng chuyên ngành học theo thẻ: Flashcard, Learn, Spell, Match, Random và Block Blast. Từ khó tự được hẹn ôn lại.',
-      note: 'FLASHCARD · PHẢN XẠ · COMBO', img: CDN + 'mikasa-cheer.webp', alt: 'Mikasa ăn mừng'
+      desc: 'Học giữa thiên nhiên xanh mát, chim hót và gió lành. Kho từ vựng chuyên ngành theo thẻ: Flashcard, Learn, Spell, Match, Random và Block Blast.',
+      note: 'FLASHCARD · PHẢN XẠ · COMBO', char: null
     },
     {
-      id: 'nihongo', name: 'Nihongo', title: '<em>Nihongo</em>',
+      id: 'nihongo', name: 'Nihongo', title: 'Nihongo',
       enter: 'VÀO NIHONGO', meta: 'Tiếng Nhật 0 → N1 · cùng Mikasa',
-      desc: 'Học tiếng Nhật từ kana tới N1 theo mạch Minna no Nihongo: hội thoại, kanji, đọc hiểu, nghe chép, shadowing và boss cuối bài.',
-      note: 'KANA · MINNA · JLPT', img: CDN + 'mikasa.webp', alt: 'Mikasa dẫn đường'
+      desc: 'Căn nhà nhỏ dưới tán sakura, nơi Mikasa chờ cậu mỗi ngày. Học tiếng Nhật từ kana tới N1 theo mạch Minna no Nihongo: hội thoại, kanji, đọc hiểu, nghe chép và boss cuối bài.',
+      note: 'KANA · MINNA · JLPT', char: 'embedded', alt: 'Mikasa dẫn đường'
     }
   ];
+
+  var sceneLoading = {};
+  function loadScene(id) {
+    window.__lobbyScenes = window.__lobbyScenes || {};
+    if (window.__lobbyScenes[id]) return Promise.resolve(window.__lobbyScenes[id]);
+    if (sceneLoading[id]) return sceneLoading[id];
+    sceneLoading[id] = new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = 'lobby/scene-' + id + '.js?v=2';
+      s.onload = function () { resolve(window.__lobbyScenes[id] || ''); };
+      s.onerror = function () { resolve(''); };
+      document.head.appendChild(s);
+    });
+    return sceneLoading[id];
+  }
 
   function init() {
     var root = document.getElementById('lobby');
@@ -44,10 +61,25 @@
       char: document.getElementById('lobby-char'),
       prevName: document.getElementById('lobby-prev-name'),
       nextName: document.getElementById('lobby-next-name'),
-      main: document.getElementById('lobby-main')
+      main: document.getElementById('lobby-main'),
+      user: document.getElementById('lobby-user'),
+      scenes: [document.getElementById('lobby-scene-a'), document.getElementById('lobby-scene-b')]
     };
     var navBtns = root.querySelectorAll('[data-lobby-go]');
     var dots = root.querySelectorAll('[data-lobby-dot]');
+    var sceneFlip = 0, sceneToken = 0;
+
+    function showScene(id) {
+      var token = ++sceneToken;
+      loadScene(id).then(function (url) {
+        if (!url || token !== sceneToken) return;
+        var next = els.scenes[sceneFlip ^ 1], cur = els.scenes[sceneFlip];
+        next.style.backgroundImage = 'url("' + url + '")';
+        next.classList.add('is-on');
+        cur.classList.remove('is-on');
+        sceneFlip ^= 1;
+      });
+    }
 
     function render(animate) {
       var s = SLIDES[idx];
@@ -57,13 +89,17 @@
       els.enterLabel.textContent = s.enter;
       els.meta.textContent = s.meta;
       els.desc.innerHTML = s.desc + '<strong>' + s.note + '</strong>';
-      els.char.src = s.img;
-      els.char.alt = s.alt;
+      els.char.alt = s.alt || 'Mikasa';
+      if (s.char && window.__lobbyChar) els.char.src = window.__lobbyChar;
       els.prevName.textContent = SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].name;
       els.nextName.textContent = SLIDES[(idx + 1) % SLIDES.length].name;
-      navBtns.forEach(function (b, i) { b.setAttribute('aria-current', i === idx ? 'true' : 'false'); });
+      navBtns.forEach(function (b, i) {
+        b.setAttribute('aria-current', i > 0 && parseInt(b.dataset.lobbyGo, 10) === idx ? 'true' : 'false');
+      });
       dots.forEach(function (b, i) { b.setAttribute('aria-current', i === idx ? 'true' : 'false'); });
       try { localStorage.setItem('dtgetsinh_lobby_slide', String(idx)); } catch (_) {}
+      showScene(s.id);
+      if (s.char) loadScene(s.id).then(function () { if (window.__lobbyChar && SLIDES[idx].id === s.id) els.char.src = window.__lobbyChar; });
       if (animate && els.main) {
         els.main.classList.remove('lobby-fade');
         void els.main.offsetWidth;
@@ -74,7 +110,9 @@
 
     document.getElementById('lobby-prev').addEventListener('click', function () { go(idx - 1); });
     document.getElementById('lobby-next').addEventListener('click', function () { go(idx + 1); });
-    navBtns.forEach(function (b, i) { b.addEventListener('click', function () { go(i); }); });
+    navBtns.forEach(function (b) {
+      b.addEventListener('click', function () { go(parseInt(b.dataset.lobbyGo, 10)); });
+    });
     dots.forEach(function (b, i) { b.addEventListener('click', function () { go(i); }); });
 
     document.getElementById('lobby-enter').addEventListener('click', function () {
@@ -100,7 +138,26 @@
       if (Math.abs(dx) > 48) go(idx + (dx < 0 ? 1 : -1));
     }, { passive: true });
 
+    /* Tên người dùng trên nav pill: lấy từ lời chào sẵn có, cập nhật khi đổi. */
+    function syncUser() {
+      var nameEl = document.getElementById('home-user-name');
+      if (!els.user || !nameEl) return;
+      var t = (nameEl.textContent || '').replace(/^Xin chào,?\s*/i, '').replace(/!$/, '').trim();
+      els.user.textContent = t && t !== 'Xin chào' ? t : '';
+    }
+    syncUser();
+    var nameEl2 = document.getElementById('home-user-name');
+    if (nameEl2 && window.MutationObserver) {
+      new MutationObserver(syncUser).observe(nameEl2, { childList: true, characterData: true, subtree: true });
+    }
+
     render(false);
+    /* Tải nền hai cảnh còn lại khi trình duyệt rảnh, để lướt là có ngay. */
+    var preload = function () {
+      SLIDES.forEach(function (s, i) { if (i !== idx) loadScene(s.id); });
+    };
+    if (window.requestIdleCallback) requestIdleCallback(preload, { timeout: 4000 });
+    else setTimeout(preload, 2500);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
