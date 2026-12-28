@@ -1,7 +1,7 @@
 /* Sảnh dtgetSinh form Spirited Away full màn hình 100dvw/100dvh, không khung/nền mờ,
    trong khung chia chéo 2 màu, nhân vật Ghibli đứng giữa (ảnh Pinterest Trọng gửi, tách nền),
    tiêu đề serif lớn trái, mô tả nhỏ phải, nút trắng, mũi tên hai góc dưới. */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=M+PLUS+Rounded+1c:wght@500;700&display=swap');
+/* Font nap song song tu index.html, khong @import noi tiep */
 #home-container .home-hero,#home-container .home-cards,#home-container .home-top,#home-container .home-foot{display:none!important}
 #home-container:not(.hidden){position:fixed;inset:0;z-index:30;width:100dvw;height:100dvh;margin:0;padding:0}
 body:has(#home-container:not(.hidden)){overflow:hidden}
@@ -158,3 +158,21 @@ body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;lef
 
 /* Super HD scenes: Azota 2560, Quiz 2048, Nihongo 4096 goc */
 .lobby[data-slide="2"]::before{background:linear-gradient(101deg,var(--bg) 0%,var(--bg) 20%,color-mix(in srgb,var(--bg) 45%,transparent) 34%,transparent 46%)}
+
+/* Muot 60fps: chi transform/opacity, khong transition background/width gay repaint */
+.lobby::before,.lobby-diag{transition:none}
+.lobby-scene{transition:opacity .32s cubic-bezier(.22,1,.36,1),transform .32s cubic-bezier(.22,1,.36,1);will-change:auto;backface-visibility:hidden}
+.lobby-scene.is-animating{will-change:opacity,transform}
+.lobby-scene-inner{transform:translateZ(0)}
+.lobby-underline{width:100px;transform-origin:left center;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s}
+.lobby-dots button{transition:transform .25s cubic-bezier(.22,1,.36,1),background .2s}
+.lobby-dots button[aria-current="true"]{width:8px;transform:scaleX(2.75)}
+.lobby-arrow{width:48px;height:48px;justify-content:center;border-radius:999px;padding:0;transition:transform .18s ease,background .18s ease}
+.lobby-arrow>span{font-size:22px;line-height:1}
+.lobby-arrow:hover{background:rgba(255,253,247,.45)}
+#lobby-prev:hover{transform:translateX(-3px)}
+#lobby-next:hover{transform:translateX(3px)}
+.lobby-arrow:active{transform:scale(.94)}
+.lobby-arrow:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.lobby-enter-fade{transition:opacity .16s ease}
+@media (prefers-reduced-motion:reduce){.lobby-scene,.lobby-arrow,.lobby-dots button,.lobby-underline,.lobby-enter-fade{transition:none}}

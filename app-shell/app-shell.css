@@ -76,3 +76,7 @@ html.dtg-reduce-motion #sakura-petals-layer { display: none !important; }
 .text-white\/60, .text-white\/65, .text-white\/70 { color: rgba(255,255,255,0.82) !important; }
 /* Vùng bấm tối thiểu cho nút chính */
 button.liquid-pill, button.liquid-btn-primary { min-height: 40px; }
+
+/* Muot: petal it hon, khong shadow repaint, layer co lap */
+#sakura-petals-layer{contain:strict}
+.sakura-petal{box-shadow:none;will-change:transform,opacity}

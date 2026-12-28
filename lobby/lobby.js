@@ -60,8 +60,8 @@
       enterLabel: document.getElementById('lobby-enter-label'),
       meta: document.getElementById('lobby-meta'),
       desc: document.getElementById('lobby-desc'),
-      prevName: document.getElementById('lobby-prev-name'),
-      nextName: document.getElementById('lobby-next-name'),
+      prevBtn: document.getElementById('lobby-prev'),
+      nextBtn: document.getElementById('lobby-next'),
       main: document.getElementById('lobby-main'),
       user: document.getElementById('lobby-user'),
       info: document.getElementById('lobby-info'),
@@ -101,14 +101,21 @@
       navBtns.forEach(function (b) { if (parseInt(b.dataset.lobbyGo, 10) === idx && b.offsetParent !== null) btn = b; });
       if (!btn) { underline.style.opacity = '0'; return; }
       underline.style.opacity = '1';
-      underline.style.width = btn.offsetWidth + 'px';
-      underline.style.transform = 'translateX(' + btn.offsetLeft + 'px)';
+      underline.style.transform = 'translateX(' + btn.offsetLeft + 'px) scaleX(' + (btn.offsetWidth / 100) + ')';
     }
-    window.addEventListener('resize', moveUnderline);
+    var resizeRaf = 0;
+    window.addEventListener('resize', function () { if (!resizeRaf) resizeRaf = requestAnimationFrame(function () { resizeRaf = 0; moveUnderline(); }); }, { passive: true });
     var sceneTimer = null;
+    var DECODED = {};
+    function decodeUrl(url) {
+      if (!url || DECODED[url]) return Promise.resolve();
+      var im = new Image(); im.src = url;
+      var done = function () { DECODED[url] = 1; };
+      return (im.decode ? im.decode().then(done, done) : Promise.resolve()).then(done);
+    }
     function showScene(id, dir) {
       var next = els.scenes[sceneFlip ^ 1], cur = els.scenes[sceneFlip];
-      loadScene(id, function (url) {
+      loadScene(id, function (url) { decodeUrl(url).then(function () {
         if (SLIDES[idx].id !== id) return;
         if (!url) { els.scenes.forEach(function (sc) { sc.classList.remove('is-on','is-leaving'); delete sc.dataset.scene; }); return; }
         var inner = next.firstChild;
@@ -122,21 +129,19 @@
           var d = dir || 1;
           next.classList.remove('is-on', 'is-leaving');
           next.style.transition = 'none';
-          next.style.transform = 'translate3d(' + (d * 42) + 'px,0,0) scale(1.04)';
+          next.style.transform = 'translate3d(' + (d * 24) + 'px,0,0)';
           next.style.opacity = '0';
           void next.offsetWidth;
           next.style.transition = '';
           next.style.transform = ''; next.style.opacity = '';
           next.classList.add('is-on');
           cur.classList.remove('is-on'); cur.classList.add('is-leaving');
-          cur.style.transform = 'translate3d(' + (-d * 26) + 'px,0,0) scale(1.02)';
-          sceneTimer = setTimeout(function () { cur.classList.remove('is-leaving'); cur.style.transform = ''; }, 300);
+          cur.style.transform = 'translate3d(' + (-d * 14) + 'px,0,0)';
+          next.classList.add('is-animating'); cur.classList.add('is-animating');
+          sceneTimer = setTimeout(function () { cur.classList.remove('is-leaving','is-animating'); next.classList.remove('is-animating'); cur.style.transform = ''; }, 340);
         }
         sceneFlip ^= 1;
-        /* Preload + decode ngay canh ke tiep va truoc de bam la chuyen lien */
-        loadScene(SLIDES[(idx + 1) % SLIDES.length].id, function () {});
-        loadScene(SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].id, function () {});
-      });
+      }); });
     }
     function render(animate, dir) {
       var s = SLIDES[idx];
@@ -147,12 +152,20 @@
       var titleEl = root.querySelector('.lobby-title'); if (titleEl) titleEl.innerHTML = s.title;
       loadChar(s.char, function (url) {
         if (SLIDES[idx].char !== s.char || !url) return;
-        if (charEl.src !== url) { charEl.classList.add('is-swap'); charEl.src = url;
-          charEl.onload = function () { charEl.classList.remove('is-swap'); };
-          setTimeout(function () { charEl.classList.remove('is-swap'); }, 260); }
+        if (charEl.src !== url) decodeUrl(url).then(function () {
+          if (SLIDES[idx].char !== s.char) return;
+          charEl.classList.add('is-swap'); charEl.src = url;
+          requestAnimationFrame(function () { charEl.classList.remove('is-swap'); });
+        });
       });
-      var preload = function () { loadScene(SLIDES[(idx + 1) % SLIDES.length].id, function () {}); loadScene(SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].id, function () {}); loadChar(SLIDES[(idx + 1) % SLIDES.length].char, function () {}); loadChar(SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].char, function () {}); };
-      if (window.requestIdleCallback) requestIdleCallback(preload, { timeout: 1200 }); else setTimeout(preload, 300);
+      var preload = function () {
+        [SLIDES[(idx + 1) % SLIDES.length], SLIDES[(idx + SLIDES.length - 1) % SLIDES.length]].forEach(function (n) {
+          loadScene(n.id, function (u) { decodeUrl(u); });
+          loadChar(n.char, function (u) { decodeUrl(u); });
+        });
+      };
+      if (window.cancelIdleCallback && render._idle) cancelIdleCallback(render._idle);
+      if (window.requestIdleCallback) render._idle = requestIdleCallback(preload, { timeout: 1200 }); else setTimeout(preload, 300);
       els.zone.textContent = s.zone;
       els.enterLabel.textContent = s.enter;
       els.meta.textContent = s.meta;
@@ -162,8 +175,8 @@
       if (jpPhrase) jpPhrase.textContent = s.phrase || '';
       if (!reduced) { jpEl.classList.remove('lobby-jp-in'); void jpEl.offsetWidth; jpEl.classList.add('lobby-jp-in'); }
       els.desc.textContent = s.desc;
-      els.prevName.textContent = SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].name;
-      els.nextName.textContent = SLIDES[(idx + 1) % SLIDES.length].name;
+      if (els.prevBtn) els.prevBtn.setAttribute('aria-label', 'Khu trước: ' + SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].name);
+      if (els.nextBtn) els.nextBtn.setAttribute('aria-label', 'Khu sau: ' + SLIDES[(idx + 1) % SLIDES.length].name);
       els.infoKicker.textContent = 'KHÔNG GIAN 0' + (idx + 1) + ' / 0' + SLIDES.length;
       els.infoTitle.textContent = s.zone.replace(/^\d+\.\s*/, '');
       els.infoList.innerHTML = s.info.map(function (t) { return '<li>' + t + '</li>'; }).join('');
@@ -198,7 +211,7 @@
       setTimeout(function () {
         act();
         setTimeout(function () { fadeEl.classList.remove('is-on'); entering = false; }, 90);
-      }, 240);
+      }, 130);
     }
     document.getElementById('lobby-prev').addEventListener('click', function () { go(idx - 1); });
     document.getElementById('lobby-next').addEventListener('click', function () { go(idx + 1); });

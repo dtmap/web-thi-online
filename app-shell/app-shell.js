@@ -111,10 +111,11 @@
       layer = document.createElement('div');
       layer.id = 'sakura-petals-layer';
       document.body.appendChild(layer);
-      for (let i = 0; i < 16; i++) {
+      const PETALS = window.matchMedia('(max-width: 820px)').matches ? 5 : 8;
+      for (let i = 0; i < PETALS; i++) {
         const p = document.createElement('span');
         p.className = 'sakura-petal';
-        p.style.left = ((i * 6.3 + Math.random() * 4) % 100) + '%';
+        p.style.left = ((i * (100 / PETALS) + Math.random() * 4) % 100) + '%';
         p.style.animationDuration = (9 + (i % 6) * 1.8) + 's';
         p.style.animationDelay = (-i * 1.1) + 's';
         p.style.setProperty('--drift', ((i % 2 === 0 ? 1 : -1) * (25 + (i % 5) * 12)) + 'px');
@@ -150,6 +151,7 @@
     sakuraEnabled = !sakuraEnabled;
     try { localStorage.setItem(SAKURA_KEY, sakuraEnabled ? '1' : '0'); } catch (_) {}
     syncSakuraUI();
+  document.addEventListener('visibilitychange', function () { const l = document.getElementById('sakura-petals-layer'); if (l) l.style.animationPlayState = document.hidden ? 'paused' : ''; if (l) l.querySelectorAll('.sakura-petal').forEach(function (p) { p.style.animationPlayState = document.hidden ? 'paused' : ''; }); });
   });
   syncSakuraUI();
 
