@@ -4,19 +4,19 @@
    Cảnh SVG vẽ tay trong code (không ảnh AI), học bảng màu/chi tiết từ tham khảo Pinterest Ghibli. */
 (function () {
   var SLIDES = [
-    { id:'azota', name:'Azota', zone:'01. Thư viện cổ kính', enter:'KHÁM PHÁ NGAY',
+    { id:'azota', name:'Azota', zone:'01. Thư viện cổ kính', enter:'KHÁM PHÁ NGAY', title:'Thư viện<br>Azota', char:'chihiro', bg:'#a8bfc2', diag:'#d9a49b', inkRight:'#3a2c2c',
       meta:'Azota · Thi & soạn đề', jp:'図書館', jpRead:'toshokan · thư viện', phrase:'ようこそ',
       desc:'Không gian yên tĩnh, ngập tràn sách cổ và ánh nắng ấm. Soạn đề từ Word, PDF, Markdown rồi làm bài có lời giải chi tiết, câu sai tự vào sổ tay hẹn ôn.',
       info:['Soạn đề từ Word, PDF, Markdown và file text','Làm bài luyện tập hoặc thi thật có chấm điểm','Câu sai vào sổ tay và được hẹn ôn đúng lúc'] },
-    { id:'quiz', name:'Quiz', zone:'02. Khu vườn tự nhiên', enter:'KHÁM PHÁ NGAY',
+    { id:'quiz', name:'Quiz', zone:'02. Khu vườn tự nhiên', enter:'KHÁM PHÁ NGAY', title:'Đồng hoa<br>Quiz', char:'totoro', bg:'#b7c9a8', diag:'#e8c9a0', inkRight:'#3a2c2c',
       meta:'Quiz · Từ vựng & phản xạ', jp:'庭', jpRead:'niwa · khu vườn', phrase:'勉強',
       desc:'Học giữa thiên nhiên xanh mát, chim hót và gió lành. Kho từ vựng chuyên ngành theo thẻ với Flashcard, Learn, Spell, Match, Random và Block Blast.',
       info:['Flashcard hẹn ôn theo mức độ thuộc','Learn, Spell, Match và Random luyện phản xạ','Block Blast vừa chơi vừa nhớ từ'] },
-    { id:'nihongo', name:'Nihongo', zone:'03. Phòng gác mái', enter:'KHÁM PHÁ NGAY',
+    { id:'nihongo', name:'Nihongo', zone:'03. Phòng gác mái', enter:'KHÁM PHÁ NGAY', title:'Gác mái<br>Nihongo', char:'kiki', bg:'#c9b8a6', diag:'#9e6038', inkRight:'#fff7ea',
       meta:'Nihongo · Tiếng Nhật 0 → N1', jp:'屋根裏部屋', jpRead:'yaneura-beya · phòng gác mái', phrase:'がんばろう',
       desc:'Góc học ấm dưới mái nhà, nơi tiếng Nhật bắt đầu từ những chữ kana đầu tiên. Lộ trình từ số 0 tới N1 theo mạch Minna no Nihongo, có hội thoại, kanji, đọc hiểu và nghe chép.',
       info:['Kana, từ vựng và ngữ pháp theo mạch Minna','Kanji, đọc hiểu, nghe chép và shadowing','Flashcard hẹn ôn và boss cuối bài'] },
-    { id:'anatomy', name:'Giải phẫu 3D', zone:'04. Phòng xương', enter:'KHÁM PHÁ NGAY',
+    { id:'anatomy', name:'Giải phẫu 3D', zone:'04. Phòng xương', enter:'KHÁM PHÁ NGAY', title:'Phòng<br>Xương', char:'chihiro', bg:'#7e93a3', diag:'#3e4a5a', inkRight:'#fff7ea',
       meta:'Giải phẫu 3D · Xương theo vùng', jp:'解剖', jpRead:'kaibou · giải phẫu', phrase:'がんばろう',
       desc:'Xoay mô hình xương thật theo từng vùng, bấm vào xương để xem tên Việt, Latin, mốc giải phẫu và ghi chú lâm sàng. Kiểm tra bấm đúng mốc, câu sai vào sổ tay hẹn ôn.',
       info:['Mục lục xương theo vùng toàn thân','Bấm xương xem mốc và ghi chú lâm sàng','Kiểm tra bấm đúng mốc, sai thì hẹn ôn'] }
@@ -37,6 +37,19 @@
       if (url && window.Image) { var im = new Image(); im.src = url; if (im.decode) { im.decode().then(done, done); setTimeout(done, 350); } else done(); }
       else done(); };
     sc.onerror = function () { delete SCENE_LOADED[id]; };
+    document.head.appendChild(sc);
+  }
+
+  var CHAR_LOADED = {};
+  function loadChar(name, cb) {
+    var key = '__DTG_CHAR_' + name.toUpperCase();
+    if (window[key]) return cb(window[key]);
+    if (CHAR_LOADED[name]) return CHAR_LOADED[name].push(cb);
+    CHAR_LOADED[name] = [cb];
+    var sc = document.createElement('script');
+    sc.src = 'lobby/char-' + name + '.js?v=1';
+    sc.onload = function () { var q = CHAR_LOADED[name]; delete CHAR_LOADED[name]; q.forEach(function (f) { f(window[key] || ''); }); };
+    sc.onerror = function () { delete CHAR_LOADED[name]; };
     document.head.appendChild(sc);
   }
   function init() {
@@ -86,6 +99,12 @@
       decorEl.appendChild(leaf);
     }
     root.appendChild(decorEl);
+    var diagEl = document.createElement('div'); diagEl.className = 'lobby-diag'; diagEl.setAttribute('aria-hidden', 'true');
+    root.appendChild(diagEl);
+    var charEl = document.createElement('img'); charEl.className = 'lobby-char'; charEl.alt = ''; charEl.draggable = false;
+    root.appendChild(charEl);
+    if (els.desc) root.appendChild(els.desc);
+    if (els.meta) root.appendChild(els.meta);
     function moveUnderline() {
       if (!linksEl) return;
       var btn = null;
@@ -131,6 +150,16 @@
     function render(animate, dir) {
       var s = SLIDES[idx];
       root.dataset.slide = String(idx);
+      root.style.setProperty('--bg', s.bg); root.style.setProperty('--diag', s.diag);
+      root.style.setProperty('--ink-right', s.inkRight);
+      var titleEl = root.querySelector('.lobby-title'); if (titleEl) titleEl.innerHTML = s.title;
+      loadChar(s.char, function (url) {
+        if (SLIDES[idx].char !== s.char || !url) return;
+        if (charEl.src !== url) { charEl.classList.add('is-swap'); charEl.src = url;
+          charEl.onload = function () { charEl.classList.remove('is-swap'); };
+          setTimeout(function () { charEl.classList.remove('is-swap'); }, 400); }
+      });
+      loadChar(SLIDES[(idx + 1) % SLIDES.length].char, function () {});
       els.zone.textContent = s.zone;
       els.enterLabel.textContent = s.enter;
       els.meta.textContent = s.meta;
