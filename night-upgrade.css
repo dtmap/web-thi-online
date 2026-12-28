@@ -30,3 +30,73 @@
 .lobby[data-slide="3"] .lobby-underline{background:#d9c9a8}
 .lobby[data-slide="3"] .lobby-lantern{color:rgba(255,214,150,.85)}
 .lobby[data-slide="3"] .lobby-leaf{background:rgba(217,201,168,.65)}
+
+/* ===== Đồng bộ màu toàn web (28/12): giấy kem dịu + nâu mực, mỗi khu 1 nhấn muted =====
+   Azota ngọc trầm #4F7D74 · Quiz sage #6E8F5E · Nihongo nâu gạch #A96A4B · Giải phẫu tối xương ngà.
+   Lớp này gom hồng kawaii/xanh trời/tím/cam chói còn sót ở cài đặt, hồ sơ, modal, màn phụ. */
+:root{
+  --dtg-paper:#F7F0E1;--dtg-paper2:#FBF6EA;--dtg-card:#FFFDF7;--dtg-ink:#3E3428;
+  --dtg-ink-soft:#7A6E5C;--dtg-line:#E7DCC6;--dtg-teal:#4F7D74;--dtg-sage:#6E8F5E;
+  --dtg-brick:#A96A4B;--dtg-wrong:#A85B47;--dtg-gold:#97793F;
+  --pk-bg:#F7F0E1;--pk-bg2:#FBF6EA;--pk-card:#FFFDF7;--pk-card2:#F3EAD8;
+  --pk-pink:#EAD9C8;--pk-pink2:#D9C9A8;--pk-line:#E7DCC6;--pk-shadow:#E3D5B8;
+  --pk-ink:#3E3428;--pk-ink-soft:#7A6E5C;--pk-accent:#4F7D74;--pk-blue:#E3ECE7;
+  --pk-mint:#E8EFE0;--pk-lemon:#F6ECC8;--pk-ok:#5F7F52;--pk-bad:#A85B47;--pk-warn:#97793F;
+  --sakura-bg:#FBF6EA;--sakura-card-bg:#FFFDF7;--sakura-border:#E7DCC6;
+  --sakura-border-strong:#D9C9A8;--sakura-accent:#4F7D74;--sakura-ink:#3E3428;
+  --sakura-ink-soft:#7A6E5C;--sakura-shadow:0 6px 18px rgba(93,72,48,.12);
+  --glass-bg:#FFFDF7;--glass-border:#E7DCC6;--pill-bg:#FFFDF7;--input-bg:#FFFDF7;
+  --panel-bg:rgba(255,253,247,.92);--text-main:#3E3428;
+}
+html body{background-color:var(--dtg-paper)!important;color:var(--dtg-ink)}
+::selection{background:#D9C9A8!important;color:var(--dtg-ink)!important}
+:focus-visible{outline-color:var(--dtg-teal)!important}
+.sakura-petal{background:linear-gradient(135deg,#F6ECC8,#EAD9C8)!important;box-shadow:0 2px 6px rgba(169,106,75,.16)!important;opacity:.5}
+/* Cài đặt chung + hồ sơ + modal: thẻ giấy kem, chữ mực nâu, viền be */
+#global-settings-panel,#ios-modal-box,.pf-modal,.pf-card,#profile-modal,#profile-panel{
+  background:var(--dtg-card)!important;color:var(--dtg-ink)!important;
+  border:1px solid var(--dtg-line)!important;box-shadow:0 24px 60px rgba(93,72,48,.20)!important}
+#global-settings-panel .panel-glass,#ios-modal-box .panel-glass{
+  background:var(--dtg-paper2)!important;border:1px solid var(--dtg-line)!important;
+  box-shadow:none!important;color:var(--dtg-ink)!important}
+#global-settings-panel :is(.text-white,[class*="text-white/"],[class*="text-pink-"],[class*="text-rose-"],[class*="text-sky-"],[class*="text-slate-"]),
+#ios-modal-box :is(.text-white,[class*="text-white/"],[class*="text-pink-"],[class*="text-rose-"],[class*="text-sky-"],[class*="text-slate-"]){
+  color:var(--dtg-ink)!important;text-shadow:none!important}
+#global-settings-panel :is(select,input,textarea),#ios-modal-box :is(select,input,textarea){
+  background:var(--dtg-card)!important;border:1px solid var(--dtg-line)!important;color:var(--dtg-ink)!important}
+#global-settings-panel :is(select,input,textarea):focus{outline:2px solid #E3ECE7!important;border-color:var(--dtg-teal)!important}
+#btn-close-settings{background:#F3EAD8!important;color:var(--dtg-ink)!important}
+#btn-close-settings:hover{background:#EAD9C8!important}
+#ios-modal-icon{background:#F3EAD8!important;border-color:var(--dtg-line)!important;color:var(--dtg-brick)!important}
+#ios-modal-overlay{background:rgba(62,52,40,.45)!important}
+/* Hồ sơ (pf-*): bỏ hồng, về kem/be + nhấn ngọc trầm */
+.pf-tab,.pf-stat,.pf-level,.pf-badge{background:var(--dtg-card)!important;border-color:var(--dtg-line)!important;color:var(--dtg-ink)!important;box-shadow:none!important}
+.pf-tab-on{background:var(--dtg-teal)!important;border-color:var(--dtg-teal)!important;color:#FFFDF7!important}
+.pf-bar{background:#EFE5D0!important}.pf-bar>div{background:var(--dtg-sage)!important;background-image:none!important}
+.pf-badge-on{background:#F6ECC8!important;border-color:#D9C9A8!important}
+.pf-skel{background:#F3EAD8!important}
+/* Nút/viên thuốc ngoài sảnh + hero: kem/be, nút chính ngọc trầm */
+body :is(.liquid-pill,.liquid-btn-primary):not(#lobby *):not(.azota-hero *):not(.quiz-hero *){
+  box-shadow:0 4px 14px rgba(93,72,48,.10)!important}
+body .liquid-pill:not(#lobby *):not(.liquid-pill-active){
+  background:var(--dtg-card)!important;border:1px solid var(--dtg-line)!important;color:#5C4F3D!important}
+body .liquid-pill:not(#lobby *):not(.liquid-pill-active):hover{background:#F3EAD8!important}
+body .liquid-pill-active:not(#lobby *),body .liquid-btn-primary:not(#lobby *){
+  background:var(--dtg-teal)!important;background-image:none!important;
+  border:1px solid var(--dtg-teal)!important;color:#FFFDF7!important}
+body .liquid-pill-active:not(#lobby *) *,body .liquid-btn-primary:not(#lobby *) *{color:#FFFDF7!important}
+body .panel-glass:not(#dashboard-container *):not(#quiz-mode-container *):not(#global-settings-panel *){
+  background:rgba(255,253,247,.9)!important;border:1px solid var(--dtg-line)!important;
+  box-shadow:0 8px 22px rgba(93,72,48,.10)!important;color:var(--dtg-ink)!important}
+body .ios26-liquid-glass:not(#global-settings-panel):not(#ios-modal-box){
+  background:var(--dtg-card)!important;border:1px solid var(--dtg-line)!important;
+  box-shadow:0 12px 32px rgba(93,72,48,.14)!important;color:var(--dtg-ink)!important}
+/* Chữ màu chói còn sót ngoài sảnh/hero -> tông muted cùng họ */
+body :is([class*="text-pink-"],[class*="text-rose-"],[class*="text-fuchsia-"],[class*="text-purple-"],[class*="text-violet-"]):not(#lobby *):not(.azota-hero *):not(.quiz-hero *):not(#dashboard-container *):not(#quiz-mode-container *){
+  color:var(--dtg-wrong)!important;text-shadow:none!important}
+body :is([class*="text-sky-"],[class*="text-cyan-"],[class*="text-blue-"],[class*="text-indigo-"]):not(#lobby *):not(.azota-hero *):not(.quiz-hero *):not(#dashboard-container *):not(#quiz-mode-container *){
+  color:#3E5F58!important;text-shadow:none!important}
+body :is([class*="text-emerald-"],[class*="text-green-"],[class*="text-teal-"],[class*="text-lime-"]):not(#lobby *):not(.azota-hero *):not(.quiz-hero *):not(#dashboard-container *):not(#quiz-mode-container *){
+  color:#5F7F52!important;text-shadow:none!important}
+body :is([class*="text-amber-"],[class*="text-yellow-"],[class*="text-orange-"]):not(#lobby *):not(.azota-hero *):not(.quiz-hero *):not(#dashboard-container *):not(#quiz-mode-container *){
+  color:var(--dtg-gold)!important;text-shadow:none!important}

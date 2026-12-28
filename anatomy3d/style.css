@@ -39,23 +39,23 @@ aside{border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0
 .soon{margin-top:auto;color:var(--muted);font-weight:600}
 
 /* Khu giải phẫu: nền tối xanh đêm, xương ngà nổi, chữ xanh nhạt (thẻ Clavicle) */
-:root{--paper:#0b1118;--card:#101a24;--ink:#dbe7f2;--muted:#93a7ba;--line:#2b4256;--accent:#7fb3d9;--accent2:#d9a98a}
+:root{--paper:#0b1118;--card:#101a24;--ink:#E9E2D0;--muted:#A9B3A6;--line:#33413C;--accent:#9DB8A4;--accent2:#d9a98a}
 body{background:#0b1118;color:var(--ink)}
 header,footer,aside{background:#0e1620;border-color:var(--line)}
 header a{color:var(--accent)}
-#stage{background:radial-gradient(120% 100% at 50% 0%,#162635 0%,#0b1118 72%)}
+#stage{background:radial-gradient(120% 100% at 50% 0%,#16211D 0%,#0b1118 72%)}
 button{background:#14222f;color:var(--ink);border-color:var(--line)}
-button[aria-pressed="true"]{background:#24506e;border-color:#7fb3d9;color:#fff}
+button[aria-pressed="true"]{background:#2E4A44;border-color:#9DB8A4;color:#fff}
 #status{background:rgba(16,26,36,.94);border-color:var(--line);color:var(--ink)}
-.clinical{background:#162635}.quiz{background:#12202e;border-color:#2b4256}
+.clinical{background:#16211D}.quiz{background:#121E1A;border-color:#33413C}
 input[type=search]{background:#0e1620;color:var(--ink);border-color:var(--line)}
-.bone-list button[aria-current="true"]{background:#1b3448;border-color:#7fb3d9}
-.card{background:#0e1620;border:1px solid #2b4256;box-shadow:0 0 0 1px rgba(127,179,217,.08),0 18px 40px rgba(0,0,0,.35)}
-.card h2{color:#dbe7f2}.card p,.card ul{color:#a9bfd2}
-.stage{background:radial-gradient(90% 100% at 50% 20%,#1d3448,#0a121c);color:#e8dcc3;border:1px solid #2b4256}
-.card.ready .stage{background:radial-gradient(90% 100% at 50% 20%,#24435c,#0a121c)}
-.open{color:#8fc3e8}.soon{color:#7d93a8}
-.catalog h1{font-family:'Cormorant Garamond',serif;font-size:40px;color:#e6eef6}
+.bone-list button[aria-current="true"]{background:#22332E;border-color:#9DB8A4}
+.card{background:#0e1620;border:1px solid #33413C;box-shadow:0 0 0 1px rgba(157,184,164,.08),0 18px 40px rgba(0,0,0,.35)}
+.card h2{color:#E9E2D0}.card p,.card ul{color:#B9C0B2}
+.stage{background:radial-gradient(90% 100% at 50% 20%,#1D2B26,#0a121c);color:#e8dcc3;border:1px solid #33413C}
+.card.ready .stage{background:radial-gradient(90% 100% at 50% 20%,#274239,#0a121c)}
+.open{color:#AFC6B4}.soon{color:#98A69B}
+.catalog h1{font-family:'Cormorant Garamond',serif;font-size:40px;color:#F3EAD8}
 
 /* Atlas: panel trái, thanh góc nhìn trên, lớp hệ dưới */
 main{grid-template-columns:340px 1fr}
@@ -66,14 +66,14 @@ aside{order:-1;border-left:0;border-right:1px solid var(--line)}
 .layerbar{position:absolute;left:50%;transform:translateX(-50%);bottom:52px;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:center;background:rgba(14,22,32,.82);border:1px solid var(--line);border-radius:16px;padding:8px 10px;max-width:calc(100% - 16px);font-size:13px}
 .layerbar button{padding:6px 11px;font-size:13px}
 .layerbar button:disabled{opacity:.45;cursor:not-allowed}
-#region-tree{display:grid;gap:2px;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:14px;background:rgba(127,179,217,.05)}
+#region-tree{display:grid;gap:2px;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:14px;background:rgba(157,184,164,.05)}
 #region-tree a{color:var(--ink);text-decoration:none;padding:5px 8px;border-radius:8px;font-size:14px}
-#region-tree a:hover{background:rgba(127,179,217,.12)}
-#region-tree a[aria-current="page"]{background:#1b3448;color:#fff;font-weight:700}
+#region-tree a:hover{background:rgba(157,184,164,.12)}
+#region-tree a[aria-current="page"]{background:#22332E;color:#fff;font-weight:700}
 .landmark-list{display:grid;gap:6px}
 .landmark-btn{text-align:left;border-radius:12px;font-size:14px}
-.landmark-btn[aria-current="true"]{background:#6b4420;border-color:#ffb454;color:#fff}
-.landmark-info{background:#162635;border:1px solid #2b4256;border-radius:14px;padding:12px;margin-top:10px}
+.landmark-btn[aria-current="true"]{background:#5C4632;border-color:#C2A15C;color:#fff}
+.landmark-info{background:#16211D;border:1px solid #33413C;border-radius:14px;padding:12px;margin-top:10px}
 .landmark-info p{margin:6px 0 0}
 .muted{color:var(--muted)}
 body.light{--paper:#f7f0e1;--card:#fffdf7;--ink:#3e3428;--muted:#7a6a55;--line:#e7dcc6;--accent:#4f7d74;background:var(--paper);color:var(--ink)}
