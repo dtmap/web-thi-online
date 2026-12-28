@@ -1,5 +1,6 @@
 import assert from 'node:assert';
 import { parseExamText, summarize } from '../parser-core.js';
+import { phanTichVanBanDeThi } from '../parser.js';
 
 let pass = 0;
 const t = (name, fn) => { fn(); pass++; console.log('ok -', name); };
@@ -35,5 +36,13 @@ t('5 lựa chọn A-E', () => {
 t('summarize đếm câu thiếu đáp án', () => {
   const qs = parseExamText('Câu 1: A?\nA. 1\nB. 2\nĐáp án: A\nCâu 2: B?\nA. 1\nB. 2');
   const s = summarize(qs); assert.equal(s.total, 2); assert.equal(s.needAnswer, 1);
+});
+t('wrapper giữ lựa chọn E, không cắt còn A-D', () => {
+  const [q] = phanTichVanBanDeThi('Câu 7: Hỏi?\nA. 1\nB. 2\nC. 3\nD. 4\nE. 5\nĐáp án: E');
+  assert.deepEqual(q.options, ['1', '2', '3', '4', '5']); assert.equal(q.correct, 4);
+});
+t('wrapper thiếu đáp án vẫn null', () => {
+  const [q] = phanTichVanBanDeThi('Câu 8: Hỏi?\nA. 1\nB. 2');
+  assert.equal(q.correct, null);
 });
 console.log(`\n${pass} test đạt`);

@@ -715,10 +715,11 @@ function themKhungCauHoi(duLieu = null) {
   const chapter = duLieu ? (duLieu.chapter || "") : "";
   const topic = duLieu ? (duLieu.topic || "") : "";
   const difficulty = duLieu ? (duLieu.difficulty || "") : "";
-  const hasCorrect = Boolean(duLieu && Number.isInteger(duLieu.correct));
+  const optCount = Math.min(5, Math.max(4, Array.isArray(opts) ? opts.length : 4));
+  const hasCorrect = Boolean(duLieu && Number.isInteger(duLieu.correct) && duLieu.correct >= 0 && duLieu.correct < optCount);
   const selectedCorrect = hasCorrect ? duLieu.correct : -1;
 
-  const labels = ['A', 'B', 'C', 'D'];
+  const labels = ['A', 'B', 'C', 'D', 'E'];
   const div = document.createElement('div');
   div.className = "p-4 rounded-2xl bg-white/10 border border-white/25 space-y-3 question-item";
   div.dataset.correct = selectedCorrect;
@@ -741,7 +742,7 @@ function themKhungCauHoi(duLieu = null) {
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-      ${[0, 1, 2, 3].map(i => `
+      ${Array.from({ length: optCount }, (_, i) => i).map(i => `
         <div class="flex items-center gap-2">
           <button type="button" data-opt-idx="${i}" title="Bấm để chọn ${labels[i]} là đáp án đúng"
             class="btn-pick-ans w-7 h-7 rounded-lg text-xs font-bold shrink-0 border transition-all ${selectedCorrect === i ? 'bg-emerald-500 border-emerald-200 text-white shadow-[0_0_10px_rgba(16,185,129,0.7)]' : 'bg-white/15 border-white/35 text-white/80 hover:bg-white/25'}">
@@ -872,13 +873,13 @@ function collectBuilderQuestions({ forPreview = false } = {}) {
     const imageUrl = item.querySelector('.q-img-url')?.value.trim() || '';
     const audioUrl = item.querySelector('.q-audio-url')?.value.trim() || '';
     const explanation = item.querySelector('.q-explanation')?.value.trim() || '';
-    const rawOpts = [0, 1, 2, 3].map(n => item.querySelector(`.q-opt-${n}`)?.value.trim() || '');
+    const rawOpts = [...item.querySelectorAll('[class*="q-opt-"]')].map(el => el.value.trim());
     const opts = rawOpts.map(o => stripAnswerMarker(o));
     const correct = parseInt(item.dataset.correct || '-1', 10);
     const fail = (msg) => ({ error: `Câu ${i + 1}: ${msg}`, questionIndex: i });
     if (!qText) return fail('thiếu nội dung câu hỏi.');
-    if (opts.some(o => !o)) return fail('thiếu đáp án A, B, C hoặc D.');
-    if (!item.dataset.correctChosen || correct < 0 || correct > 3) return fail('chưa chọn đáp án đúng (bấm nút A/B/C/D cạnh phương án đúng).');
+    if (opts.length < 2 || opts.some(o => !o)) return fail('thiếu phương án (cần đủ A–' + 'ABCDE'[opts.length - 1] + ').');
+    if (!item.dataset.correctChosen || correct < 0 || correct >= opts.length) return fail('chưa chọn đáp án đúng (bấm nút chữ cái cạnh phương án đúng).');
     const normOpts = opts.map(o => o.toLowerCase().replace(/\s+/g, ' '));
     if (new Set(normOpts).size !== normOpts.length) return fail('có hai phương án trùng nhau.');
     if (rawOpts.some(hasAnswerMarker)) warnings.push(`Câu ${i + 1}: phương án còn dấu * đánh dấu đáp án — hệ thống sẽ tự bỏ dấu khi lưu.`);
@@ -923,7 +924,7 @@ function saveExamBuilderDraft() {
     const title = document.getElementById('exam-title')?.value || '';
     const items = [...document.querySelectorAll('.question-item')].map(item => ({
       text: item.querySelector('.q-text')?.value || '',
-      options: [0, 1, 2, 3].map(n => item.querySelector(`.q-opt-${n}`)?.value || ''),
+      options: [...item.querySelectorAll('[class*="q-opt-"]')].map(el => el.value || ''),
       correct: item.dataset.correctChosen ? parseInt(item.dataset.correct, 10) : null,
       imageUrl: item.querySelector('.q-img-url')?.value || '',
       audioUrl: item.querySelector('.q-audio-url')?.value || '',
@@ -1792,6 +1793,7 @@ async function kiemTraLinkThiTrucTiep() {
 }
 
 onAuthStateChanged(auth, async (user) => {
+  document.getElementById('boot-loading')?.setAttribute('hidden','');
   const roomContainer = document.getElementById('exam-room-container');
 
   if (user) {

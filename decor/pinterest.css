@@ -1,0 +1,15 @@
+/* Decor Pinterest thêm nhẹ, giữ giao diện gốc; ẩn khi làm bài */
+.dtg-sticker{position:absolute;pointer-events:none;object-fit:cover;z-index:3}
+#lobby .dtg-sticker-totoro{right:26px;bottom:86px;width:92px;height:92px;border-radius:50%;border:3px solid rgba(255,248,231,.85);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+#lobby .dtg-sticker-hoa{left:0;bottom:64px;width:150px;height:54px;border-radius:0 18px 18px 0;opacity:.92}
+#auth-container .dtg-sticker-chihiro{right:14px;bottom:14px;width:74px;height:74px;border-radius:18px;border:2px solid rgba(255,248,231,.8)}
+.dtg-source-btn{position:absolute;right:14px;top:86px;z-index:6;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,248,231,.55);background:rgba(30,24,18,.42);color:#fff8e7;font:600 12px 'Be Vietnam Pro',sans-serif;backdrop-filter:blur(6px);cursor:pointer}
+.dtg-source-btn:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
+.dtg-source-dialog{border:0;border-radius:18px;max-width:min(440px,92vw);padding:22px;background:#fffaf0;color:#40301d;font-family:'Be Vietnam Pro',sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.dtg-source-dialog::backdrop{background:rgba(20,16,12,.45)}
+.dtg-source-dialog h3{margin:0 0 10px}.dtg-source-dialog p{line-height:1.55;font-size:14px}
+.dtg-source-close{min-height:40px;padding:8px 16px;border-radius:999px;border:0;background:#4f7d74;color:#fff;font-weight:700;cursor:pointer}
+#boot-loading{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:linear-gradient(180deg,#f7f0e1,#fbf6ea);color:#3e3428;font:600 15px 'Be Vietnam Pro',sans-serif}
+#boot-loading[hidden]{display:none}
+@media(max-width:760px){#lobby .dtg-sticker-totoro{width:58px;height:58px;right:14px;bottom:96px}#lobby .dtg-sticker-hoa{display:none}#auth-container .dtg-sticker-chihiro{display:none}.dtg-source-btn{top:74px;right:10px}}
+@media(prefers-reduced-motion:reduce){.dtg-sticker{transition:none}}

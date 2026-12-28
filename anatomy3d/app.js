@@ -29,7 +29,7 @@ function setStatus(msg, retryFn) {
 }
 
 // --- Danh sách + tìm kiếm (không dấu), gồm cả 27 xương bàn tay ---
-const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
 function renderList(filter = '') {
   const q = fold(filter.trim());
   const list = $('bone-list'); list.innerHTML = '';
@@ -56,6 +56,7 @@ function renderList(filter = '') {
   if (!list.children.length) list.innerHTML = '<p class="muted">Không thấy xương nào khớp.</p>';
 }
 $('search').addEventListener('input', (e) => renderList(e.target.value));
+$('btn-source')?.addEventListener('click', () => $('source-dialog')?.showModal());
 
 function showInfo(b, part) {
   $('bone-name').textContent = part ? part.nameVi : b.nameVi;
@@ -124,7 +125,9 @@ function pick(boneId, partId, source) {
   if (quiz && !quiz.current?.answered && quiz.current?.type === 'click') return answerQuiz(b, part);
   if (quiz && !quiz.current?.answered) return; // đang chờ chọn đáp án, không đổi vùng tô sáng
   selected = b; selectedPart = part || null;
+  if (landmarkMarker) landmarkMarker.visible = false;
   showInfo(b, selectedPart); renderList($('search').value); highlight();
+  if (sceneRefs && (source === 'list' || source === 'part-list')) frameSelected();
   setStatus(`Đang xem: ${selectedPart ? selectedPart.nameVi : b.nameVi} (${selectedPart ? selectedPart.nameLatin : b.nameLatin})`);
 }
 
@@ -262,11 +265,12 @@ async function renderRegionTree(current) {
     const regions = data.regions || data;
     const nav = $('region-tree'); nav.innerHTML = '<strong>Vùng / hệ</strong>';
     for (const r of regions) {
-      const a = document.createElement('a');
+      const planned = r.status && r.status !== 'ready';
+      const a = document.createElement(planned ? 'span' : 'a');
       a.textContent = r.nameVi || r.name || r.id;
-      a.href = r.href || `./index.html?system=${encodeURIComponent(r.id)}`;
+      if (planned) { a.className = 'tree-planned'; a.textContent += ' · đang dựng'; a.setAttribute('aria-disabled', 'true'); }
+      else a.href = r.href || `./index.html?system=${encodeURIComponent(r.id)}`;
       if (r.id === current) a.setAttribute('aria-current', 'page');
-      if (r.status && r.status !== 'ready') a.textContent += ' · đang dựng';
       nav.appendChild(a);
     }
   } catch { /* catalog vẫn vào được từ sảnh */ }
@@ -277,33 +281,41 @@ const shuffle = (arr) => arr.map((x) => [Math.random(), x]).sort((a, b) => a[0] 
 const sample = (arr, n, exclude) => shuffle(arr.filter((x) => x !== exclude)).slice(0, n);
 
 function buildQuiz() {
+  const handBone = bones.find((b) => b.id === 'hand');
   const clickTargets = [
     ...bones.map((b) => ({ bone: b, part: null, label: b.nameVi })),
-    ...handParts.filter((p) => ['scaphoid', 'lunate', 'capitate', 'hamate', 'metacarpal-1', 'metacarpal-3'].includes(p.id))
-      .map((p) => ({ bone: bones.find((b) => b.id === 'hand'), part: p, label: p.nameVi })),
+    ...(handBone ? handParts.filter((p) => ['scaphoid', 'lunate', 'capitate', 'hamate', 'metacarpal-1', 'metacarpal-3'].includes(p.id))
+      .map((p) => ({ bone: handBone, part: p, label: p.nameVi })) : []),
   ];
-  const clickQs = sample(clickTargets, 3).map((t) => ({
-    type: 'click', bone: t.bone, part: t.part, targetKey: keyOf(t.bone.id, t.part?.id),
-    prompt: `Bấm vào: ${t.label}`, answerLabel: t.label,
-  }));
-  const nameQs = sample(clickTargets, 3).map((t) => {
-    const pool = t.part ? handParts : bones;
-    const wrong = sample(pool, 3, t.part || t.bone).map((x) => x.nameVi);
-    return {
-      type: 'name', bone: t.bone, part: t.part, targetKey: keyOf(t.bone.id, t.part?.id),
-      prompt: 'Phần đang tô sáng là xương nào?', answerLabel: t.label,
-      options: shuffle([t.label, ...wrong]),
-    };
-  });
-  const mcPool = bones.flatMap((b) => b.landmarks.map((m) => ({ b, m: m.nameVi || m })));
-  const mcQs = sample(mcPool, 3).map(({ b, m }) => ({
-    type: 'mc', bone: b, part: null, targetKey: b.id,
-    prompt: `Mốc “${m}” thuộc xương nào?`, answerLabel: b.nameVi,
-    options: shuffle([b.nameVi, ...sample(bones, 3, b).map((x) => x.nameVi)]),
-  }));
-  // Trộn nhưng giữ mỗi kiểu rải đều: click, name, mc, click, name, mc...
+  const mcPool = bones.flatMap((b) => (b.landmarks || []).map((m) => ({ b, m: m.nameVi || m })));
+  const types = ['click'];
+  if (clickTargets.length >= 2) types.push('name');
+  if (mcPool.length && bones.length >= 2) types.push('mc');
+  const total = Math.min(9, Math.max(types.length, clickTargets.length * types.length));
+  const clickBag = shuffle(clickTargets), nameBag = shuffle(clickTargets), mcBag = shuffle(mcPool);
   const qs = [];
-  for (let i = 0; i < 3; i++) qs.push(clickQs[i], nameQs[i], mcQs[i]);
+  for (let i = 0; qs.length < total; i++) {
+    const type = types[i % types.length];
+    if (type === 'mc') {
+      const { b, m } = mcBag[qs.length % mcBag.length] || mcBag[0];
+      qs.push({ type, bone: b, part: null, targetKey: b.id,
+        prompt: `Mốc “${m}” thuộc cấu trúc nào?`, answerLabel: b.nameVi,
+        options: shuffle([b.nameVi, ...sample(bones, 3, b).map((x) => x.nameVi)]) });
+    } else {
+      const bag = type === 'click' ? clickBag : nameBag;
+      const t = bag[Math.floor(i / types.length) % bag.length];
+      if (type === 'click') {
+        qs.push({ type, bone: t.bone, part: t.part, targetKey: keyOf(t.bone.id, t.part?.id),
+          prompt: `Bấm vào: ${t.label}`, answerLabel: t.label });
+      } else {
+        const pool = t.part ? handParts : bones;
+        const wrong = sample(pool, 3, t.part || t.bone).map((x) => x.nameVi).filter((x) => x !== t.label);
+        qs.push({ type, bone: t.bone, part: t.part, targetKey: keyOf(t.bone.id, t.part?.id),
+          prompt: 'Phần đang tô sáng là cấu trúc nào?', answerLabel: t.label,
+          options: shuffle([t.label, ...new Set(wrong)]) });
+      }
+    }
+  }
   return qs;
 }
 
@@ -317,6 +329,7 @@ function saveWrongToSrs(q, pickedLabel) {
 }
 
 function startQuiz() {
+  if (bones.length < 2) { setStatus('Vùng này mới có 1 cấu trúc nên chưa mở kiểm tra.'); return; }
   quiz = { qs: buildQuiz(), i: 0, score: 0, wrong: [], current: null };
   $('quiz-box').hidden = false;
   renderQuestion();
@@ -532,7 +545,18 @@ async function init3D() {
       scheduleLabels(true);
     }
     addEventListener('resize', resize); resize();
-    $('btn-reset').addEventListener('click', () => { camera.position.copy(HOME); controls.target.set(0, 0, 0); scheduleLabels(true); });
+    if (!$('btn-reset').dataset.wired) { $('btn-reset').dataset.wired = '1';
+      $('btn-reset').addEventListener('click', () => {
+        isolate = false; showLabels = false;
+        layers.bone = true; layers.organ = true; layers.skin = false;
+        refreshLayerButtons();
+        $('btn-isolate').setAttribute('aria-pressed', 'false');
+        $('btn-labels').setAttribute('aria-pressed', 'false');
+        if (landmarkMarker) landmarkMarker.visible = false;
+        for (const o of meshes.values()) o.userData.userVisible = true;
+        if (sceneRefs?.skinShell) sceneRefs.skinShell.visible = false;
+        highlight(); fitCamera(); scheduleLabels(true);
+      }); }
     controls.addEventListener('change', () => scheduleLabels());
 
     // Bấm chọn xương (phân biệt kéo xoay với bấm: chuột gần như đứng yên)
@@ -620,7 +644,9 @@ async function loadModels(onlyMissing = false) {
       () => loadModels(true));
   } else {
     const handCount = [...meshes.keys()].filter((k) => k.startsWith('hand:')).length;
-    setStatus(`Đã tải đủ ${total}/${total} phần xương (gồm ${handCount}/27 xương bàn tay). Bấm vào xương để xem thông tin.`);
+    setStatus(handCount
+      ? `Đã tải đủ ${total}/${total} phần xương (gồm ${handCount}/27 xương bàn tay). Bấm vào xương để xem thông tin.`
+      : `Đã tải đủ ${total}/${total} cấu trúc. Bấm vào cấu trúc để xem thông tin.`);
   }
 }
 
@@ -632,35 +658,51 @@ function fitCamera() {
   const size = box.getSize(new THREE.Vector3()).length();
   const center = box.getCenter(new THREE.Vector3());
   root.position.set(-center.x, -center.z, center.y); root.rotation.x = -Math.PI / 2;
-  HOME.set(0, 0, size * 1.5);
+  const aspect = stage.clientWidth / Math.max(1, stage.clientHeight);
+  const dims = box.getSize(new THREE.Vector3());
+  HOME.set(0, 0, Math.max(dims.z, dims.x / aspect) * 1.55 + dims.y * 0.5 + 10);
   if (sceneRefs.skinShell) sceneRefs.skinShell.scale.setScalar(size * 0.30);
   camera.position.copy(HOME); controls.target.set(0, 0, 0);
 }
 
 // --- Khởi động ---
 try {
-  const systemId = new URLSearchParams(location.search).get('system');
-  if (systemId && systemId !== 'upper-limb') {
+  const systemId = new URLSearchParams(location.search).get('system') || 'upper-limb';
+  const regionsData = await fetch('./regions.json').then((r) => (r.ok ? r.json() : { regions: [] })).catch(() => ({ regions: [] }));
+  const region = (regionsData.regions || []).find((r) => r.id === systemId);
+  if (!region || (region.status && region.status !== 'ready')) {
+    renderRegionTree(systemId);
+    setStatus(region ? `Vùng “${region.nameVi}” đang dựng, chưa mở. Chọn vùng khác trong cây bên trái hoặc về mục lục.` : 'Không thấy vùng này. Chọn vùng trong cây bên trái hoặc về mục lục.');
+    $('bone-list').innerHTML = '<p class="muted">Chưa có cấu trúc cho vùng này.</p>';
+    $('btn-quiz').disabled = true; $('btn-quiz').textContent = 'Kiểm tra · chưa mở';
+    throw new Error('region-not-ready');
+  }
+  document.querySelector('header h1').textContent = `Giải phẫu 3D · ${region.nameVi}`;
+  document.title = `Giải phẫu 3D · ${region.nameVi} · dtgetSinh`;
+  if (systemId !== 'upper-limb') {
     const organs = await fetch('./organs.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
     bones = organs.filter((o) => o.system === systemId).map((o) => ({ ...o,
       description: o.description || 'Cấu trúc thuộc hệ đang học. Nội dung chi tiết đang soạn theo giáo trình, chưa bịa thêm.',
       clinical: o.clinical || '', landmarks: o.landmarks || [],
       layer: ['lower-limb','head-neck','spine-thorax','pelvis'].includes(systemId) ? 'bone' : 'organ' }));
-    document.querySelector('header h1').textContent = 'Giải phẫu 3D';
+    document.querySelector('label[for="search"] strong').textContent = 'Tìm cấu trúc';
   } else {
     const data = await fetch('./bones.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
     bones = data.bones.map((b) => ({ ...b, layer: 'bone' }));
   }
   handParts = bones.find((b) => b.id === 'hand')?.parts || [];
   refreshLayerButtons();
-  renderRegionTree(systemId || 'upper-limb');
+  if (bones.length < 2) { $('btn-quiz').disabled = true; $('btn-quiz').textContent = 'Kiểm tra · chưa mở'; $('btn-quiz').title = 'Vùng này mới có 1 cấu trúc'; }
+  renderRegionTree(systemId);
   renderList();
   pick(bones.find((b) => b.id === 'humerus')?.id || bones[0]?.id, null, 'init');
   setStatus('Đang tải mô hình…');
   init3D();
 } catch (e) {
-  console.error('bones.json', e);
-  setStatus('Chưa tải được dữ liệu xương (bones.json). Kiểm tra mạng rồi thử lại.', () => location.reload());
+  if (e.message !== 'region-not-ready') {
+    console.error('anatomy data', e);
+    setStatus('Chưa tải được dữ liệu giải phẫu. Kiểm tra mạng rồi thử lại.', () => location.reload());
+  }
 }
 
 // Lớp nhân vật gốc: vỏ da trừu tượng tự dựng, bóc da -> cơ -> xương -> cơ quan.

@@ -4,12 +4,13 @@
 <title>Giải phẫu 3D · dtgetSinh</title>
 <link rel="stylesheet" href="./style.css"></head>
 <body>
-<header><a href="../">← Sảnh</a><div><h1>Giải phẫu 3D</h1><p>Học theo vùng, bấm vào cấu trúc để nhớ</p></div></header>
+<header><a href="../">← Sảnh</a><div style="flex:1;min-width:0"><h1>Giải phẫu 3D</h1><p>Học theo vùng, bấm vào cấu trúc để nhớ</p></div><button id="btn-source" type="button" style="font-size:12px;padding:5px 10px">Nguồn</button></header>
 <main class="catalog" style="display:block;height:auto">
 <h1>Chọn vùng học</h1>
 <p class="sub">Xương khớp và các hệ cơ quan đã mở theo vùng/hệ. Hệ chưa tách sạch ghi Đang dựng, không nút chết.</p>
+<input id="cat-search" type="search" placeholder="Tìm vùng, hệ, cấu trúc… (không dấu)" style="max-width:520px;margin:0 0 16px">
 <div class="grid" id="grid"></div>
 </main>
-<footer>BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International — model đã chỉnh sửa.</footer>
+<dialog id="source-dialog"><h3>Nguồn</h3><p>BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International — model đã chỉnh sửa.</p><form method="dialog"><button>Đóng</button></form></dialog>
 <script type="module" src="./catalog.js"></script>
 </body></html>

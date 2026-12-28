@@ -93,7 +93,7 @@ export function buildPreparedQuestions(rawQuestions, doShuffleQ, doShuffleA) {
       topic: q.topic || "",
       difficulty: q.difficulty || "",
       options: indexedOpts.map(o => o.text),
-      correct: newCorrect >= 0 ? newCorrect : 0
+      correct: newCorrect >= 0 ? newCorrect : null // thiếu đáp án: giữ null, không đoán A
     };
   });
 
@@ -181,7 +181,7 @@ function capNhatDieuHuongVaTienDo() {
 function renderRoomQuestions() {
   const area = document.getElementById('room-questions-area');
   area.innerHTML = "";
-  const labels = ['A', 'B', 'C', 'D'];
+  const labels = ['A', 'B', 'C', 'D', 'E'];
   const isPractice = activeExam.sessionMode === 'practice';
 
   activeExam.questions.forEach((q, qIdx) => {

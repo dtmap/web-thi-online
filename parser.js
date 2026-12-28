@@ -6,7 +6,7 @@ const DIFF = { 'dễ': 'easy', 'de': 'easy', 'easy': 'easy', 'trung bình': 'med
 export function phanTichVanBanDeThi(rawText) {
   return parseExamText(rawText).map((q) => ({
     ...q,
-    options: [0, 1, 2, 3].map((i) => q.options[i] || ''),
+    options: Array.from({ length: Math.min(5, Math.max(4, q.options.length)) }, (_, i) => q.options[i] || ''),
     audioUrl: q.audioUrl || '',
     difficulty: DIFF[String(q.difficulty || '').toLowerCase()] || '',
   }));

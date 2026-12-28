@@ -10,7 +10,7 @@
 <body>
 <header>
   <a href="../" aria-label="Về sảnh dtgetSinh">← Sảnh</a>
-  <div><h1>Giải phẫu 3D · Xương chi trên</h1><p>Xoay, thu phóng, bấm vào xương để học</p></div>
+  <div style="flex:1;min-width:0"><h1>Giải phẫu 3D · Xương chi trên</h1><p>Xoay, thu phóng, bấm vào xương để học</p></div><button id="btn-source" type="button" style="font-size:12px;padding:5px 10px">Nguồn</button>
 </header>
 <main>
   <section id="stage" aria-label="Mô hình 3D xương chi trên">
@@ -69,8 +69,8 @@
     </div>
   </aside>
 </main>
-<footer>BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International — <a href="https://creativecommons.org/licenses/by/4.0/">giấy phép CC BY 4.0</a> · nguồn: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html">BodyParts3D</a>. Thay đổi đã làm: tách 27 xương bàn tay từ file gộp, đánh lại chỉ số mặt, giữ nguyên tọa độ mm khung toàn thân. Nội dung tự soạn; mục “cần kiểm tra” hãy dò lại với giáo trình.</footer>
+<dialog id="source-dialog"><h3>Nguồn</h3><p>BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International — <a href="https://creativecommons.org/licenses/by/4.0/">giấy phép CC BY 4.0</a> · nguồn: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html">BodyParts3D</a>. Thay đổi đã làm: tách 27 xương bàn tay từ file gộp, đánh lại chỉ số mặt, giữ nguyên tọa độ mm khung toàn thân, sọ chi tiết ghép từ từng xương. Nội dung tự soạn; mục “cần kiểm tra” hãy dò lại với giáo trình.</p><form method="dialog"><button>Đóng</button></form></dialog>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
-<script type="module" src="./app.js?v=5"></script>
+<script type="module" src="./app.js?v=6"></script>
 </body>
 </html>
