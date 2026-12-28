@@ -145,3 +145,13 @@ body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;lef
 .lobby-scene[data-scene="quiz"] .lobby-scene-inner{background-position:62% center}
 .lobby-scene[data-scene="nihongo"] .lobby-scene-inner{background-position:78% center}
 @media (max-width:820px){.lobby::before{background:linear-gradient(180deg,transparent 26%,color-mix(in srgb,var(--bg) 80%,transparent) 56%,var(--bg) 76%)}.lobby[data-slide="3"]::before{background:var(--bg)}.lobby-scene-inner{background-position:64% center}}
+
+/* Nihongo Kiki dong xanh: anh da can Kiki giua khung, giam phu cheo bac mau,
+   mang kem hep ben trai cho chu doc ro, Kiki nguyen dau than */
+.lobby[data-slide="2"]::before{background:linear-gradient(101deg,var(--bg) 0%,var(--bg) 23%,color-mix(in srgb,var(--bg) 52%,transparent) 35%,transparent 47%)}
+.lobby[data-slide="2"] .lobby-diag{background:linear-gradient(101deg,transparent 62%,color-mix(in srgb,var(--diag) 8%,transparent) 80%,color-mix(in srgb,var(--diag) 20%,transparent) 100%)}
+.lobby-scene[data-scene="nihongo"] .lobby-scene-inner{background-position:center center}
+@media (max-width:820px){
+  .lobby[data-slide="2"]::before{background:linear-gradient(180deg,transparent 42%,color-mix(in srgb,var(--bg) 55%,transparent) 68%,var(--bg) 88%)}
+  .lobby-scene[data-scene="nihongo"] .lobby-scene-inner{background-position:16% center}
+}
