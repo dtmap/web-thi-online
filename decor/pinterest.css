@@ -11,5 +11,7 @@
 .dtg-source-close{min-height:40px;padding:8px 16px;border-radius:999px;border:0;background:#4f7d74;color:#fff;font-weight:700;cursor:pointer}
 #boot-loading{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:linear-gradient(180deg,#f7f0e1,#fbf6ea);color:#3e3428;font:600 15px 'Be Vietnam Pro',sans-serif}
 #boot-loading[hidden]{display:none}
+/* Mở cài đặt thì ẩn decor Totoro/hoa + nút Nguồn cho gọn, không đè panel cài đặt */
+body.lobby-settings-open #lobby .dtg-sticker,body.lobby-settings-open #lobby .dtg-source-btn{display:none!important}
 @media(max-width:760px){#lobby .dtg-sticker-totoro{width:58px;height:58px;right:14px;bottom:96px}#lobby .dtg-sticker-hoa{display:none}#auth-container .dtg-sticker-chihiro{display:none}.dtg-source-btn{top:74px;right:10px}}
 @media(prefers-reduced-motion:reduce){.dtg-sticker{transition:none}}
