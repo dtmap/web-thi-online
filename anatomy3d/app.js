@@ -193,7 +193,7 @@ function pickLandmark(b, m, btn) {
   }
   landmarkMarker.visible = true;
   landmarkMarker.position.copy(point);
-  landmarkMarker.scale.setScalar(Math.max(size.length() * 0.035, 2.5));
+  landmarkMarker.scale.setScalar(Math.max(size.length() * 0.018, 1.8));
   const center = box.getCenter(new THREE.Vector3());
   const dir = sceneRefs.camera.position.clone().sub(sceneRefs.controls.target).normalize();
   sceneRefs.controls.target.copy(point);
