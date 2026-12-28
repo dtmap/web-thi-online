@@ -153,7 +153,7 @@ body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;lef
 .lobby-scene[data-scene="nihongo"] .lobby-scene-inner{background-position:center center}
 @media (max-width:820px){
   .lobby[data-slide="2"]::before{background:linear-gradient(180deg,transparent 42%,color-mix(in srgb,var(--bg) 55%,transparent) 68%,var(--bg) 88%)}
-  .lobby-scene[data-scene="nihongo"] .lobby-scene-inner{background-position:62% center}
+  .lobby-scene[data-scene="nihongo"] .lobby-scene-inner{background-position:50% center}
 }
 
 /* Super HD scenes: Azota 2560, Quiz 2048, Nihongo 4096 goc */

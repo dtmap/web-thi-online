@@ -31,7 +31,7 @@
     if (SCENE_LOADED[key]) return SCENE_LOADED[key].push(cb);
     SCENE_LOADED[key] = [cb];
     var sc = document.createElement('script');
-    sc.src = 'lobby/scene-' + id + (IS_MOBILE ? '-m' : '') + '.js?v=3';
+    sc.src = 'lobby/scene-' + id + (IS_MOBILE ? '-m' : '') + '.js?v=4';
     sc.onload = function () { var q = SCENE_LOADED[key]; delete SCENE_LOADED[key]; q.forEach(function (f) { f(window[key] || ''); }); };
     sc.onerror = function () { delete SCENE_LOADED[key]; cb(''); };
     document.head.appendChild(sc);
