@@ -29,14 +29,15 @@
   closeBtn?.addEventListener('click', function (e) {
     e.stopPropagation();
     setSettingsOpen(false);
+    document.body.classList.remove('lobby-settings-open');
   });
 
   document.addEventListener('click', function (e) {
-    if (wrap && !wrap.contains(e.target)) setSettingsOpen(false);
+    if (wrap && !wrap.contains(e.target)) { setSettingsOpen(false); document.body.classList.remove('lobby-settings-open'); }
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') setSettingsOpen(false);
+    if (e.key === 'Escape') { setSettingsOpen(false); document.body.classList.remove('lobby-settings-open'); }
   });
 
   // 1. Giao diện 3 chế độ (Hồng pastel / Sáng / Tối)
