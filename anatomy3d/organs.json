@@ -74,7 +74,107 @@
   "color": "#e8dcc3",
   "model": "models/skull.obj",
   "source": "BodyParts3D CC BY 4.0",
-  "needsCheck": true
+  "needsCheck": true,
+  "description": "Hộp sọ gồm sọ não bảo vệ não và sọ mặt tạo khung mặt, ổ mắt, hốc mũi và hàm trên.",
+  "clinical": "Chấn thương sọ: dấu hiệu vỡ nền sọ gồm bầm quanh mắt, chảy dịch não tủy qua mũi/tai; cần cấp cứu và chụp cắt lớp.",
+  "landmarks": [
+   {
+    "nameVi": "Ụ trán / gian mày",
+    "nameLatin": "Glabella",
+    "desc": "Điểm giữa hai cung mày, mốc đo và định hướng mặt trước sọ. Lâm sàng: vùng xoang trán, đau khi viêm xoang trán.",
+    "anchor": [
+     0.5,
+     0.52,
+     0.97
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Ổ mắt",
+    "nameLatin": "Orbita",
+    "desc": "Hốc chứa nhãn cầu, cơ vận nhãn và thần kinh thị giác. Lâm sàng: vỡ thành ổ mắt gây song thị, lồi/lõm mắt.",
+    "anchor": [
+     0.68,
+     0.44,
+     0.93
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Cung gò má",
+    "nameLatin": "Arcus zygomaticus",
+    "desc": "Cung xương bên mặt nối xương gò má với xương thái dương, cơ cắn bám qua. Lâm sàng: gãy cung gò má gây lõm má, há miệng hạn chế.",
+    "anchor": [
+     0.95,
+     0.38,
+     0.55
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Lỗ mũi trước",
+    "nameLatin": "Apertura piriformis",
+    "desc": "Cửa vào hốc mũi ở mặt trước sọ. Lâm sàng: mốc khám mũi, vách ngăn và cuốn mũi nằm phía sau.",
+    "anchor": [
+     0.5,
+     0.3,
+     0.98
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Mỏm ổ răng hàm trên",
+    "nameLatin": "Processus alveolaris maxillae",
+    "desc": "Phần hàm trên chứa ổ răng trên. Lâm sàng: mất răng làm tiêu mỏm ổ răng, ảnh hưởng phục hình.",
+    "anchor": [
+     0.5,
+     0.1,
+     0.9
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Mỏm chũm",
+    "nameLatin": "Processus mastoideus",
+    "desc": "Lồi xương thái dương sau tai, cơ ức-đòn-chũm bám. Lâm sàng: viêm xương chũm sau viêm tai giữa gây sưng đau sau tai.",
+    "anchor": [
+     0.82,
+     0.24,
+     0.25
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Ụ chẩm ngoài",
+    "nameLatin": "Protuberantia occipitalis externa",
+    "desc": "Lồi giữa mặt sau xương chẩm, mốc sờ phía sau đầu. Lâm sàng: điểm tựa khi đo chu vi đầu.",
+    "anchor": [
+     0.5,
+     0.42,
+     0.02
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Đỉnh sọ",
+    "nameLatin": "Vertex",
+    "desc": "Điểm cao nhất vòm sọ, chủ yếu xương đỉnh. Lâm sàng: mốc đo chiều cao đầu.",
+    "anchor": [
+     0.5,
+     0.98,
+     0.45
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   }
+  ]
  },
  {
   "id": "mandible",
@@ -85,7 +185,95 @@
   "color": "#e8dcc3",
   "model": "models/mandible.obj",
   "source": "BodyParts3D CC BY 4.0",
-  "needsCheck": true
+  "needsCheck": true,
+  "description": "Xương hàm dưới là xương mặt động duy nhất, khớp thái dương-hàm, chứa răng dưới và bám cơ nhai.",
+  "clinical": "Gãy hàm dưới thường ở thân, góc và lồi cầu; khám há miệng, khớp cắn và tê môi dưới do thần kinh huyệt răng dưới.",
+  "landmarks": [
+   {
+    "nameVi": "Ụ cằm",
+    "nameLatin": "Protuberantia mentalis",
+    "desc": "Lồi giữa mặt trước thân hàm tạo cằm. Lâm sàng: mốc thẩm mỹ và chấn thương vùng cằm.",
+    "anchor": [
+     0.5,
+     0.2,
+     0.98
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Lỗ cằm",
+    "nameLatin": "Foramen mentale",
+    "desc": "Lỗ mặt ngoài thân hàm, thần kinh và mạch cằm đi ra. Lâm sàng: gây tê vùng răng cửa hàm dưới; tổn thương gây tê môi dưới.",
+    "anchor": [
+     0.72,
+     0.3,
+     0.82
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Thân xương hàm dưới",
+    "nameLatin": "Corpus mandibulae",
+    "desc": "Phần ngang chứa răng dưới, bờ trên là mỏm ổ răng. Lâm sàng: vị trí gãy và nhổ răng khôn liên quan ống hàm dưới.",
+    "anchor": [
+     0.85,
+     0.18,
+     0.55
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Góc hàm dưới",
+    "nameLatin": "Angulus mandibulae",
+    "desc": "Góc nối thân và cành hàm, cơ cắn và cơ chân bướm trong bám. Lâm sàng: gãy góc hàm, sưng tuyến mang tai che góc hàm.",
+    "anchor": [
+     0.92,
+     0.12,
+     0.15
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Cành hàm dưới",
+    "nameLatin": "Ramus mandibulae",
+    "desc": "Phần đứng lên từ góc hàm tới mỏm vẹt và lồi cầu. Lâm sàng: mốc phẫu thuật hàm mặt.",
+    "anchor": [
+     0.9,
+     0.55,
+     0.14
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Mỏm vẹt",
+    "nameLatin": "Processus coronoideus",
+    "desc": "Mỏm trước cành hàm, cơ thái dương bám. Lâm sàng: gãy mỏm vẹt hiếm, đau khi há miệng.",
+    "anchor": [
+     0.85,
+     0.88,
+     0.3
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   },
+   {
+    "nameVi": "Lồi cầu hàm dưới",
+    "nameLatin": "Processus condylaris",
+    "desc": "Đầu khớp với hố hàm dưới xương thái dương tạo khớp thái dương-hàm. Lâm sàng: trật khớp hàm khi há quá rộng, gãy lồi cầu sau ngã cằm.",
+    "anchor": [
+     0.9,
+     0.98,
+     0.04
+    ],
+    "needsCheck": true,
+    "source": "Nội dung tự soạn theo giáo trình giải phẫu (Sobotta/Netter) — tọa độ mốc cần kiểm tra"
+   }
+  ]
  },
  {
   "id": "rib-cage",

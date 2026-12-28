@@ -332,6 +332,7 @@ function startQuiz() {
   if (bones.length < 2) { setStatus('Vùng này mới có 1 cấu trúc nên chưa mở kiểm tra.'); return; }
   quiz = { qs: buildQuiz(), i: 0, score: 0, wrong: [], current: null };
   $('quiz-box').hidden = false;
+  $('quiz-box').scrollIntoView({ block: 'start', behavior: 'smooth' });
   renderQuestion();
 }
 function endQuiz() {
