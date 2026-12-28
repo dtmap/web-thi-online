@@ -4,15 +4,15 @@
    Cảnh SVG vẽ tay trong code (không ảnh AI), học bảng màu/chi tiết từ tham khảo Pinterest Ghibli. */
 (function () {
   var SLIDES = [
-    { id:'azota', name:'Azota', zone:'01. Thư viện cổ kính', enter:'KHÁM PHÁ NGAY', title:'Thư viện<br>Azota', char:'chihiro', bg:'#a8bfc2', diag:'#d9a49b', inkRight:'#3a2c2c',
+    { id:'azota', name:'Azota', zone:'01. Thư viện cổ kính', enter:'KHÁM PHÁ NGAY', title:'Thư viện<br>Azota', char:'chihiro', bg:'#f3e3c8', diag:'#b06a3b', inkRight:'#fff7ea',
       meta:'Azota · Thi & soạn đề', jp:'図書館', jpRead:'toshokan · thư viện', phrase:'ようこそ',
       desc:'Không gian yên tĩnh, ngập tràn sách cổ và ánh nắng ấm. Soạn đề từ Word, PDF, Markdown rồi làm bài có lời giải chi tiết, câu sai tự vào sổ tay hẹn ôn.',
       info:['Soạn đề từ Word, PDF, Markdown và file text','Làm bài luyện tập hoặc thi thật có chấm điểm','Câu sai vào sổ tay và được hẹn ôn đúng lúc'] },
-    { id:'quiz', name:'Quiz', zone:'02. Khu vườn tự nhiên', enter:'KHÁM PHÁ NGAY', title:'Đồng hoa<br>Quiz', char:'totoro', bg:'#b7c9a8', diag:'#e8c9a0', inkRight:'#3a2c2c',
+    { id:'quiz', name:'Quiz', zone:'02. Khu vườn tự nhiên', enter:'KHÁM PHÁ NGAY', title:'Đồng hoa<br>Quiz', char:'totoro', bg:'#eaf2df', diag:'#7fb069', inkRight:'#24351f',
       meta:'Quiz · Từ vựng & phản xạ', jp:'庭', jpRead:'niwa · khu vườn', phrase:'勉強',
       desc:'Học giữa thiên nhiên xanh mát, chim hót và gió lành. Kho từ vựng chuyên ngành theo thẻ với Flashcard, Learn, Spell, Match, Random và Block Blast.',
       info:['Flashcard hẹn ôn theo mức độ thuộc','Learn, Spell, Match và Random luyện phản xạ','Block Blast vừa chơi vừa nhớ từ'] },
-    { id:'nihongo', name:'Nihongo', zone:'03. Phòng gác mái', enter:'KHÁM PHÁ NGAY', title:'Gác mái<br>Nihongo', char:'kiki', bg:'#c9b8a6', diag:'#a9714b', inkRight:'#fff7ea',
+    { id:'nihongo', name:'Nihongo', zone:'03. Phòng gác mái', enter:'KHÁM PHÁ NGAY', title:'Gác mái<br>Nihongo', char:'kiki', bg:'#e8f0e4', diag:'#2e7d6b', inkRight:'#ffffff',
       meta:'Nihongo · Tiếng Nhật 0 → N1', jp:'屋根裏部屋', jpRead:'yaneura-beya · phòng gác mái', phrase:'がんばろう',
       desc:'Góc học ấm dưới mái nhà, nơi tiếng Nhật bắt đầu từ những chữ kana đầu tiên. Lộ trình từ số 0 tới N1 theo mạch Minna no Nihongo, có hội thoại, kanji, đọc hiểu và nghe chép.',
       info:['Kana, từ vựng và ngữ pháp theo mạch Minna','Kanji, đọc hiểu, nghe chép và shadowing','Flashcard hẹn ôn và boss cuối bài'] },
@@ -23,7 +23,19 @@
   ];
   var SCENE_LOADED = {};
   var IS_MOBILE = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
-  function loadScene(id, cb) { cb(''); }
+  function loadScene(id, cb) {
+    if (id === 'anatomy') return cb('');
+    var suffix = IS_MOBILE ? '_M' : '';
+    var key = '__DTG_SCENE_' + id.toUpperCase() + suffix;
+    if (window[key]) return cb(window[key]);
+    if (SCENE_LOADED[key]) return SCENE_LOADED[key].push(cb);
+    SCENE_LOADED[key] = [cb];
+    var sc = document.createElement('script');
+    sc.src = 'lobby/scene-' + id + (IS_MOBILE ? '-m' : '') + '.js?v=1';
+    sc.onload = function () { var q = SCENE_LOADED[key]; delete SCENE_LOADED[key]; q.forEach(function (f) { f(window[key] || ''); }); };
+    sc.onerror = function () { delete SCENE_LOADED[key]; cb(''); };
+    document.head.appendChild(sc);
+  }
 
   var CHAR_LOADED = {};
   function loadChar(name, cb) {
@@ -32,7 +44,7 @@
     if (CHAR_LOADED[name]) return CHAR_LOADED[name].push(cb);
     CHAR_LOADED[name] = [cb];
     var sc = document.createElement('script');
-    sc.src = 'lobby/char-' + name + '.js?v=4';
+    sc.src = 'lobby/char-' + name + '.js?v=5';
     sc.onload = function () { var q = CHAR_LOADED[name]; delete CHAR_LOADED[name]; q.forEach(function (f) { f(window[key] || ''); }); };
     sc.onerror = function () { delete CHAR_LOADED[name]; };
     document.head.appendChild(sc);
@@ -97,7 +109,8 @@
     function showScene(id, dir) {
       var next = els.scenes[sceneFlip ^ 1], cur = els.scenes[sceneFlip];
       loadScene(id, function (url) {
-        if (SLIDES[idx].id !== id || !url) return;
+        if (SLIDES[idx].id !== id) return;
+        if (!url) { els.scenes.forEach(function (sc) { sc.classList.remove('is-on','is-leaving'); delete sc.dataset.scene; }); return; }
         var inner = next.firstChild;
         if (inner) inner.style.backgroundImage = 'url("' + url + '")';
         next.dataset.scene = id;
@@ -117,7 +130,7 @@
           next.classList.add('is-on');
           cur.classList.remove('is-on'); cur.classList.add('is-leaving');
           cur.style.transform = 'translate3d(' + (-d * 26) + 'px,0,0) scale(1.02)';
-          sceneTimer = setTimeout(function () { cur.classList.remove('is-leaving'); cur.style.transform = ''; }, 760);
+          sceneTimer = setTimeout(function () { cur.classList.remove('is-leaving'); cur.style.transform = ''; }, 300);
         }
         sceneFlip ^= 1;
         /* Preload + decode ngay canh ke tiep va truoc de bam la chuyen lien */
@@ -138,7 +151,7 @@
           charEl.onload = function () { charEl.classList.remove('is-swap'); };
           setTimeout(function () { charEl.classList.remove('is-swap'); }, 260); }
       });
-      var preload = function () { loadChar(SLIDES[(idx + 1) % SLIDES.length].char, function () {}); loadChar(SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].char, function () {}); };
+      var preload = function () { loadScene(SLIDES[(idx + 1) % SLIDES.length].id, function () {}); loadScene(SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].id, function () {}); loadChar(SLIDES[(idx + 1) % SLIDES.length].char, function () {}); loadChar(SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].char, function () {}); };
       if (window.requestIdleCallback) requestIdleCallback(preload, { timeout: 1200 }); else setTimeout(preload, 300);
       els.zone.textContent = s.zone;
       els.enterLabel.textContent = s.enter;

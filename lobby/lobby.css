@@ -120,3 +120,28 @@ body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;lef
 #home-container .lobby .lobby-nav{background:transparent;border:0;box-shadow:none}
 #home-container .lobby[data-slide="3"] .lobby-nav{color:var(--ink)}
 #home-container #lobby .dtg-sticker{display:none!important}
+
+/* Canh anh that Full HD: nen anh phu kin, mang kem cheo ben trai cho chu, chuyen khu crossfade/slide 280ms */
+.lobby-scene{display:block;position:absolute;inset:0;z-index:0;opacity:0;pointer-events:none;transition:opacity .28s ease,transform .28s ease;will-change:opacity,transform}
+.lobby-scene.is-on{opacity:1}
+.lobby-scene.is-leaving{opacity:0}
+.lobby::before{z-index:1;background:linear-gradient(101deg,var(--bg) 0%,var(--bg) 34%,color-mix(in srgb,var(--bg) 72%,transparent) 48%,color-mix(in srgb,var(--bg) 18%,transparent) 62%,transparent 72%);transition:background .28s ease}
+.lobby[data-slide="3"]::before{background:var(--bg)}
+.lobby-diag{z-index:1;background:linear-gradient(101deg,transparent 55.6%,color-mix(in srgb,var(--diag) 34%,transparent) 56.3%,color-mix(in srgb,var(--diag) 20%,transparent) 100%);transition:background .28s ease}
+.lobby[data-slide="3"] .lobby-diag{background:linear-gradient(101deg,transparent 55.6%,var(--diag) 56.3%)}
+.lobby:not([data-slide="3"]) .lobby-char{display:none}
+.lobby-desc,.lobby-meta{text-shadow:0 1px 10px rgba(30,25,18,.45),0 1px 2px rgba(30,25,18,.5)}
+.lobby[data-slide="1"] .lobby-desc,.lobby[data-slide="1"] .lobby-meta{text-shadow:0 1px 8px rgba(255,255,255,.65)}
+@media (prefers-reduced-motion:reduce){.lobby-scene{transition:none}}
+@media (max-width:820px){
+  .lobby::before{background:linear-gradient(180deg,transparent 30%,color-mix(in srgb,var(--bg) 78%,transparent) 58%,var(--bg) 78%)}
+  .lobby[data-slide="3"]::before{background:var(--bg)}
+  .lobby-diag{display:none}
+  .lobby[data-slide="3"] .lobby-diag{display:block}
+}
+.lobby::before{background:linear-gradient(101deg,var(--bg) 0%,var(--bg) 30%,color-mix(in srgb,var(--bg) 55%,transparent) 44%,transparent 58%)}
+.lobby[data-slide="3"]::before{background:var(--bg)}
+.lobby-scene-inner{background-position:72% center}
+.lobby-scene[data-scene="quiz"] .lobby-scene-inner{background-position:62% center}
+.lobby-scene[data-scene="nihongo"] .lobby-scene-inner{background-position:78% center}
+@media (max-width:820px){.lobby::before{background:linear-gradient(180deg,transparent 26%,color-mix(in srgb,var(--bg) 80%,transparent) 56%,var(--bg) 76%)}.lobby[data-slide="3"]::before{background:var(--bg)}.lobby-scene-inner{background-position:64% center}}
