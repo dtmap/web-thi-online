@@ -22,10 +22,10 @@ body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;lef
 .lobby::before{content:"";position:absolute;z-index:1;left:var(--fx);right:var(--fx);top:var(--fy);bottom:var(--fy);
   background:var(--bg);transition:background .25s ease}
 .lobby-diag{position:absolute;z-index:1;left:var(--fx);right:var(--fx);top:var(--fy);bottom:var(--fy);
-  background:var(--diag);transition:background .25s ease;clip-path:polygon(63% 0,100% 0,100% 100%,43% 100%);pointer-events:none}
+  background:linear-gradient(101deg,transparent 55.6%,var(--diag) 56.3%);transition:background .25s ease;pointer-events:none}
 .lobby-char{position:absolute;z-index:2;left:50%;bottom:var(--fy);transform:translateX(-46%);
   height:min(88dvh,900px);max-width:46vw;object-fit:contain;object-position:bottom;pointer-events:none;
-  transition:opacity .22s ease,transform .25s ease;-webkit-mask-image:linear-gradient(180deg,#000 92%,transparent);mask-image:linear-gradient(180deg,#000 92%,transparent)}
+  transition:opacity .22s ease,transform .25s ease}
 .lobby-char.is-swap{opacity:0}
 .lobby-char[data-char="skull"]{height:min(72dvh,760px);max-width:40vw;bottom:calc(var(--fy) + 8dvh);transform:translateX(-50%);-webkit-mask-image:none;mask-image:none}
 /* Nav gọn trên khung như mẫu */
@@ -36,11 +36,11 @@ body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;lef
 .lobby-brand-mark{display:grid;place-items:center;width:30px;height:30px;color:var(--ink)}
 .lobby-brand-mark svg{width:25px;height:25px}
 .lobby-links{position:relative;display:inline-flex;align-items:center;gap:clamp(10px,2.2vw,30px)}
-.lobby-links button{background:none;border:0;cursor:pointer;color:inherit;font:inherit;padding:5px 2px;opacity:.72;white-space:nowrap}
+.lobby-links button{background:none;border:0;box-shadow:none!important;border-bottom:0!important;cursor:pointer;color:inherit;font:inherit;padding:5px 2px;opacity:.72;white-space:nowrap}
 .lobby-links button[aria-current="true"]{opacity:1;font-weight:800}
 .lobby-links button:hover{opacity:1}
-.lobby-underline{position:absolute;left:0;bottom:-3px;height:2px;background:var(--ink);transition:transform .25s ease,width .25s ease,opacity .2s;pointer-events:none}
-.lobby-tools{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+.lobby-underline{position:absolute;left:0;bottom:-2px;height:2px;border-radius:2px;background:var(--ink);transition:transform .25s ease,width .25s ease,opacity .2s;pointer-events:none}
+.lobby-tools{margin-left:auto;color:var(--ink-right);display:inline-flex;align-items:center;gap:6px}
 .lobby-icon-btn{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:99px;background:transparent;color:inherit;cursor:pointer;text-decoration:none}
 .lobby-icon-btn:hover{background:rgba(255,255,255,.35)}
 .lobby-icon-btn svg{width:20px;height:20px}
@@ -115,3 +115,8 @@ body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;lef
   .lobby-info{left:calc(var(--fx) + 16px);bottom:calc(var(--fy) + 64px);width:calc(100vw - 32px);padding:20px}
   body.lobby-settings-open:has(#home-container:not(.hidden)) #global-settings-wrap{top:86px;right:14px}
 }
+
+/* Dong nhat: nav trong suot moi khu, 1 gach chan duy nhat, bo sticker goc chap va */
+#home-container .lobby .lobby-nav{background:transparent;border:0;box-shadow:none}
+#home-container .lobby[data-slide="3"] .lobby-nav{color:var(--ink)}
+#home-container #lobby .dtg-sticker{display:none!important}
