@@ -47,7 +47,7 @@
     if (CHAR_LOADED[name]) return CHAR_LOADED[name].push(cb);
     CHAR_LOADED[name] = [cb];
     var sc = document.createElement('script');
-    sc.src = 'lobby/char-' + name + '.js?v=2';
+    sc.src = 'lobby/char-' + name + '.js?v=3';
     sc.onload = function () { var q = CHAR_LOADED[name]; delete CHAR_LOADED[name]; q.forEach(function (f) { f(window[key] || ''); }); };
     sc.onerror = function () { delete CHAR_LOADED[name]; };
     document.head.appendChild(sc);
@@ -149,6 +149,7 @@
     }
     function render(animate, dir) {
       var s = SLIDES[idx];
+      charEl.dataset.char = s.char;
       root.dataset.slide = String(idx);
       root.style.setProperty('--bg', s.bg); root.style.setProperty('--diag', s.diag);
       root.style.setProperty('--ink-right', s.inkRight);
