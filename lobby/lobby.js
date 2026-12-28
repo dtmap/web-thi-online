@@ -16,7 +16,7 @@
       meta:'Nihongo · Tiếng Nhật 0 → N1', jp:'屋根裏部屋', jpRead:'yaneura-beya · phòng gác mái', phrase:'がんばろう',
       desc:'Góc học ấm dưới mái nhà, nơi tiếng Nhật bắt đầu từ những chữ kana đầu tiên. Lộ trình từ số 0 tới N1 theo mạch Minna no Nihongo, có hội thoại, kanji, đọc hiểu và nghe chép.',
       info:['Kana, từ vựng và ngữ pháp theo mạch Minna','Kanji, đọc hiểu, nghe chép và shadowing','Flashcard hẹn ôn và boss cuối bài'] },
-    { id:'anatomy', name:'Giải phẫu 3D', zone:'04. Phòng xương', enter:'KHÁM PHÁ NGAY', title:'Phòng<br>Xương', char:'chihiro', bg:'#7e93a3', diag:'#3e4a5a', inkRight:'#fff7ea',
+    { id:'anatomy', name:'Giải phẫu 3D', zone:'04. Phòng xương', enter:'KHÁM PHÁ NGAY', title:'Phòng<br>Xương', char:'skull', bg:'#7e93a3', diag:'#3e4a5a', inkRight:'#fff7ea',
       meta:'Giải phẫu 3D · Xương theo vùng', jp:'解剖', jpRead:'kaibou · giải phẫu', phrase:'がんばろう',
       desc:'Xoay mô hình xương thật theo từng vùng, bấm vào xương để xem tên Việt, Latin, mốc giải phẫu và ghi chú lâm sàng. Kiểm tra bấm đúng mốc, câu sai vào sổ tay hẹn ôn.',
       info:['Mục lục xương theo vùng toàn thân','Bấm xương xem mốc và ghi chú lâm sàng','Kiểm tra bấm đúng mốc, sai thì hẹn ôn'] }
@@ -47,7 +47,7 @@
     if (CHAR_LOADED[name]) return CHAR_LOADED[name].push(cb);
     CHAR_LOADED[name] = [cb];
     var sc = document.createElement('script');
-    sc.src = 'lobby/char-' + name + '.js?v=1';
+    sc.src = 'lobby/char-' + name + '.js?v=2';
     sc.onload = function () { var q = CHAR_LOADED[name]; delete CHAR_LOADED[name]; q.forEach(function (f) { f(window[key] || ''); }); };
     sc.onerror = function () { delete CHAR_LOADED[name]; };
     document.head.appendChild(sc);
