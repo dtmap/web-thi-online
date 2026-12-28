@@ -23,22 +23,7 @@
   ];
   var SCENE_LOADED = {};
   var IS_MOBILE = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
-  function loadScene(id, cb) {
-    var sceneId = id === 'anatomy' ? 'nihongo' : id;
-    var key = '__DTG_SCENE_' + sceneId.toUpperCase() + (IS_MOBILE ? '_M' : '');
-    if (window[key]) return cb(window[key]);
-    if (SCENE_LOADED[id]) return SCENE_LOADED[id].push(cb);
-    SCENE_LOADED[id] = [cb];
-    var sc = document.createElement('script');
-    sc.src = 'lobby/scene-' + sceneId + (IS_MOBILE ? '-m' : '') + '.js?v=3';
-    sc.onload = function () { var q = SCENE_LOADED[id]; delete SCENE_LOADED[id]; var url = window[key] || '';
-      var fired = false;
-      var done = function () { if (fired) return; fired = true; q.forEach(function (f) { f(url); }); };
-      if (url && window.Image) { var im = new Image(); im.src = url; if (im.decode) { im.decode().then(done, done); setTimeout(done, 350); } else done(); }
-      else done(); };
-    sc.onerror = function () { delete SCENE_LOADED[id]; };
-    document.head.appendChild(sc);
-  }
+  function loadScene(id, cb) { cb(''); }
 
   var CHAR_LOADED = {};
   function loadChar(name, cb) {
@@ -47,7 +32,7 @@
     if (CHAR_LOADED[name]) return CHAR_LOADED[name].push(cb);
     CHAR_LOADED[name] = [cb];
     var sc = document.createElement('script');
-    sc.src = 'lobby/char-' + name + '.js?v=3';
+    sc.src = 'lobby/char-' + name + '.js?v=4';
     sc.onload = function () { var q = CHAR_LOADED[name]; delete CHAR_LOADED[name]; q.forEach(function (f) { f(window[key] || ''); }); };
     sc.onerror = function () { delete CHAR_LOADED[name]; };
     document.head.appendChild(sc);
@@ -91,13 +76,6 @@
     var decorEl = document.createElement('div'); decorEl.className = 'lobby-decor'; decorEl.setAttribute('aria-hidden', 'true');
     var lantern = '<svg viewBox="0 0 40 64" fill="none"><path d="M20 0v10" stroke="rgba(255,244,214,.75)" stroke-width="1.6"/><ellipse cx="20" cy="30" rx="14" ry="17" fill="currentColor" opacity=".88"/><path d="M8 22c7 4 17 4 24 0M7 30h26M8 38c7-4 17-4 24 0" stroke="rgba(120,72,30,.45)" stroke-width="1.4" fill="none"/><path d="M20 47v9M15 60h10" stroke="rgba(255,220,160,.9)" stroke-width="1.8" stroke-linecap="round"/></svg>';
     decorEl.innerHTML = '<span class="lobby-lantern lobby-lantern-l">' + lantern + '</span><span class="lobby-lantern lobby-lantern-r">' + lantern + '</span>';
-    for (var li = 0; li < 7; li++) {
-      var leaf = document.createElement('span'); leaf.className = 'lobby-leaf';
-      leaf.style.left = (6 + li * 14) + '%';
-      leaf.style.animationDelay = (li * 1.9) + 's';
-      leaf.style.animationDuration = (11 + (li % 4) * 1.7) + 's';
-      decorEl.appendChild(leaf);
-    }
     root.appendChild(decorEl);
     var diagEl = document.createElement('div'); diagEl.className = 'lobby-diag'; diagEl.setAttribute('aria-hidden', 'true');
     root.appendChild(diagEl);
@@ -158,9 +136,10 @@
         if (SLIDES[idx].char !== s.char || !url) return;
         if (charEl.src !== url) { charEl.classList.add('is-swap'); charEl.src = url;
           charEl.onload = function () { charEl.classList.remove('is-swap'); };
-          setTimeout(function () { charEl.classList.remove('is-swap'); }, 400); }
+          setTimeout(function () { charEl.classList.remove('is-swap'); }, 260); }
       });
-      loadChar(SLIDES[(idx + 1) % SLIDES.length].char, function () {});
+      var preload = function () { loadChar(SLIDES[(idx + 1) % SLIDES.length].char, function () {}); loadChar(SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].char, function () {}); };
+      if (window.requestIdleCallback) requestIdleCallback(preload, { timeout: 1200 }); else setTimeout(preload, 300);
       els.zone.textContent = s.zone;
       els.enterLabel.textContent = s.enter;
       els.meta.textContent = s.meta;
