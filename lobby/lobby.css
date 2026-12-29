@@ -176,3 +176,10 @@ body:has(#home-container:not(.hidden)) #gemini-tutor-root{top:auto!important;lef
 .lobby-arrow:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .lobby-enter-fade{transition:opacity .16s ease}
 @media (prefers-reduced-motion:reduce){.lobby-scene,.lobby-arrow,.lobby-dots button,.lobby-underline,.lobby-enter-fade{transition:none}}
+
+/* Skill upgrade: focus ro moi dieu khien + trang thai loi tai anh co nut thu lai */
+.lobby button:focus-visible,.lobby a:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:999px}
+.lobby-load-error{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:40;display:flex;gap:10px;align-items:center;padding:8px 10px 8px 14px;border-radius:999px;background:rgba(255,253,247,.94);color:#3e3428;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(62,52,40,.18)}
+.lobby-load-error[hidden]{display:none}
+.lobby-load-error button{padding:6px 12px;border-radius:999px;background:#4f7d74;color:#fffdf7;font-weight:700}
+@media (prefers-reduced-motion:reduce){.lobby-load-error{transition:none}}
