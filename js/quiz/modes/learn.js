@@ -18,6 +18,7 @@ import {
   triggerQuizRender,
   triggerSubTabSync
 } from '../state.js';
+import { comboLabel, injectQuizFeedbackStyles, bindQuizKeys } from '../feedback.js';
 
 function shuffleArray(arr) {
   const copy = [...arr];
@@ -213,6 +214,8 @@ function beginSession(mode, size) {
     groupWrong: 0,
     correctCount: 0,
     wrongCount: 0,
+    streak: 0,
+    bestStreak: 0,
     log: {},
     sessionExp: 0,
     answered: false,
@@ -248,6 +251,8 @@ export function startLearnMode() {
     groupWrong: 0,
     correctCount: 0,
     wrongCount: 0,
+    streak: 0,
+    bestStreak: 0,
     answered: false,
     chosenIndex: -1,
     showIpaHint: false,
@@ -380,6 +385,7 @@ export function renderLearnMode() {
         <div class="text-3xl">🧸</div>
         <h4 class="text-lg font-extrabold text-white text-crisp">xong ùi, cậu giỏi lắm݁ ˖Ი𐑼⋆</h4>
         <p class="text-xs sm:text-sm text-white/80">Đúng: <strong class="text-emerald-300">${learnState.correctCount}</strong> • Sai: <strong class="text-rose-300">${learnState.wrongCount}</strong> • Độ chính xác: <strong class="text-sky-200">${acc}%</strong></p>
+        ${learnState.bestStreak >= 2 ? `<p class="text-xs sm:text-sm text-amber-200 font-bold">${comboLabel(learnState.bestStreak)} là chuỗi dài nhất lượt này</p>` : ''}
         ${buildSummaryHtml(Object.keys(learnState.log))}
         <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
           <button type="button" id="learn-restart" class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-extrabold bg-sky-200 text-slate-950">Luyện lại lượt mới</button>
@@ -428,8 +434,8 @@ export function renderLearnMode() {
       }
     }
     return `
-      <button type="button" data-learn-opt="${idx}" ${learnState.answered ? 'disabled' : ''} class="w-full h-full text-left px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl border transition flex items-center gap-3 ${btnClass}">
-        <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm font-extrabold flex items-center justify-center shrink-0">${String.fromCharCode(65 + idx)}</span>
+      <button type="button" data-learn-opt="${idx}" ${learnState.answered ? 'disabled' : ''} class="w-full h-full text-left px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl border transition flex items-center gap-3 ${btnClass} ${learnState.answered && isTarget ? 'dtg-quiz-pop' : ''} ${learnState.answered && isChosen && !isTarget ? 'dtg-quiz-shake' : ''}">
+        <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm font-extrabold flex items-center justify-center shrink-0">${learnState.answered && isTarget ? '✓' : learnState.answered && isChosen ? '✕' : String.fromCharCode(65 + idx)}</span>
         <span class="text-sm sm:text-base font-bold leading-snug line-clamp-2 fc-math-target">${escapeHtml(opt.back)}</span>
       </button>
     `;
@@ -443,7 +449,7 @@ export function renderLearnMode() {
             <span class="px-3.5 py-1 rounded-full bg-white/10 border border-white/15">${groupTag}${progressText}</span>
             <button type="button" id="learn-back-lib-top" class="liquid-pill px-3.5 py-1 rounded-full font-bold text-white/85 text-crisp">← Ôn lại</button>
           </div>
-          <span>✓ ${learnState.correctCount} • ✕ ${learnState.wrongCount}</span>
+          <span class="flex items-center gap-2">${learnState.streak >= 2 ? `<span class="dtg-quiz-combo-chip ${learnState.answered ? 'dtg-quiz-combo-hot' : ''}">🔥 x${learnState.streak}</span>` : ''}<span>✓ ${learnState.correctCount} • ✕ ${learnState.wrongCount}</span></span>
         </div>
         <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
           <div class="h-full rounded-full bg-gradient-to-r from-sky-300 to-emerald-300 transition-all duration-300" style="width: ${pct}%"></div>
@@ -464,11 +470,11 @@ export function renderLearnMode() {
       <div class="shrink-0 grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">${optionsHtml}</div>
 
       ${learnState.answered ? `
-        <div class="shrink-0 px-4 py-2.5 sm:py-3 rounded-2xl bg-white/[0.06] border border-white/15 flex items-center justify-between gap-3">
-          <div class="text-xs sm:text-sm text-white/85 truncate">
+        <div class="dtg-quiz-feedback shrink-0 ${learnState.options[learnState.chosenIndex]?.id === card.id ? 'is-right' : 'is-wrong'}" role="status" aria-live="polite">
+          <div class="text-xs sm:text-sm min-w-0">
             ${learnState.options[learnState.chosenIndex]?.id === card.id
-              ? '<span class="font-bold text-emerald-300">✓ Chính xác!</span>'
-              : `<span class="font-bold text-rose-300">✕ Chưa đúng.</span> Đáp án: <strong class="text-amber-200">${escapeHtml(card.back)}</strong>`}
+              ? `<span class="font-extrabold">✓ Chính xác!</span>${learnState.streak >= 2 ? ` <span class="font-bold text-amber-200">${comboLabel(learnState.streak)}</span>` : ''} <span class="dtg-quiz-key-hint">tự qua câu…</span>`
+              : `<span class="font-extrabold">✕ Chưa đúng.</span> Đáp án: <strong>${escapeHtml(card.back)}</strong>${isGroup ? ' <span class="opacity-80">— câu này quay lại cuối cụm.</span>' : ''} <span class="dtg-quiz-key-hint">Enter: câu tiếp</span>`}
           </div>
           <button type="button" id="learn-next-btn" class="px-5 py-2 rounded-full text-xs sm:text-sm font-extrabold bg-sky-200 text-slate-950 shrink-0">
             ${learnState.index + 1 >= learnState.queue.length ? (isGroup && learnState.groupIdx < learnState.groups.length - 1 ? 'Xong cụm →' : 'Xem kết quả') : 'Câu tiếp →'}
@@ -478,6 +484,7 @@ export function renderLearnMode() {
     </div>
   `;
 
+  injectQuizFeedbackStyles();
   lockViewportNoScroll(document.getElementById('learn-fit-root'));
 
   renderMathIfReady(stage);
@@ -502,11 +509,14 @@ export function renderLearnMode() {
       learnState.chosenIndex = idx;
       if (picked && picked.id === card.id) {
         learnState.correctCount += 1;
+        learnState.streak = (learnState.streak || 0) + 1;
+        learnState.bestStreak = Math.max(learnState.bestStreak || 0, learnState.streak);
         learnState.learnedIds.add(card.id);
         logAnswer(card, true);
         setCardMastery(card.id, Math.max(card.mastery || 0, 2));
       } else {
         learnState.wrongCount += 1;
+        learnState.streak = 0;
         learnState.groupWrong += 1;
         logAnswer(card, false);
         setCardMastery(card.id, 1);
@@ -515,6 +525,13 @@ export function renderLearnMode() {
       }
       triggerQuizRender();
     };
+  });
+
+  bindQuizKeys('learn', {
+    isActive: () => Boolean(document.getElementById('learn-fit-root')),
+    isAnswered: () => Boolean(learnState && learnState.answered),
+    onPick: (idx) => document.querySelector(`[data-learn-opt="${idx}"]`)?.click(),
+    onNext: () => document.getElementById('learn-next-btn')?.click()
   });
 
   const nextBtn = document.getElementById('learn-next-btn');
@@ -526,7 +543,7 @@ export function renderLearnMode() {
     };
     // Tự chuyển câu sau khi trả lời đúng
     if (learnState.options[learnState.chosenIndex]?.id === card.id) {
-      setTimeout(() => { if (nextBtn.isConnected) nextBtn.click(); }, 650);
+      setTimeout(() => { if (nextBtn.isConnected) nextBtn.click(); }, 900);
     }
   }
 }

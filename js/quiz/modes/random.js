@@ -14,6 +14,7 @@ import {
   triggerQuizRender,
   triggerSubTabSync
 } from '../state.js';
+import { comboLabel, injectQuizFeedbackStyles, bindQuizKeys } from '../feedback.js';
 
 function lockViewportNoScroll(fitRoot) {
   if (!fitRoot) return;
@@ -187,6 +188,7 @@ export function startRandomMiniGame() {
     score: 0,
     correct: 0,
     streak: 0,
+    bestStreak: 0,
     roundNum: 1,
     finished: false,
     round
@@ -225,7 +227,7 @@ export function renderRandomMiniGame() {
     stage.innerHTML = `
       <div class="p-8 sm:p-10 rounded-3xl bg-slate-950/50 border border-white/15 text-center space-y-4">
         <p class="text-xl sm:text-2xl font-extrabold text-amber-200 text-crisp">🎉 Đã hoàn thành ${wordCount} từ (${st.total} lượt)!</p>
-        <p class="text-base text-white/90">Đúng <strong class="text-emerald-300">${st.correct}/${st.total}</strong> (${pct}%) • ⭐ ${st.score} điểm</p>
+        <p class="text-base text-white/90">Đúng <strong class="text-emerald-300">${st.correct}/${st.total}</strong> (${pct}%) • ⭐ ${st.score} điểm${st.bestStreak >= 2 ? ` • <span class="text-amber-200 font-bold">${comboLabel(st.bestStreak)} dài nhất</span>` : ''}</p>
         <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button type="button" id="rnd-replay-btn" class="px-6 py-2.5 rounded-full text-sm font-extrabold bg-sky-200 text-slate-950">🔁 Chơi lại</button>
           <button type="button" id="rnd-finish-back" class="liquid-pill px-6 py-2.5 rounded-full text-sm font-bold text-white text-crisp">← Ôn lại</button>
@@ -285,7 +287,8 @@ export function renderRandomMiniGame() {
             else cls = 'bg-white/[0.03] border-white/10 text-white/45';
           }
           return `
-            <button type="button" data-rnd-opt="${idx}" ${r.answered ? 'disabled' : ''} class="px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl border text-left text-sm sm:text-base font-bold transition fc-math-target ${cls}">
+            <button type="button" data-rnd-opt="${idx}" ${r.answered ? 'disabled' : ''} class="px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl border text-left text-sm sm:text-base font-bold transition fc-math-target flex items-center gap-3 ${cls} ${r.answered && opt === r.correctAnswer ? 'dtg-quiz-pop' : ''} ${r.answered && opt === r.userPick && opt !== r.correctAnswer ? 'dtg-quiz-shake' : ''}">
+              <span class="w-7 h-7 rounded-full bg-white/10 border border-white/15 text-xs font-extrabold flex items-center justify-center shrink-0">${r.answered && opt === r.correctAnswer ? '✓' : r.answered && opt === r.userPick ? '✕' : String.fromCharCode(65 + idx)}</span>
               <span class="line-clamp-2">${escapeHtml(opt)}</span>
             </button>
           `;
@@ -310,9 +313,11 @@ export function renderRandomMiniGame() {
     <div id="rnd-fit-root" class="flex flex-col justify-between gap-2.5 sm:gap-3.5 overflow-hidden">
       <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
         <span class="px-3.5 py-1 rounded-full bg-amber-300/15 border border-amber-200/35 font-extrabold text-amber-200">${st.roundNum}/${st.total}</span>
-        <span class="px-3.5 py-1 rounded-full bg-white/10 border border-white/15 font-bold text-sky-200">⭐ ${st.score} (🔥 ${st.streak})</span>
+        <span class="flex items-center gap-2"><span class="px-3.5 py-1 rounded-full bg-white/10 border border-white/15 font-bold text-sky-200">⭐ ${st.score}</span>${st.streak >= 2 ? `<span class="dtg-quiz-combo-chip ${r.answered ? 'dtg-quiz-combo-hot' : ''}">🔥 x${st.streak}</span>` : ''}</span>
         <button type="button" id="rnd-back-lib-top" class="liquid-pill px-4 py-1 rounded-full font-bold text-white/80 text-crisp">← Ôn lại</button>
       </div>
+
+      <div class="shrink-0 h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-amber-300 to-emerald-300 transition-all duration-300" style="width:${Math.round(((st.roundNum - (r.answered ? 0 : 1)) / Math.max(1, st.total)) * 100)}%"></div></div>
 
       <div class="relative flex-1 min-h-[120px] p-5 sm:p-8 rounded-3xl bg-slate-950/50 border border-white/15 flex flex-col items-center justify-center text-center gap-2 overflow-hidden">
         <div class="absolute top-3 right-3 sm:top-4 sm:right-4 flex items-center gap-2">
@@ -329,10 +334,10 @@ export function renderRandomMiniGame() {
       ${bodyHtml}
 
       ${r.answered ? `
-        <div class="shrink-0 px-4 py-2.5 sm:py-3 rounded-2xl border ${r.isCorrect ? 'bg-emerald-400/15 border-emerald-300/40 text-emerald-200' : 'bg-rose-500/15 border-rose-300/40 text-rose-200'} space-y-2">
+        <div class="shrink-0 px-4 py-2.5 sm:py-3 rounded-2xl border ${r.isCorrect ? 'bg-emerald-400/15 border-emerald-300/40 text-emerald-200' : 'bg-rose-500/15 border-rose-300/40 text-rose-200'} space-y-2" role="status" aria-live="polite">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs sm:text-sm font-semibold">
-              ${feedbackSummary}
+              ${feedbackSummary}${r.isCorrect && st.streak >= 2 ? ` <span class="font-bold text-amber-200">${comboLabel(st.streak)}</span>` : ''} <span class="dtg-quiz-key-hint">${r.isCorrect && !r.showReason ? 'tự qua câu…' : 'Enter: tiếp'}</span>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               ${isTrueFalse ? `
@@ -355,6 +360,7 @@ export function renderRandomMiniGame() {
     </div>
   `;
 
+  injectQuizFeedbackStyles();
   lockViewportNoScroll(document.getElementById('rnd-fit-root'));
 
   renderMathIfReady(stage);
@@ -381,6 +387,7 @@ export function renderRandomMiniGame() {
     if (isRight) {
       st.correct += 1;
       st.streak += 1;
+      st.bestStreak = Math.max(st.bestStreak || 0, st.streak);
       st.score += 10 + Math.min(20, (st.streak - 1) * 5);
       setCardMastery(r.target.id, Math.max(r.target.mastery || 0, 1));
     } else {
@@ -432,6 +439,16 @@ export function renderRandomMiniGame() {
     };
   }
 
+  bindQuizKeys('random', {
+    isActive: () => Boolean(document.getElementById('rnd-fit-root')),
+    isAnswered: () => Boolean(r.answered),
+    onPick: (idx) => {
+      if (r.gameType === 'true_false') document.querySelectorAll('[data-rnd-choice]')[idx]?.click();
+      else document.querySelector(`[data-rnd-opt="${idx}"]`)?.click();
+    },
+    onNext: () => document.getElementById('rnd-next-btn')?.click()
+  });
+
   const nextBtn = document.getElementById('rnd-next-btn');
   if (nextBtn) {
     nextBtn.onclick = () => {
@@ -447,7 +464,7 @@ export function renderRandomMiniGame() {
     if (r.isCorrect && !r.showReason) {
       setTimeout(() => {
         if (nextBtn.isConnected && !r.showReason) nextBtn.click();
-      }, 1000);
+      }, 900);
     }
   }
 }

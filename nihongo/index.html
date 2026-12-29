@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-C_6N7PKr.js?v=9"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CX9sRQkz.css?v=9">
+    <script type="module" crossorigin src="./assets/index-C_6N7PKr.js?v=10"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CX9sRQkz.css?v=10">
     <style>
       #dtg-back-lobby{
         position:fixed;left:14px;bottom:14px;z-index:9999;
@@ -111,14 +111,15 @@
       if ('serviceWorker' in navigator) {
         var reloaded = false;
         navigator.serviceWorker.addEventListener('controllerchange', function () {
-          if (reloaded || sessionStorage.getItem('dtg-nihongo-sw9')) return;
-          reloaded = true; sessionStorage.setItem('dtg-nihongo-sw9','1'); location.reload();
+          if (reloaded || sessionStorage.getItem('dtg-nihongo-sw10')) return;
+          reloaded = true; sessionStorage.setItem('dtg-nihongo-sw10','1'); location.reload();
         });
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' })
+          navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' })
             .then(function (reg) { return reg.update(); }).catch(function () {});
         });
       }
     </script>
+  <script src="./enhance.js?v=1" defer></script>
   <script type="module">import {initSubpageLanguage} from "../ui.js?v=3";initSubpageLanguage();</script></body>
 </html>
