@@ -68,6 +68,21 @@
   /* Cuộn mượt có kiểm soát, không khóa cuộn màn học */
   /* Không smooth-scroll toàn cục: nhảy câu/mốc trong màn học phải tức thì */
   html { scroll-behavior: auto; }
+
+  /* Azota làm bài: câu hiện tại rõ, palette có chấm phân vân, cuộn chứa trong khung */
+  #room-questions-area { overscroll-behavior: contain; scrollbar-width: thin; }
+  #room-questions-area > div { transition: border-color .18s var(--dtg-ease), box-shadow .18s var(--dtg-ease); }
+  #room-questions-area > div.room-q-current {
+    border-color: rgba(125, 211, 252, .85) !important;
+    box-shadow: 0 0 0 2px rgba(125, 211, 252, .35), var(--dtg-shadow-soft);
+  }
+  .palette-flag-dot {
+    position: absolute; top: 3px; right: 3px; width: 7px; height: 7px;
+    border-radius: 99px; background: #fbbf24; box-shadow: 0 0 0 1.5px rgba(0,0,0,.35);
+    pointer-events: none;
+  }
+  #question-palette { scrollbar-width: thin; overscroll-behavior: contain; }
+  #btn-prev-question:disabled, #btn-next-question:disabled { opacity: .45; cursor: not-allowed; }
   @media (prefers-reduced-motion: reduce) {
     button, a, input, select, textarea, [role="button"] { transition: none !important; }
     button:not(:disabled):active, [role="button"]:active { transform: none; }

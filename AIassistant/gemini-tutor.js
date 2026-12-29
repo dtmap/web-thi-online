@@ -8,6 +8,9 @@ const replyCache = new Map(); // câu hỏi + ngữ cảnh giống hệt -> tr�
 
 let chatHistory = [];
 let isSending = false;
+let currentAbort = null;
+let stopRequested = false;
+let pendingChipCacheable = false;
 
 function getSavedKey() {
   try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch { return ''; }
@@ -62,9 +65,105 @@ function resizeAvatarToDataURL(file, maxSize = 180) {
   });
 }
 
+
+// Nhận diện khu/bài đang học để gợi ý chip đúng ngữ cảnh, không cần sửa các khu khác.
+function gemIsVisible(el) {
+  return Boolean(el && !el.classList.contains('hidden') && el.getClientRects().length);
+}
+function detectStudyZone() {
+  const path = (location.pathname + location.hash).toLowerCase();
+  if (path.includes('nihongo')) return { id: 'nihongo', label: 'Nihongo' };
+  if (path.includes('anatomy') || path.includes('giai-phau') || path.includes('giaiphau')) return { id: 'anatomy', label: 'Giải phẫu' };
+  if (gemIsVisible(document.getElementById('exam-room-container'))) {
+    const practice = document.getElementById('timer-box')?.classList.contains('hidden');
+    return { id: 'azota-room', label: practice ? 'Azota · Luyện tập' : 'Azota · Phòng thi' };
+  }
+  if (gemIsVisible(document.getElementById('quiz-mode-container'))) return { id: 'quiz', label: 'Quiz' };
+  if (gemIsVisible(document.getElementById('dashboard-container'))) {
+    const tabs = [['section-create', 'Soạn đề'], ['section-history', 'Lịch sử'], ['section-wrong', 'Sổ tay câu sai'], ['section-exams', 'Danh sách đề']];
+    const tab = tabs.find(([id]) => gemIsVisible(document.getElementById(id)));
+    return { id: 'azota-' + (tab ? tab[0].replace('section-', '') : 'exams'), label: 'Azota' + (tab ? ' · ' + tab[1] : '') };
+  }
+  if (gemIsVisible(document.getElementById('home-container'))) {
+    const slide = document.getElementById('lobby')?.dataset?.slide;
+    const names = ['Azota', 'Quiz', 'Nihongo', 'Giải phẫu'];
+    const name = names[Number(slide)] || '';
+    return { id: 'lobby-' + (slide ?? 'x'), label: 'Sảnh' + (name ? ' · ' + name : '') };
+  }
+  return { id: 'lobby-x', label: 'Sảnh' };
+}
+const GEM_CHIPS = {
+  'azota-room': [
+    ['💡 Giải thích câu đang xem', 'Giải thích ngắn gọn câu hỏi đang hiển thị trên màn hình: vì sao đáp án đúng đúng, các phương án còn lại sai ở đâu.'],
+    ['🧠 Mẹo nhớ nhanh', 'Cho tớ mẹo ghi nhớ nhanh và 1 ví dụ thực tế cho câu đang xem nha.'],
+    ['🎯 Bẫy của câu này', 'Câu đang xem có bẫy nào dễ sập không? Chỉ tớ dấu hiệu nhận biết để lần sau không sai nữa.'],
+  ],
+  'azota-exams': [
+    ['📋 Nên ôn đề nào trước?', 'Tớ đang ở danh sách đề Azota. Gợi ý cách chọn đề ôn theo thứ tự ưu tiên và cách chia buổi ôn hiệu quả.'],
+    ['🧠 Cách ôn không quên', 'Chỉ tớ cách ôn trắc nghiệm để nhớ lâu: làm bài, xem lời giải và ôn lại câu sai thế nào cho đúng nhịp?'],
+    ['💡 Giải thích bài đang xem', 'Giải thích ngắn gọn nội dung đang hiển thị trên màn hình giúp tớ với.'],
+  ],
+  'azota-create': [
+    ['✍️ Soạn câu hỏi hay', 'Gợi ý cách soạn 1 câu trắc nghiệm hay: đề rõ, phương án nhiễu hợp lý và lời giải ngắn gọn.'],
+    ['🎯 Phương án nhiễu', 'Làm sao viết phương án nhiễu đủ lừa nhưng vẫn công bằng? Cho tớ ví dụ cụ thể.'],
+    ['💡 Giải thích bài đang xem', 'Giải thích ngắn gọn nội dung đang hiển thị trên màn hình giúp tớ với.'],
+  ],
+  'azota-history': [
+    ['📈 Đọc kết quả ôn tập', 'Tớ đang xem lịch sử làm bài. Chỉ tớ cách đọc kết quả để biết mình yếu phần nào và ôn tiếp ra sao.'],
+    ['🧠 Kế hoạch ôn lại', 'Gợi ý kế hoạch ôn lại các đề đã làm để điểm tăng dần mà không bị quá tải.'],
+    ['💡 Giải thích bài đang xem', 'Giải thích ngắn gọn nội dung đang hiển thị trên màn hình giúp tớ với.'],
+  ],
+  'azota-wrong': [
+    ['🔁 Ôn câu sai cho nhớ', 'Tớ đang ở sổ tay câu sai. Chỉ tớ cách ôn các câu này để không sai lại, kèm mẹo nhớ nhanh.'],
+    ['🎯 Vì sao hay sai?', 'Phân tích các kiểu sai phổ biến khi làm trắc nghiệm và cách tự kiểm tra trước khi chọn đáp án.'],
+    ['💡 Giải thích bài đang xem', 'Giải thích ngắn gọn nội dung đang hiển thị trên màn hình giúp tớ với.'],
+  ],
+  quiz: [
+    ['🇬🇧 Phân tích từ đang học', 'Phân tích từ/thẻ đang hiển thị: nghĩa tiếng Việt, phiên âm IPA, từ phái sinh và 1 câu ví dụ y khoa dễ nhớ.'],
+    ['🧠 Mẹo nhớ từ này', 'Cho tớ mẹo ghi nhớ nhanh từ đang học, gắn với hình ảnh hoặc gốc từ cho dễ thuộc.'],
+    ['✏️ Đặt câu ví dụ', 'Đặt 3 câu ví dụ ngắn dùng từ đang học trong ngữ cảnh phục hồi chức năng.'],
+  ],
+  nihongo: [
+    ['🇯🇵 Giải thích bài đang học', 'Giải thích ngắn gọn nội dung tiếng Nhật đang hiển thị: nghĩa, cách đọc và cách dùng trong câu.'],
+    ['🧠 Mẹo nhớ kanji/từ này', 'Cho tớ mẹo ghi nhớ nhanh chữ/từ tiếng Nhật đang học, kèm ví dụ câu ngắn.'],
+    ['🗣️ Luyện nói 1 câu', 'Cho tớ 1 câu tiếng Nhật ngắn dùng mẫu đang học để tớ đọc theo, kèm nghĩa tiếng Việt.'],
+  ],
+  anatomy: [
+    ['🦴 Cấu trúc này ở đâu?', 'Giải thích cấu trúc giải phẫu đang hiển thị: vị trí, quan hệ với cấu trúc lân cận và chức năng chính.'],
+    ['🧠 Mẹo nhớ giải phẫu', 'Cho tớ mẹo ghi nhớ nhanh phần giải phẫu đang xem, gắn với vận động hoặc việc hằng ngày.'],
+    ['🏥 Liên hệ lâm sàng', 'Phần giải phẫu đang xem liên quan gì tới phục hồi chức năng và khám vận động? Giải thích ngắn gọn.'],
+  ],
+};
+function gemChipsForZone(zone) {
+  if (GEM_CHIPS[zone.id]) return GEM_CHIPS[zone.id];
+  if (zone.id.startsWith('lobby')) {
+    // Ở sảnh đang ngắm khu nào thì gợi ý theo đúng khu đó luôn.
+    const bySlide = { 'lobby-0': 'azota-exams', 'lobby-1': 'quiz', 'lobby-2': 'nihongo', 'lobby-3': 'anatomy' };
+    if (bySlide[zone.id]) return GEM_CHIPS[bySlide[zone.id]];
+    const name = zone.label.replace(/^Sảnh\s*·?\s*/, '') || 'khu học';
+    return [
+      ['💡 Khu này học gì?', `Tớ đang ở sảnh, khu ${name}. Giới thiệu ngắn gọn khu này học gì và nên bắt đầu từ đâu.`],
+      ['🧠 Mẹo học hiệu quả', 'Cho tớ 3 mẹo học hiệu quả, nhớ lâu cho buổi học hôm nay.'],
+      ['📋 Lên kế hoạch ôn', 'Gợi ý một buổi ôn 45 phút gọn nhẹ: chia thời gian học, làm bài và ôn lại thế nào?'],
+    ];
+  }
+  return GEM_CHIPS['azota-exams'];
+}
+
 // Tự động lấy ngữ cảnh đang hiển thị trên màn hình (thẻ từ vựng, câu trắc nghiệm, hoặc đoạn văn bản đang bôi đen)
 function extractCurrentStudyContext() {
   const parts = [];
+  const zone = detectStudyZone();
+  parts.push(`Khu đang học: ${zone.label}`);
+  if (zone.id.startsWith('lobby')) {
+    const z = document.getElementById('lobby-zone')?.innerText?.trim();
+    const d = document.getElementById('lobby-desc')?.innerText?.trim();
+    if (z || d) parts.push(`Đang xem ở sảnh: ${[z, d].filter(Boolean).join(' — ').slice(0, 400)}`);
+  }
+  if (zone.id === 'nihongo' || zone.id === 'anatomy') {
+    const head = document.querySelector('h1, h2')?.innerText?.trim();
+    if (head) parts.push(`Bài/mục đang mở: ${head.slice(0, 300)}`);
+  }
 
   // 1. Đoạn văn bản người dùng đang bôi đen (nếu có)
   const sel = window.getSelection ? String(window.getSelection()).trim() : '';
@@ -333,7 +432,7 @@ function offlineTutorReply(userPrompt, attachContext) {
   return lines.join('\n\n');
 }
 
-async function callGeminiAPI(userPrompt, attachContext, onChunk) {
+async function callGeminiAPI(userPrompt, attachContext, onChunk, opts = {}) {
   const apiKey = getSavedKey();
   if (!apiKey) {
     return offlineTutorReply(userPrompt, attachContext);
@@ -345,7 +444,7 @@ async function callGeminiAPI(userPrompt, attachContext, onChunk) {
     : userPrompt;
 
   // Cache trong phiên: hỏi lại đúng câu + đúng ngữ cảnh (vd bấm chip gợi ý) thì hiện ngay.
-  const cacheKey = chatHistory.length === 0 ? finalUserMessage : '';
+  const cacheKey = (chatHistory.length === 0 || opts.cacheable) ? finalUserMessage : '';
   if (cacheKey && replyCache.has(cacheKey)) {
     const cached = replyCache.get(cacheKey);
     if (onChunk) onChunk(cached);
@@ -375,6 +474,7 @@ async function callGeminiAPI(userPrompt, attachContext, onChunk) {
     // thinkingLevel LOW + giới hạn độ dài: chữ đầu tiên ra sớm, câu trả lời không lê thê.
     for (const useThinking of [true, false]) {
       const controller = new AbortController();
+      currentAbort = controller;
       const timer = setTimeout(() => controller.abort(), 45000);
       let reply = '';
       try {
@@ -443,6 +543,7 @@ async function callGeminiAPI(userPrompt, attachContext, onChunk) {
         return reply;
       } catch (err) {
         clearTimeout(timer);
+        if (stopRequested) throw new Error('__STOPPED__');
         if (reply.trim()) return reply.trim(); // đã hiện một phần rồi thì giữ, không gọi lại từ đầu
         if (err && err.name === 'AbortError') lastError = 'Gemini trả lời quá lâu (45 giây), cậu thử hỏi lại ngắn hơn nhé.';
         else if (err && /API key|API_KEY|permission|invalid/i.test(err.message || '')) throw err;
@@ -590,9 +691,28 @@ function injectGeminiWidget() {
       white-space: nowrap;
       font-size: 11px;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 9999px;
       cursor: pointer;
+      transition: transform .14s ease, box-shadow .14s ease, opacity .14s ease;
+    }
+    .gem-quick-chip:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(194,65,122,.22); }
+    .gem-quick-chip:disabled { opacity: .5; cursor: not-allowed; }
+    #gemini-tutor-panel { transform-origin: bottom right; }
+    #gemini-tutor-panel.gem-open { animation: gem-pop .18s cubic-bezier(.22,.8,.28,1); }
+    @keyframes gem-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    .gem-status-dot { width: 7px; height: 7px; border-radius: 99px; background: #34d399; display: inline-block; flex: none; }
+    .gem-status-dot.is-busy { background: #f59e0b; animation: gem-pulse 1s ease-in-out infinite; }
+    .gem-status-dot.is-off { background: #f59e0b; }
+    .gem-status-dot.is-error { background: #f43f5e; }
+    @keyframes gem-pulse { 50% { opacity: .35; } }
+    .gem-typing { display: inline-flex; gap: 4px; align-items: center; }
+    .gem-typing i { width: 6px; height: 6px; border-radius: 99px; background: #cc5f84; animation: gem-pulse 1s ease-in-out infinite; }
+    .gem-typing i:nth-child(2) { animation-delay: .15s; } .gem-typing i:nth-child(3) { animation-delay: .3s; }
+    #gem-btn-send:disabled { opacity: .55; cursor: not-allowed; }
+    @media (prefers-reduced-motion: reduce) {
+      #gemini-tutor-panel.gem-open, .gem-typing i, .gem-status-dot.is-busy { animation: none; }
+      .gem-quick-chip { transition: none; }
     }
   `;
   document.head.appendChild(style);
@@ -608,7 +728,7 @@ function injectGeminiWidget() {
           <img id="gem-header-avatar" src="${getSavedAvatar()}" alt="Avatar" class="w-6 h-6 rounded-full object-cover border border-pink-400">
           <div>
             <p class="text-xs font-extrabold leading-tight">dt mini</p>
-            <p id="gem-status-sub" class="text-[10px] opacity-80">Hỏi nhanh bài học & từ vựng</p>
+            <p class="text-[10px] opacity-80 flex items-center gap-1.5"><span id="gem-status-dot" class="gem-status-dot" aria-hidden="true"></span><span id="gem-status-sub" aria-live="polite">Hỏi nhanh bài học & từ vựng</span></p>
           </div>
         </div>
         <div class="flex items-center gap-1.5">
@@ -658,11 +778,7 @@ function injectGeminiWidget() {
       <div id="gemini-chat-messages"></div>
 
       <!-- Gợi ý hỏi nhanh -->
-      <div class="gem-chip-row shrink-0">
-        <button type="button" class="gem-quick-chip liquid-pill" data-gem-prompt="Giải thích ngắn gọn nội dung / câu hỏi đang hiển thị trên màn hình giúp tớ với.">💡 Giải thích bài đang xem</button>
-        <button type="button" class="gem-quick-chip liquid-pill" data-gem-prompt="Cho tớ mẹo ghi nhớ nhanh và ví dụ thực tế cho phần này nha.">🧠 Mẹo nhớ nhanh</button>
-        <button type="button" class="gem-quick-chip liquid-pill" data-gem-prompt="Dịch nghĩa, phiên âm IPA và đặt 1 câu ví dụ y khoa dễ nhớ.">🇬🇧 Phân tích từ vựng</button>
-      </div>
+      <div id="gem-chip-row" class="gem-chip-row shrink-0" aria-label="Gợi ý hỏi nhanh theo khu đang học"></div>
 
       <!-- Thanh nhập câu hỏi -->
       <form id="gem-chat-form" class="p-2.5 border-t border-white/25 space-y-1.5 shrink-0">
@@ -702,6 +818,9 @@ function injectGeminiWidget() {
   const promptInput = document.getElementById('gem-prompt-input');
   const attachCtxCheckbox = document.getElementById('gem-attach-ctx');
   const statusSub = document.getElementById('gem-status-sub');
+  const statusDot = document.getElementById('gem-status-dot');
+  const chipRow = document.getElementById('gem-chip-row');
+  const sendBtn = document.getElementById('gem-btn-send');
 
   keyInput.value = getSavedKey();
   modelSelect.value = getSavedModel();
@@ -722,11 +841,44 @@ function injectGeminiWidget() {
     });
   });
 
+  function setStatus(text, tone = 'ready') {
+    statusSub.textContent = text;
+    statusDot.className = 'gem-status-dot' + (tone === 'busy' ? ' is-busy' : tone === 'off' ? ' is-off' : tone === 'error' ? ' is-error' : '');
+  }
   function refreshKeyIndicator() {
     const hasKey = Boolean(getSavedKey());
-    statusSub.textContent = hasKey ? `Sẵn sàng • ${getSavedModel()}` : 'Chế độ dự phòng — dán API Key để hỏi sâu hơn';
+    if (!isSending) {
+      const zone = detectStudyZone();
+      setStatus(hasKey ? `${zone.label} • sẵn sàng` : `${zone.label} • chế độ dự phòng`, hasKey ? 'ready' : 'off');
+    }
     keyDrawer.classList.toggle('hidden', hasKey);
   }
+  let lastChipSignature = '';
+  function refreshChips(force = false) {
+    const zone = detectStudyZone();
+    const signature = zone.id + '|' + zone.label;
+    if (!force && signature === lastChipSignature) return;
+    lastChipSignature = signature;
+    chipRow.innerHTML = '';
+    gemChipsForZone(zone).forEach(([label, prompt]) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'gem-quick-chip liquid-pill';
+      chip.textContent = label;
+      chip.title = prompt;
+      chip.disabled = isSending;
+      chip.addEventListener('click', () => {
+        if (isSending) return;
+        promptInput.value = prompt;
+        pendingChipCacheable = true;
+        chatForm.requestSubmit(); // bấm chip là hỏi ngay, không phải bấm Gửi thêm lần nữa
+      });
+      chipRow.appendChild(chip);
+    });
+    if (!isSending) refreshKeyIndicator();
+  }
+  // Đổi khu/bài trong lúc panel đang mở thì chip + trạng thái tự cập nhật theo.
+  setInterval(() => { if (!panel.classList.contains('hidden')) refreshChips(); }, 900);
 
   function appendMessage(role, htmlOrText, isHtml = false) {
     const div = document.createElement('div');
@@ -750,6 +902,7 @@ function injectGeminiWidget() {
   }
 
   resetWelcome();
+  refreshChips(true);
   refreshKeyIndicator();
 
   const FAB_POS_STORAGE = 'dtgetsinh_gemini_fab_pos_v1';
@@ -868,6 +1021,8 @@ function injectGeminiWidget() {
     panel.classList.toggle('hidden', !willOpen);
     if (willOpen) {
       updatePanelAnchor();
+      panel.classList.remove('gem-open'); void panel.offsetWidth; panel.classList.add('gem-open');
+      refreshChips(true);
       refreshKeyIndicator();
       setTimeout(() => promptInput.focus(), 50);
     }
@@ -913,18 +1068,20 @@ function injectGeminiWidget() {
     appendMessage('ai', '↺ Đã khôi phục ảnh đại diện mặc định.');
   });
 
-  root.querySelectorAll('[data-gem-prompt]').forEach(chip => {
-    chip.addEventListener('click', () => {
-      promptInput.value = chip.getAttribute('data-gem-prompt') || '';
-      chatForm.requestSubmit();
-    });
-  });
-
   promptInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { panel.classList.add('hidden'); fab.focus(); return; }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       chatForm.requestSubmit();
     }
+  });
+
+  sendBtn.addEventListener('click', (e) => {
+    if (!isSending) return;
+    e.preventDefault();
+    stopRequested = true;
+    currentAbort?.abort();
+    setStatus('Đang dừng…', 'busy');
   });
 
   chatForm.addEventListener('submit', async (e) => {
@@ -936,9 +1093,15 @@ function injectGeminiWidget() {
 
     promptInput.value = '';
     appendMessage('user', text, false);
-    const loadingBubble = appendMessage('ai', '⏳ dt mini đang suy nghĩ...', false);
+    const loadingBubble = appendMessage('ai', '<span class="gem-typing" aria-label="dt mini đang trả lời"><i></i><i></i><i></i></span>', true);
 
     isSending = true;
+    stopRequested = false;
+    const cacheable = pendingChipCacheable;
+    pendingChipCacheable = false;
+    sendBtn.textContent = 'Dừng';
+    chipRow.querySelectorAll('.gem-quick-chip').forEach(c => { c.disabled = true; });
+    setStatus(`${detectStudyZone().label} • đang trả lời…`, 'busy');
     let rafPending = false;
     let streamedText = '';
     const onChunk = (partial) => {
@@ -952,14 +1115,24 @@ function injectGeminiWidget() {
       });
     };
     try {
-      const reply = await callGeminiAPI(text, attachCtxCheckbox.checked, onChunk);
+      const reply = await callGeminiAPI(text, attachCtxCheckbox.checked, onChunk, { cacheable });
       loadingBubble.innerHTML = formatLiteMarkdown(reply);
       await renderMiniDtMath(loadingBubble);
     } catch (err) {
-      loadingBubble.textContent = `❌ Lỗi: ${err.message || err}`;
+      if (err && err.message === '__STOPPED__') {
+        loadingBubble.textContent = streamedText.trim() || 'Đã dừng trả lời. Cậu hỏi tiếp khi sẵn sàng nha.';
+      } else {
+        loadingBubble.textContent = `❌ Lỗi: ${err.message || err}`;
+        setStatus('Có lỗi — thử hỏi lại nha', 'error');
+      }
     } finally {
       isSending = false;
+      currentAbort = null;
+      sendBtn.textContent = 'Gửi';
+      chipRow.querySelectorAll('.gem-quick-chip').forEach(c => { c.disabled = false; });
+      if (!statusDot.classList.contains('is-error')) refreshKeyIndicator();
       messagesBox.scrollTop = messagesBox.scrollHeight;
+      promptInput.focus();
     }
   });
 

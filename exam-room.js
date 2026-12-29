@@ -130,19 +130,71 @@ export function moChonCheDoVaTronDe(examId, examData) {
   overlay.classList.remove('hidden');
 }
 
+
+const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// Nhảy câu trong chính khung cuộn câu hỏi (không cuộn cả trang -> không giật),
+// đồng thời đánh dấu câu hiện tại để phím tắt A-D/F luôn trúng câu đang xem.
+function highlightCurrentCard() {
+  document.querySelectorAll('#room-questions-area > div').forEach((card, i) => {
+    card.classList.toggle('room-q-current', i === currentQuestionIndex);
+  });
+}
+function goToQuestion(index, { smooth = true } = {}) {
+  if (!activeExam) return;
+  const total = activeExam.questions.length;
+  currentQuestionIndex = Math.max(0, Math.min(total - 1, index));
+  const area = document.getElementById('room-questions-area');
+  const card = document.getElementById(`room-q-card-${currentQuestionIndex}`);
+  if (area && card) {
+    const areaRect = area.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const top = area.scrollTop + (cardRect.top - areaRect.top)
+      - Math.max(0, (area.clientHeight - cardRect.height) / 2);
+    area.scrollTo({ top: Math.max(0, top), behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+  }
+  highlightCurrentCard();
+  capNhatDieuHuongVaTienDo();
+}
+function jumpToNextWhere(predicate) {
+  if (!activeExam) return false;
+  const total = activeExam.questions.length;
+  for (let step = 1; step <= total; step++) {
+    const i = (currentQuestionIndex + step) % total;
+    if (predicate(i)) { goToQuestion(i); return true; }
+  }
+  return false;
+}
+
 function capNhatDieuHuongVaTienDo() {
   if (!activeExam) return;
   const total = activeExam.questions.length;
   const answeredCount = Object.keys(userAnswers).length;
   const pct = total ? Math.round((answeredCount / total) * 100) : 0;
-  document.getElementById('answered-progress').innerText = `${answeredCount}/${total} đã làm (${pct}%)`;
+  const flaggedCount = Object.keys(flaggedQuestions).length;
+  document.getElementById('answered-progress').innerText =
+    `${answeredCount}/${total} đã làm (${pct}%)${flaggedCount ? ` • 🚩 ${flaggedCount}` : ''}`;
   const bar = document.getElementById('room-progress-bar');
   if (bar) bar.style.width = `${pct}%`;
   const firstBtn = document.getElementById('btn-first-unanswered');
-  if (firstBtn) firstBtn.classList.toggle('hidden', answeredCount >= total);
+  if (firstBtn) {
+    firstBtn.classList.toggle('hidden', answeredCount >= total);
+    firstBtn.innerText = `➡ Câu chưa làm tiếp theo (${total - answeredCount})`;
+  }
+  const flaggedBtn = document.getElementById('btn-next-flagged');
+  if (flaggedBtn) {
+    flaggedBtn.classList.toggle('hidden', flaggedCount === 0);
+    flaggedBtn.innerText = `🚩 Câu phân vân tiếp theo (${flaggedCount})`;
+  }
+  const prevBtn = document.getElementById('btn-prev-question');
+  const nextBtn = document.getElementById('btn-next-question');
+  if (prevBtn) prevBtn.disabled = currentQuestionIndex <= 0;
+  if (nextBtn) nextBtn.disabled = currentQuestionIndex >= total - 1;
 
+  // Cập nhật palette tại chỗ: dựng lại toàn bộ nút mỗi lần chọn đáp án làm
+  // mất focus, giật khung điều hướng và tốn layout với đề dài.
   const palette = document.getElementById('question-palette');
-  palette.innerHTML = "";
+  if (palette.children.length !== total) palette.innerHTML = "";
 
   const isPractice = activeExam.sessionMode === 'practice';
   for (let i = 0; i < total; i++) {
@@ -151,35 +203,41 @@ function capNhatDieuHuongVaTienDo() {
     const showFeedback = isAnswered && (isSubmitted || isPractice);
     const isCorrect = showFeedback && userAnswers[i] === activeExam.questions[i].correct;
 
-    const btn = document.createElement('button');
-    btn.type = "button";
-    btn.innerText = i + 1;
+    let btn = palette.children[i];
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = "button";
+      btn.onclick = () => goToQuestion(i);
+      palette.appendChild(btn);
+    }
+    // Chấm 🚩 nhỏ góc nút: câu đã chọn/đã chấm vẫn thấy được dấu phân vân.
+    btn.innerHTML = `${i + 1}${isFlagged ? '<span class="palette-flag-dot" aria-hidden="true"></span>' : ''}`;
 
-    let cls = "h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ";
+    let cls = "relative h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ";
     if (showFeedback) {
       cls += isCorrect
         ? "bg-emerald-500/85 text-white border border-emerald-200 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
         : "bg-rose-500/85 text-white border border-rose-200 shadow-[0_0_8px_rgba(244,63,94,0.5)]";
-    } else if (isFlagged) {
+    } else if (isFlagged && !isAnswered) {
       cls += "bg-amber-400/80 text-slate-950 border border-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.6)]";
     } else if (isAnswered) {
       cls += "bg-sky-500/80 text-white border border-sky-200 shadow-[0_0_8px_rgba(56,189,248,0.5)]";
     } else {
       cls += "bg-white/10 text-white/80 border border-white/25 hover:bg-white/20";
     }
+    if (i === currentQuestionIndex) cls += " ring-2 ring-white ring-offset-1 ring-offset-transparent";
     btn.className = cls;
-
-    btn.onclick = () => {
-      currentQuestionIndex = i;
-      const targetCard = document.getElementById(`room-q-card-${i}`);
-      if (targetCard) targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
-    palette.appendChild(btn);
+    const stateText = showFeedback ? (isCorrect ? 'đúng' : 'sai') : isAnswered ? 'đã chọn' : 'chưa làm';
+    btn.setAttribute('aria-label', `Câu ${i + 1}, ${stateText}${isFlagged ? ', đang phân vân' : ''}${i === currentQuestionIndex ? ', đang xem' : ''}`);
+    btn.title = btn.getAttribute('aria-label');
+    if (i === currentQuestionIndex) btn.setAttribute('aria-current', 'true');
+    else btn.removeAttribute('aria-current');
   }
 }
 
 function renderRoomQuestions() {
   const area = document.getElementById('room-questions-area');
+  const savedScrollTop = area.scrollTop; // vẽ lại (luyện tập/nộp bài) không nhảy về đầu
   area.innerHTML = "";
   const labels = ['A', 'B', 'C', 'D', 'E'];
   const isPractice = activeExam.sessionMode === 'practice';
@@ -223,7 +281,7 @@ function renderRoomQuestions() {
         </div>
         <span class="flex shrink-0 items-center gap-1.5">
           <button type="button" class="btn-read-q liquid-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-sky-200" title="Đọc câu hỏi bằng giọng trầm">🔊 Đọc</button>
-          <button type="button" class="btn-flag-q px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${isFlagged ? 'bg-amber-400 text-slate-950' : 'liquid-pill text-amber-200'}">
+          <button type="button" aria-pressed="${isFlagged}" title="Đánh dấu phân vân (phím F)" class="btn-flag-q px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${isFlagged ? 'bg-amber-400 text-slate-950' : 'liquid-pill text-amber-200'}">
             ${isFlagged ? '🚩 Phân vân' : '🏳️ Phân vân'}
           </button>
         </span>
@@ -249,12 +307,19 @@ function renderRoomQuestions() {
       if (pick) utter.voice = pick;
       window.speechSynthesis.speak(utter);
     };
-    qBox.querySelector('.btn-flag-q').onclick = () => {
+    qBox.querySelector('.btn-flag-q').onclick = (event) => {
       flaggedQuestions[qIdx] = !flaggedQuestions[qIdx];
       if (!flaggedQuestions[qIdx]) delete flaggedQuestions[qIdx];
       currentQuestionIndex = qIdx;
       persistDraft();
-      renderRoomQuestions();
+      // Cập nhật đúng thẻ này tại chỗ: không vẽ lại cả đề, không mất vị trí cuộn/focus.
+      const nowFlagged = !!flaggedQuestions[qIdx];
+      qBox.className = `p-4 rounded-2xl bg-slate-950/35 border space-y-3 transition-all ${nowFlagged ? 'border-amber-300/80 shadow-[0_0_15px_rgba(251,191,36,0.2)]' : 'border-white/25'}${qIdx === currentQuestionIndex ? ' room-q-current' : ''}`;
+      const flagBtn = event.currentTarget;
+      flagBtn.className = `btn-flag-q px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${nowFlagged ? 'bg-amber-400 text-slate-950' : 'liquid-pill text-amber-200'}`;
+      flagBtn.innerText = nowFlagged ? '🚩 Phân vân' : '🏳️ Phân vân';
+      flagBtn.setAttribute('aria-pressed', String(nowFlagged));
+      highlightCurrentCard();
       capNhatDieuHuongVaTienDo();
     };
 
@@ -266,6 +331,7 @@ function renderRoomQuestions() {
       btn.className = `opt-btn liquid-pill ${isSelected && !showFeedbackNow ? 'liquid-pill-active' : ''} p-3 rounded-xl text-left text-xs text-white flex items-center gap-2.5 text-crisp`;
       btn.dataset.q = qIdx;
       btn.dataset.o = oIdx;
+      btn.setAttribute('aria-pressed', String(isSelected));
       const feedbackBadge = showFeedbackNow && oIdx === q.correct
         ? '<span class="ml-auto shrink-0 font-extrabold text-emerald-300">✓ đúng</span>'
         : showFeedbackNow && oIdx === chosen && chosen !== q.correct
@@ -303,8 +369,10 @@ function renderRoomQuestions() {
         if (isPractice) {
           renderRoomQuestions();
         } else {
-          grid.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('liquid-pill-active'));
+          grid.querySelectorAll('.opt-btn').forEach(b => { b.classList.remove('liquid-pill-active'); b.setAttribute('aria-pressed', 'false'); });
           btn.classList.add('liquid-pill-active');
+          btn.setAttribute('aria-pressed', 'true');
+          highlightCurrentCard();
         }
         capNhatDieuHuongVaTienDo();
       };
@@ -314,6 +382,8 @@ function renderRoomQuestions() {
     area.appendChild(qBox);
   });
 
+  area.scrollTop = savedScrollTop;
+  highlightCurrentCard();
   renderMathIn(area);
 }
 
@@ -510,11 +580,14 @@ async function chamDiemBaiThi() {
     ? "Hoàn thành phiên luyện tập"
     : examInterrupted ? "Bài thi đã kết thúc" : "Kết quả bài thi chính thức";
   document.getElementById('room-score-text').innerText = isPractice ? `Đúng ${correctCount}/${total} câu` : `${score} / 10 điểm`;
+  const flaggedTotal = Object.keys(flaggedQuestions).length;
+  const mm = Math.floor(durationSec / 60), ss = String(durationSec % 60).padStart(2, '0');
+  const summaryLine = `Đúng ${correctCount}/${total} (${percent}%) • Sai ${lastResultDetail.wrongCount} • Chưa làm ${lastResultDetail.unansweredCount}${flaggedTotal ? ` • 🚩 Phân vân ${flaggedTotal}` : ''} • Thời gian ${mm}:${ss}`;
   document.getElementById('room-detail-text').innerText = isPractice
-    ? `Đúng ${correctCount}/${total} câu (${percent}%) • Sai ${lastResultDetail.wrongCount} • Chưa làm ${lastResultDetail.unansweredCount}. Xem lại từng câu kèm lời giải ở dưới nha.`
+    ? `${summaryLine}. Xem lại từng câu kèm lời giải ở dưới nha.`
     : examInterrupted
-      ? "Bài thi đã tự nộp do rời toàn màn hình hoặc chuyển tab."
-      : `Bạn trả lời đúng ${correctCount} trên tổng số ${total} câu hỏi (${percent}%). Xem lại từng câu kèm lời giải ở dưới nha.`;
+      ? `Bài thi đã tự nộp do rời toàn màn hình hoặc chuyển tab. ${summaryLine}.`
+      : `${summaryLine}. Xem lại từng câu kèm lời giải ở dưới nha.`;
 
   const btnRetryWrong = document.getElementById('btn-retry-wrong');
   if (wrongQuestionsList.length > 0) {
@@ -636,34 +709,60 @@ export function initExamRoomEvents(contextGetter) {
   document.addEventListener('paste', (e) => { if (isStrictExamActive()) e.preventDefault(); });
 
   document.getElementById('btn-first-unanswered')?.addEventListener('click', () => {
-    if (!activeExam) return;
-    const idx = activeExam.questions.findIndex((_, i) => userAnswers[i] === undefined);
-    if (idx >= 0) {
-      currentQuestionIndex = idx;
-      document.getElementById(`room-q-card-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    jumpToNextWhere((i) => userAnswers[i] === undefined);
   });
+  document.getElementById('btn-next-flagged')?.addEventListener('click', () => {
+    jumpToNextWhere((i) => !!flaggedQuestions[i]);
+  });
+  document.getElementById('btn-prev-question')?.addEventListener('click', () => goToQuestion(currentQuestionIndex - 1));
+  document.getElementById('btn-next-question')?.addEventListener('click', () => goToQuestion(currentQuestionIndex + 1));
+
+  // Cuộn tay tới câu nào thì câu đó thành "câu hiện tại" cho phím tắt/palette.
+  const questionsArea = document.getElementById('room-questions-area');
+  let scrollRaf = 0;
+  questionsArea?.addEventListener('scroll', () => {
+    if (!activeExam || scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      const areaRect = questionsArea.getBoundingClientRect();
+      const anchorY = areaRect.top + Math.min(140, areaRect.height * 0.35);
+      let best = currentQuestionIndex, bestDist = Infinity;
+      questionsArea.querySelectorAll(':scope > div').forEach((card, i) => {
+        const r = card.getBoundingClientRect();
+        const dist = r.top <= anchorY && r.bottom >= anchorY ? 0 : Math.abs(r.top - anchorY);
+        if (dist < bestDist) { bestDist = dist; best = i; }
+      });
+      if (best !== currentQuestionIndex) {
+        currentQuestionIndex = best;
+        highlightCurrentCard();
+        capNhatDieuHuongVaTienDo();
+      }
+    });
+  }, { passive: true });
 
   document.addEventListener('keydown', (e) => {
     const inRoom = !document.getElementById('exam-room-container').classList.contains('hidden');
     const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
     if (inRoom && activeExam && !isSubmitted && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const key = e.key.toLowerCase();
-      const optIdx = ['a', 'b', 'c', 'd'].indexOf(key);
-      const numIdx = ['1', '2', '3', '4'].indexOf(key);
+      const optIdx = ['a', 'b', 'c', 'd', 'e'].indexOf(key);
+      const numIdx = ['1', '2', '3', '4', '5'].indexOf(key);
       const pick = optIdx >= 0 ? optIdx : numIdx;
       if (pick >= 0) {
         const btn = document.querySelector(`.opt-btn[data-q="${currentQuestionIndex}"][data-o="${pick}"]`);
         if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
         return;
       }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        const delta = e.key === 'ArrowDown' ? 1 : -1;
-        currentQuestionIndex = Math.max(0, Math.min(activeExam.questions.length - 1, currentQuestionIndex + delta));
-        document.getElementById(`room-q-card-${currentQuestionIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || key === 'j') {
+        e.preventDefault(); goToQuestion(currentQuestionIndex + 1); return;
       }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || key === 'k') {
+        e.preventDefault(); goToQuestion(currentQuestionIndex - 1); return;
+      }
+      if (e.key === 'Home') { e.preventDefault(); goToQuestion(0); return; }
+      if (e.key === 'End') { e.preventDefault(); goToQuestion(activeExam.questions.length - 1); return; }
+      if (key === 'u') { jumpToNextWhere((i) => userAnswers[i] === undefined); return; }
+      if (key === 'g') { jumpToNextWhere((i) => !!flaggedQuestions[i]); return; }
       if (key === 'f') {
         document.querySelector(`#room-q-card-${currentQuestionIndex} .btn-flag-q`)?.click();
         return;
