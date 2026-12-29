@@ -18,6 +18,7 @@
   <meta name="theme-color" content="#f9a8c9">
   <!-- Tailwind build tĩnh (tailwind.config.cjs + tailwind-input.css), không CDN runtime -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="tailwind.css">
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=M+PLUS+Rounded+1c:wght@500;700&display=swap" rel="stylesheet">
@@ -807,7 +808,7 @@
     window.addEventListener('load', function () {
       var loadLazy = function () {
         var d = document.createElement('script'); d.src = './decor/pinterest.js?v=1'; document.body.appendChild(d);
-        var a = document.createElement('script'); a.type = 'module'; a.src = './AIassistant/gemini-tutor.js'; document.body.appendChild(a);
+        var a = document.createElement('script'); a.type = 'module'; a.src = './AIassistant/gemini-tutor.js?v=2'; document.body.appendChild(a);
       };
       if (window.requestIdleCallback) requestIdleCallback(loadLazy, { timeout: 2500 }); else setTimeout(loadLazy, 1200);
     });

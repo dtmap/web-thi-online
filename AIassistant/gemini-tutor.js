@@ -3,7 +3,8 @@ const GEMINI_KEY_STORAGE = 'dtgetsinh_gemini_api_key_v1';
 const GEMINI_MODEL_STORAGE = 'dtgetsinh_gemini_model_v1';
 const GEMINI_AVATAR_STORAGE = 'dtgetsinh_gemini_avatar_v1';
 const DEFAULT_AVATAR_SRC = './AIassistant/ai-avatar.jpg';
-const DEFAULT_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
+const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest'];
+const replyCache = new Map(); // câu hỏi + ngữ cảnh giống hệt -> trả ngay, không gọi API lại
 
 let chatHistory = [];
 let isSending = false;
@@ -144,7 +145,7 @@ function offlineTutorReply(userPrompt, attachContext) {
   return lines.join('\n\n');
 }
 
-async function callGeminiAPI(userPrompt, attachContext) {
+async function callGeminiAPI(userPrompt, attachContext, onChunk) {
   const apiKey = getSavedKey();
   if (!apiKey) {
     return offlineTutorReply(userPrompt, attachContext);
@@ -155,8 +156,20 @@ async function callGeminiAPI(userPrompt, attachContext) {
     ? `[Ngữ cảnh học tập hiện tại trên màn hình]\n${contextText}\n\n[Câu hỏi của mình]\n${userPrompt}`
     : userPrompt;
 
+  // Cache trong phiên: hỏi lại đúng câu + đúng ngữ cảnh (vd bấm chip gợi ý) thì hiện ngay.
+  const cacheKey = chatHistory.length === 0 ? finalUserMessage : '';
+  if (cacheKey && replyCache.has(cacheKey)) {
+    const cached = replyCache.get(cacheKey);
+    if (onChunk) onChunk(cached);
+    chatHistory.push({ role: 'user', parts: [{ text: finalUserMessage }] });
+    chatHistory.push({ role: 'model', parts: [{ text: cached }] });
+    return cached;
+  }
+
+  // Lịch sử ngắn + cắt mỗi lượt: prompt nhỏ thì model bắt đầu trả lời nhanh hơn.
+  const trimPart = (t) => (t.length > 800 ? t.slice(0, 800) + '…' : t);
   const contents = [
-    ...chatHistory.slice(-8),
+    ...chatHistory.slice(-6).map(m => ({ role: m.role, parts: m.parts.map(part => ({ text: trimPart(part.text || '') })) })),
     { role: 'user', parts: [{ text: finalUserMessage }] }
   ];
 
@@ -171,33 +184,83 @@ async function callGeminiAPI(userPrompt, attachContext) {
   let lastError = 'Không thể kết nối Gemini.';
 
   for (const model of modelsToTry) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction,
-        contents
-      })
-    });
+    // thinkingLevel LOW + giới hạn độ dài: chữ đầu tiên ra sớm, câu trả lời không lê thê.
+    for (const useThinking of [true, false]) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 45000);
+      let reply = '';
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          signal: controller.signal,
+          body: JSON.stringify({
+            systemInstruction,
+            contents,
+            generationConfig: {
+              maxOutputTokens: 700,
+              ...(useThinking ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {})
+            }
+          })
+        });
 
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) {
-      const reply = data?.candidates?.[0]?.content?.parts
-        ?.map(p => p.text || '')
-        .join('')
-        .trim();
-      if (!reply) throw new Error('Gemini không trả về nội dung.');
+        if (!res.ok || !res.body) {
+          const data = await res.json().catch(() => ({}));
+          lastError = data?.error?.message || `Lỗi HTTP ${res.status}`;
+          clearTimeout(timer);
+          if (res.status === 400 && useThinking) continue; // model không nhận thinkingLevel -> thử lại không có
+          if (res.status === 400 || res.status === 401 || res.status === 403) {
+            throw new Error(lastError); // sai key/request: dừng, không thử model khác cho đỡ chờ
+          }
+          break; // 404/429/5xx: chuyển model dự phòng
+        }
 
-      chatHistory.push({ role: 'user', parts: [{ text: finalUserMessage }] });
-      chatHistory.push({ role: 'model', parts: [{ text: reply }] });
-      return reply;
-    }
+        // Đọc SSE, hiện chữ dần ngay khi model nhả từng đoạn.
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let idx;
+          while ((idx = buffer.indexOf('\n')) >= 0) {
+            const line = buffer.slice(0, idx).trim();
+            buffer = buffer.slice(idx + 1);
+            if (!line.startsWith('data:')) continue;
+            try {
+              const chunk = JSON.parse(line.slice(5).trim());
+              const text = chunk?.candidates?.[0]?.content?.parts
+                ?.filter(part => !part.thought)
+                .map(part => part.text || '')
+                .join('') || '';
+              if (text) {
+                reply += text;
+                if (onChunk) onChunk(reply);
+              }
+            } catch {}
+          }
+        }
+        clearTimeout(timer);
+        reply = reply.trim();
+        if (!reply) { lastError = 'Gemini không trả về nội dung.'; break; }
 
-    lastError = data?.error?.message || `Lỗi HTTP ${res.status}`;
-    // Nếu lỗi sai API key thì dừng luôn, không cần thử model dự phòng
-    if (res.status === 400 || res.status === 401 || res.status === 403) {
-      break;
+        chatHistory.push({ role: 'user', parts: [{ text: finalUserMessage }] });
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        if (cacheKey) {
+          if (replyCache.size >= 30) replyCache.delete(replyCache.keys().next().value);
+          replyCache.set(cacheKey, reply);
+        }
+        return reply;
+      } catch (err) {
+        clearTimeout(timer);
+        if (reply.trim()) return reply.trim(); // đã hiện một phần rồi thì giữ, không gọi lại từ đầu
+        if (err && err.name === 'AbortError') lastError = 'Gemini trả lời quá lâu (45 giây), cậu thử hỏi lại ngắn hơn nhé.';
+        else if (err && /API key|API_KEY|permission|invalid/i.test(err.message || '')) throw err;
+        else lastError = (err && err.message) || lastError;
+        break; // lỗi mạng/timeout: chuyển model dự phòng
+      }
     }
   }
 
@@ -357,8 +420,8 @@ function injectGeminiWidget() {
         <div class="flex items-center justify-between gap-2 pt-0.5">
           <label class="text-[10px] font-bold opacity-80">Model:</label>
           <select id="gem-model-select" class="liquid-input px-2 py-1 text-[11px] font-semibold outline-none">
-            <option value="gemini-3.8-flash">gemini-3.8-flash (Nhanh & thông minh)</option>
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Siêu nhẹ)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh nhất)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Thông minh hơn)</option>
             <option value="gemini-flash-latest">gemini-flash-latest</option>
           </select>
         </div>
@@ -675,8 +738,20 @@ function injectGeminiWidget() {
     const loadingBubble = appendMessage('ai', '⏳ dt mini đang suy nghĩ...', false);
 
     isSending = true;
+    let rafPending = false;
+    let streamedText = '';
+    const onChunk = (partial) => {
+      streamedText = partial;
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        loadingBubble.textContent = streamedText;
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+      });
+    };
     try {
-      const reply = await callGeminiAPI(text, attachCtxCheckbox.checked);
+      const reply = await callGeminiAPI(text, attachCtxCheckbox.checked, onChunk);
       loadingBubble.innerHTML = formatLiteMarkdown(reply);
       if (window.renderMathInElement) {
         window.renderMathInElement(loadingBubble, {
