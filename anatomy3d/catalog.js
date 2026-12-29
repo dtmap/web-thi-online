@@ -8,7 +8,7 @@ function render(q = '') {
   grid.innerHTML = '';
   for (const r of regions) {
     const hay = fold(`${r.nameVi} ${r.nameEn} ${r.description} ${(r.topics || []).join(' ')}`);
-    if (nq && !hay.includes(nq)) continue;
+    if (nq && !nq.split(' ').every((t) => hay.includes(t))) continue;
     const card = document.createElement('article');
     card.className = 'card' + (r.status === 'ready' ? ' ready' : '');
     const topics = (r.topics || []).map((t) => `<li>${t}</li>`).join('');

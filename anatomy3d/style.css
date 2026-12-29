@@ -111,3 +111,18 @@ aside label{display:block;margin-bottom:6px}
 .layerbar>span{white-space:nowrap;flex:none}
 
 [hidden]{display:none!important}
+
+/* Mốc + quiz: nhãn bấm được, thẻ tên mốc, phản hồi đúng/sai rõ */
+#labels{pointer-events:none}
+.tag{pointer-events:auto;cursor:pointer;border:1px solid rgba(255,210,138,.55);font:inherit}
+.tag:hover,.tag:focus-visible{background:#5C4632;color:#fff}
+#landmark-tag{position:absolute;z-index:3;transform:translate(-50%,-190%);background:#ffb454;color:#2b1d0c;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.quiz-options,#quiz-options{display:grid;gap:8px;margin-top:10px}
+.quiz-option{text-align:left;border-radius:12px}
+.quiz-option.correct,.landmark-btn.correct{background:#2E4A44;border-color:#7fc98f;color:#fff}
+.quiz-option.wrong,.landmark-btn.wrong{background:#5a2e2e;border-color:#e08a8a;color:#fff}
+.quiz-option:disabled,.landmark-btn:disabled{cursor:default;opacity:.92}
+.quiz-wrong{margin:0;line-height:1.5}
+#quiz-next{margin-top:10px;font-weight:700}
+#stage.flash-correct{box-shadow:inset 0 0 0 4px rgba(127,201,143,.85)}
+#stage.flash-wrong{box-shadow:inset 0 0 0 4px rgba(224,138,138,.85)}

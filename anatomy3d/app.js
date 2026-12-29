@@ -29,13 +29,15 @@ function setStatus(msg, retryFn) {
 }
 
 // --- Danh sách + tìm kiếm (không dấu), gồm cả 27 xương bàn tay ---
-const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
+const fold = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
 function renderList(filter = '') {
   const q = fold(filter.trim());
+  const toks = q.split(' ').filter(Boolean);
+  const match = (hay) => !toks.length || toks.every((t) => hay.includes(t));
   const list = $('bone-list'); list.innerHTML = '';
   for (const b of bones) {
     const hay = fold(`${b.nameVi} ${b.nameLatin} ${b.landmarks.map((m) => m.nameVi || m).join(' ')}`);
-    if (!q || hay.includes(q)) {
+    if (match(hay)) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = `${b.nameVi} · ${b.nameLatin}${b.needsCheck ? ' · cần kiểm tra' : ''}`;
@@ -44,7 +46,7 @@ function renderList(filter = '') {
       list.appendChild(btn);
     }
     if (q && b.parts) for (const p of b.parts) {
-      if (!fold(`${p.nameVi} ${p.nameLatin} ${p.nameEn}`).includes(q)) continue;
+      if (!match(fold(`${p.nameVi} ${p.nameLatin} ${p.nameEn}`))) continue;
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'part-hit';
       btn.textContent = `↳ ${p.nameVi} · ${p.nameLatin}`;
@@ -123,9 +125,12 @@ function pick(boneId, partId, source) {
   if (!b) return;
   const part = partId ? b.parts?.find((p) => p.id === partId) : null;
   if (quiz && !quiz.current?.answered && quiz.current?.type === 'click') return answerQuiz(b, part);
-  if (quiz && !quiz.current?.answered) return; // đang chờ chọn đáp án, không đổi vùng tô sáng
+  if (quiz && !quiz.current?.answered && quiz.current?.type === 'landmark') {
+    setStatus('Câu này bấm đúng tên mốc trong danh sách Mốc giải phẫu bên trái nhé.'); return;
+  }
+  if (quiz && !quiz.current?.answered) { setStatus('Đang kiểm tra: chọn đáp án trong hộp Kiểm tra bên trái.'); return; }
   selected = b; selectedPart = part || null;
-  if (landmarkMarker) landmarkMarker.visible = false;
+  hideLandmarkMarker();
   showInfo(b, selectedPart); renderList($('search').value); highlight();
   if (sceneRefs && (source === 'list' || source === 'part-list')) frameSelected();
   setStatus(`Đang xem: ${selectedPart ? selectedPart.nameVi : b.nameVi} (${selectedPart ? selectedPart.nameLatin : b.nameLatin})`);
@@ -133,7 +138,12 @@ function pick(boneId, partId, source) {
 
 
 // --- Mốc giải phẫu: bấm mốc -> điểm sáng trên bề mặt + camera khung xương ---
-let landmarkMarker = null, activeLandmark = null;
+let landmarkMarker = null, landmarkRing = null, activeLandmark = null;
+function hideLandmarkMarker() {
+  if (landmarkMarker) landmarkMarker.visible = false;
+  if (landmarkRing) landmarkRing.visible = false;
+  const tag = $('landmark-tag'); if (tag) tag.hidden = true;
+}
 function renderLandmarks(b) {
   const box = $('bone-landmarks'); box.innerHTML = '';
   $('landmark-info').hidden = true; activeLandmark = null;
@@ -166,6 +176,7 @@ function snapToSurface(objs, point) {
   return best || point;
 }
 function pickLandmark(b, m, btn) {
+  if (quiz && !quiz.current?.answered && quiz.current?.type === 'landmark') return answerLandmarkQuiz(b, m, btn);
   activeLandmark = m;
   for (const el of $('bone-landmarks').children) el.setAttribute('aria-current', String(el === btn));
   const info = $('landmark-info');
@@ -189,11 +200,21 @@ function pickLandmark(b, m, btn) {
     landmarkMarker = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 24),
       new THREE.MeshBasicMaterial({ color: 0xffb454, depthTest: false, transparent: true, opacity: 0.95 }));
     landmarkMarker.renderOrder = 10;
-    sceneRefs.scene.add(landmarkMarker);
+    landmarkRing = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.22, 12, 40),
+      new THREE.MeshBasicMaterial({ color: 0xffd28a, depthTest: false, transparent: true, opacity: 0.9 }));
+    landmarkRing.renderOrder = 10;
+    sceneRefs.scene.add(landmarkMarker, landmarkRing);
   }
+  const markerScale = Math.max(size.length() * 0.018, 1.8);
   landmarkMarker.visible = true;
   landmarkMarker.position.copy(point);
-  landmarkMarker.scale.setScalar(Math.max(size.length() * 0.018, 1.8));
+  landmarkMarker.scale.setScalar(markerScale);
+  landmarkMarker.userData.baseScale = markerScale;
+  landmarkRing.visible = true;
+  landmarkRing.position.copy(point);
+  landmarkRing.scale.setScalar(markerScale);
+  const tag = $('landmark-tag');
+  if (tag) { tag.hidden = false; tag.textContent = m.nameVi || m; tag.dataset.point = JSON.stringify([point.x, point.y, point.z]); }
   const center = box.getCenter(new THREE.Vector3());
   const dir = sceneRefs.camera.position.clone().sub(sceneRefs.controls.target).normalize();
   sceneRefs.controls.target.copy(point);
@@ -288,15 +309,24 @@ function buildQuiz() {
       .map((p) => ({ bone: handBone, part: p, label: p.nameVi })) : []),
   ];
   const mcPool = bones.flatMap((b) => (b.landmarks || []).map((m) => ({ b, m: m.nameVi || m })));
+  const lmPool = bones.flatMap((b) => (b.landmarks || [])
+    .filter((m) => typeof m === 'object' && m.anchor)
+    .map((m) => ({ b, m })));
   const types = ['click'];
+  if (lmPool.length >= 2) types.push('landmark');
   if (clickTargets.length >= 2) types.push('name');
   if (mcPool.length && bones.length >= 2) types.push('mc');
   const total = Math.min(9, Math.max(types.length, clickTargets.length * types.length));
-  const clickBag = shuffle(clickTargets), nameBag = shuffle(clickTargets), mcBag = shuffle(mcPool);
+  const clickBag = shuffle(clickTargets), nameBag = shuffle(clickTargets), mcBag = shuffle(mcPool), lmBag = shuffle(lmPool);
   const qs = [];
   for (let i = 0; qs.length < total; i++) {
     const type = types[i % types.length];
-    if (type === 'mc') {
+    if (type === 'landmark') {
+      const { b, m } = lmBag[Math.floor(i / types.length) % lmBag.length];
+      qs.push({ type, bone: b, part: null, landmark: m, targetKey: b.id,
+        prompt: `Bấm vào mốc: ${m.nameVi} (trên ${b.nameVi.toLowerCase()})`,
+        answerLabel: m.nameVi });
+    } else if (type === 'mc') {
       const { b, m } = mcBag[qs.length % mcBag.length] || mcBag[0];
       qs.push({ type, bone: b, part: null, targetKey: b.id,
         prompt: `Mốc “${m}” thuộc cấu trúc nào?`, answerLabel: b.nameVi,
@@ -337,7 +367,7 @@ function startQuiz() {
 }
 function endQuiz() {
   const total = quiz.qs.length, score = quiz.score, wrong = quiz.wrong;
-  quiz = null;
+  quiz = null; hideLandmarkMarker();
   $('btn-quiz').setAttribute('aria-pressed', 'false');
   $('quiz-prompt').textContent = `Tổng kết: đúng ${score}/${total}`;
   $('quiz-score').textContent = wrong.length
@@ -363,7 +393,13 @@ function renderQuestion() {
   $('quiz-score').textContent = `Điểm: ${quiz.score}/${quiz.i}`;
   const box = $('quiz-options'); box.innerHTML = '';
   $('quiz-next').hidden = true;
-  if (q.type === 'click') {
+  if (q.type === 'landmark') {
+    const hint = document.createElement('p'); hint.className = 'muted';
+    hint.textContent = 'Bấm đúng tên mốc trong danh sách Mốc giải phẫu bên dưới. Bấm sai là tính sai luôn, nên nhìn kỹ nhé.';
+    box.appendChild(hint);
+    selected = q.bone; selectedPart = null; hideLandmarkMarker();
+    showInfo(q.bone, null); renderList($('search').value);
+  } else if (q.type === 'click') {
     const hint = document.createElement('p'); hint.className = 'muted';
     hint.textContent = q.part
       ? 'Bấm đúng xương đó trên mô hình, hoặc chọn trong danh sách 27 xương bàn tay bên dưới.'
@@ -381,19 +417,50 @@ function renderQuestion() {
   }
   highlight();
 }
+function answerLandmarkQuiz(b, m, btn) {
+  const q = quiz.current;
+  if (!q || q.answered) return;
+  const pickedLabel = m.nameVi || m;
+  const correct = b.id === q.bone.id && pickedLabel === q.answerLabel;
+  q.answered = true;
+  if (correct) quiz.score++;
+  else { quiz.wrong.push({ prompt: q.prompt, picked: pickedLabel, answer: q.answerLabel }); saveWrongToSrs(q, pickedLabel); }
+  quizFeedback(correct, q);
+  for (const el of $('bone-landmarks').children) {
+    el.disabled = true;
+    if (el.textContent.startsWith(q.answerLabel)) el.classList.add('correct');
+    else if (el === btn) el.classList.add('wrong');
+  }
+  // Hiện điểm mốc đúng trên mô hình để nhớ vị trí (dù đúng hay sai).
+  const correctBtn = [...$('bone-landmarks').children].find((el) => el.textContent.startsWith(q.answerLabel));
+  const savedQuiz = quiz; quiz = null;
+  pickLandmark(q.bone, q.landmark, correctBtn);
+  quiz = savedQuiz;
+  $('quiz-next').hidden = false;
+  $('quiz-next').textContent = quiz.i + 1 >= quiz.qs.length ? 'Xem tổng kết' : 'Câu tiếp';
+  $('quiz-next').focus();
+  highlight();
+}
+function quizFeedback(correct, q) {
+  $('quiz-score').textContent = correct
+    ? `Đúng rồi. Điểm: ${quiz.score}/${quiz.i + 1}`
+    : `Chưa đúng — đáp án là ${q.answerLabel}. Đã ghi vào sổ tay ôn. Điểm: ${quiz.score}/${quiz.i + 1}`;
+  stage.classList.remove('flash-correct', 'flash-wrong');
+  void stage.offsetWidth;
+  stage.classList.add(correct ? 'flash-correct' : 'flash-wrong');
+  setStatus(correct ? `Đúng: ${q.answerLabel}.` : `Chưa đúng. Đáp án đúng: ${q.answerLabel}.`);
+}
 function answerQuiz(bone, part, optionLabel) {
   const q = quiz.current;
   if (!q || q.answered) return;
   q.answered = true;
   const pickedLabel = optionLabel ?? (part ? part.nameVi : bone.nameVi);
   const correct = q.type === 'click'
-    ? bone.id === q.bone.id && (part?.id || null) === (q.part?.id || null)
+    ? bone.id === q.bone.id && (!q.part || (part?.id || null) === q.part.id)
     : optionLabel === q.answerLabel;
   if (correct) quiz.score++;
   else { quiz.wrong.push({ prompt: q.prompt, picked: pickedLabel, answer: q.answerLabel }); saveWrongToSrs(q, pickedLabel); }
-  $('quiz-score').textContent = correct
-    ? `Đúng rồi. Điểm: ${quiz.score}/${quiz.i + 1}`
-    : `Chưa đúng — đáp án là ${q.answerLabel}. Đã ghi vào sổ tay ôn. Điểm: ${quiz.score}/${quiz.i + 1}`;
+  quizFeedback(correct, q);
   for (const btn of $('quiz-options').querySelectorAll('.quiz-option')) {
     btn.disabled = true;
     if (btn.textContent === q.answerLabel) btn.classList.add('correct');
@@ -403,9 +470,10 @@ function answerQuiz(bone, part, optionLabel) {
   showInfo(q.bone, q.part); renderList($('search').value);
   $('quiz-next').hidden = false;
   $('quiz-next').textContent = quiz.i + 1 >= quiz.qs.length ? 'Xem tổng kết' : 'Câu tiếp';
+  $('quiz-next').focus();
   highlight();
 }
-$('quiz-next').addEventListener('click', () => { if (quiz) { quiz.i++; renderQuestion(); } });
+$('quiz-next').addEventListener('click', () => { if (quiz) { hideLandmarkMarker(); quiz.i++; renderQuestion(); } });
 $('btn-quiz').addEventListener('click', (e) => {
   const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
   e.currentTarget.setAttribute('aria-pressed', String(on));
@@ -472,7 +540,16 @@ function renderLabels() {
   for (const t of targets) {
     seen.add(t.key);
     let el = labelPool.get(t.key);
-    if (!el) { el = document.createElement('span'); el.className = 'tag'; labelsEl.appendChild(el); labelPool.set(t.key, el); }
+    if (!el) {
+      el = document.createElement('button'); el.type = 'button'; el.className = 'tag';
+      el.addEventListener('click', () => {
+        const [boneId, partId] = el.dataset.key.split(':');
+        pick(boneId, partId || null, 'label');
+      });
+      labelsEl.appendChild(el); labelPool.set(t.key, el);
+    }
+    el.dataset.key = t.key;
+    el.setAttribute('aria-label', `Chọn ${t.text}`);
     el.textContent = t.text;
     // Tâm của xương (bàn tay gộp = tâm cả 27 phần)
     const objs = t.key === 'hand'
@@ -553,7 +630,7 @@ async function init3D() {
         refreshLayerButtons();
         $('btn-isolate').setAttribute('aria-pressed', 'false');
         $('btn-labels').setAttribute('aria-pressed', 'false');
-        if (landmarkMarker) landmarkMarker.visible = false;
+        hideLandmarkMarker();
         for (const o of meshes.values()) o.userData.userVisible = true;
         if (sceneRefs?.skinShell) sceneRefs.skinShell.visible = false;
         highlight(); fitCamera(); scheduleLabels(true);
@@ -572,7 +649,22 @@ async function init3D() {
       if (hit?.object.userData.boneId) pick(hit.object.userData.boneId, hit.object.userData.partId || null, 'model');
     });
 
-    renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); scheduleLabels(); });
+    renderer.setAnimationLoop(() => {
+      controls.update();
+      if (landmarkMarker?.visible && !reduced) {
+        const pulse = 1 + Math.sin(performance.now() / 280) * 0.18;
+        landmarkMarker.scale.setScalar(landmarkMarker.userData.baseScale * pulse);
+        landmarkRing?.lookAt(camera.position);
+      }
+      const tag = $('landmark-tag');
+      if (tag && !tag.hidden && landmarkMarker?.visible) {
+        const proj = landmarkMarker.position.clone().project(camera);
+        tag.style.left = ((proj.x * 0.5 + 0.5) * stage.clientWidth) + 'px';
+        tag.style.top = ((-proj.y * 0.5 + 0.5) * stage.clientHeight) + 'px';
+        tag.style.display = proj.z > 1 ? 'none' : '';
+      }
+      renderer.render(scene, camera); scheduleLabels();
+    });
     await loadModels();
   } catch (e) {
     console.error('init3D scene', e);
