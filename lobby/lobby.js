@@ -198,8 +198,8 @@
       els.infoTitle.textContent = s.zone.replace(/^\d+\.\s*/, '');
       els.infoList.innerHTML = s.info.map(function (t) { return '<li>' + t + '</li>'; }).join('');
       els.infoEnterLabel.textContent = s.enter;
-      navBtns.forEach(function (b, i) { b.setAttribute('aria-current', i > 0 && parseInt(b.dataset.lobbyGo, 10) === idx ? 'true' : 'false'); });
-      dots.forEach(function (b, i) { b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i === idx ? 'true' : 'false'); b.setAttribute('aria-current', i === idx ? 'true' : 'false'); });
+      navBtns.forEach(function (b) { var on = parseInt(b.dataset.lobbyGo, 10) === idx; if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+      dots.forEach(function (b, i) { b.removeAttribute('role'); b.removeAttribute('aria-selected'); if (i === idx) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
       try { localStorage.setItem('dtgetsinh_lobby_slide', String(idx)); } catch (_) {}
       showScene(s.id, dir);
       moveUnderline();
@@ -215,6 +215,7 @@
     var entering = false;
     function enter() {
       if (entering) return;
+      if (window.cancelIdleCallback && render._idle) { cancelIdleCallback(render._idle); render._idle = 0; }
       var id = SLIDES[idx].id;
       var act = function () {
         if (id === 'azota') document.getElementById('home-go-azota')?.click();
@@ -253,6 +254,7 @@
       var home = document.getElementById('home-container');
       if (!home || home.classList.contains('hidden')) return;
       var t = e.target;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (t && (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName || ''))) return;
       if (document.body.classList.contains('lobby-settings-open') && e.key !== 'Escape') return;
       if (e.key === 'ArrowLeft') go(idx - 1);

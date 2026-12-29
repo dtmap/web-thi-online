@@ -115,6 +115,13 @@
             if (out.length < 1400000) break;
             quality -= 0.12;
           }
+          if (out.length >= 1400000 && w > 960) {
+            var c2 = document.createElement('canvas');
+            c2.width = Math.round(w * 0.7); c2.height = Math.round(h * 0.7);
+            c2.getContext('2d').drawImage(canvas, 0, 0, c2.width, c2.height);
+            out = c2.toDataURL('image/webp', 0.78);
+            if (out.indexOf('data:image/webp') !== 0) out = c2.toDataURL('image/jpeg', 0.78);
+          }
           resolve(out);
         };
         img.onerror = function () { URL.revokeObjectURL(objUrl); reject(new Error('bad-image')); };
@@ -123,15 +130,16 @@
     }
     if (fileInput) fileInput.addEventListener('change', function () {
       var file = fileInput.files && fileInput.files[0];
+      var targetZone = current;
       fileInput.value = '';
       if (!file) return;
       if (!/^image\//.test(file.type)) { setStatus('File này không phải ảnh, chọn lại giúp tớ nhé.'); return; }
       setStatus('Đang nén ảnh…');
       compress(file).then(function (dataUrl) {
-        try { localStorage.setItem(PREFIX + current, dataUrl); }
+        try { localStorage.setItem(PREFIX + targetZone, dataUrl); }
         catch (_) { setStatus('Ảnh vẫn quá lớn cho bộ nhớ trình duyệt, thử ảnh nhỏ hơn nhé.'); return; }
-        refresh(); notify(current);
-        setStatus('Đã đổi ảnh nền ' + zoneName(current) + ', lưu trên máy này.');
+        refresh(); notify(targetZone);
+        setStatus('Đã đổi ảnh nền ' + zoneName(targetZone) + ', lưu trên máy này.');
       }).catch(function () { setStatus('Không đọc được ảnh này, thử file khác nhé.'); });
     });
     if (restoreBtn) restoreBtn.addEventListener('click', function () {
