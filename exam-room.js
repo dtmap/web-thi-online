@@ -16,6 +16,12 @@ let examInterrupted = false;
 let getContextFn = () => ({ currentUser: null, lastEmailRecipient: '' });
 let sessionStartedAt = 0;
 let currentQuestionIndex = 0;
+let highlightedQuestionIndex = -1;
+let questionObserver = null;
+const anchorVisibleQuestions = new Set();
+let paletteSignatures = [];
+let lastProgressSignature = '';
+let goToToken = 0;
 let warnedFiveMinutes = false;
 let lastResultDetail = null;
 let reviewFilter = 'all';
@@ -135,26 +141,69 @@ const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion:
 
 // Nhảy câu trong chính khung cuộn câu hỏi (không cuộn cả trang -> không giật),
 // đồng thời đánh dấu câu hiện tại để phím tắt A-D/F luôn trúng câu đang xem.
+// Cuộn tay: IntersectionObserver báo câu nào đang ở dải neo 35% khung nhìn.
+// Cách cũ đo getBoundingClientRect() của MỌI thẻ ở mỗi khung hình cuộn rồi
+// viết lại toàn bộ palette khi đổi câu -> đề dài là giật rõ trên máy yếu.
 function highlightCurrentCard() {
-  document.querySelectorAll('#room-questions-area > div').forEach((card, i) => {
-    card.classList.toggle('room-q-current', i === currentQuestionIndex);
-  });
+  if (highlightedQuestionIndex === currentQuestionIndex) return;
+  document.getElementById(`room-q-card-${highlightedQuestionIndex}`)
+    ?.classList.remove('room-q-current');
+  document.getElementById(`room-q-card-${currentQuestionIndex}`)
+    ?.classList.add('room-q-current');
+  highlightedQuestionIndex = currentQuestionIndex;
+}
+function setCurrentQuestion(index, { updateNav = true } = {}) {
+  if (!activeExam) return;
+  const total = activeExam.questions.length;
+  currentQuestionIndex = Math.max(0, Math.min(total - 1, index));
+  highlightCurrentCard();
+  if (updateNav) capNhatDieuHuongVaTienDo();
+}
+function observeQuestionCards() {
+  const area = document.getElementById('room-questions-area');
+  questionObserver?.disconnect();
+  questionObserver = null;
+  anchorVisibleQuestions.clear();
+  if (!area || !('IntersectionObserver' in window)) return;
+  questionObserver = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const idx = Number(entry.target.dataset.qIndex);
+      if (entry.isIntersecting) anchorVisibleQuestions.add(idx);
+      else anchorVisibleQuestions.delete(idx);
+    }
+    if (!activeExam || anchorVisibleQuestions.size === 0) return;
+    const best = Math.min(...anchorVisibleQuestions);
+    if (best !== currentQuestionIndex) setCurrentQuestion(best);
+  }, { root: area, rootMargin: '-35% 0px -60% 0px', threshold: 0 });
+  area.querySelectorAll(':scope > div').forEach((card) => questionObserver.observe(card));
 }
 function goToQuestion(index, { smooth = true } = {}) {
   if (!activeExam) return;
   const total = activeExam.questions.length;
-  currentQuestionIndex = Math.max(0, Math.min(total - 1, index));
+  const targetIndex = Math.max(0, Math.min(total - 1, index));
   const area = document.getElementById('room-questions-area');
-  const card = document.getElementById(`room-q-card-${currentQuestionIndex}`);
-  if (area && card) {
+  const card = document.getElementById(`room-q-card-${targetIndex}`);
+  setCurrentQuestion(targetIndex);
+  if (!area || !card) return;
+  // offsetTop dùng chiều cao ước lượng của content-visibility cho thẻ chưa
+  // vẽ; nhảy xa có thể lệch, nên sau khi cuộn xong đo ĐÚNG 1 thẻ để chỉnh.
+  const centerOffset = Math.max(0, (area.clientHeight - card.offsetHeight) / 2);
+  const top = Math.max(0, (card.offsetTop - area.offsetTop) - centerOffset);
+  const token = ++goToToken;
+  area.scrollTo({ top, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+  // Chỉnh dần tối đa 3 lần: mỗi lần thẻ đích đã vẽ thật nên diff nhỏ dần.
+  // Người học tự lăn chuột/chạm thì token bị hủy ở initExamRoomEvents.
+  const correct = (attempt) => {
+    if (token !== goToToken || !activeExam) return;
     const areaRect = area.getBoundingClientRect();
     const cardRect = card.getBoundingClientRect();
-    const top = area.scrollTop + (cardRect.top - areaRect.top)
-      - Math.max(0, (area.clientHeight - cardRect.height) / 2);
-    area.scrollTo({ top: Math.max(0, top), behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
-  }
-  highlightCurrentCard();
-  capNhatDieuHuongVaTienDo();
+    const desiredTop = areaRect.top + Math.max(0, (area.clientHeight - cardRect.height) / 2);
+    const diff = cardRect.top - desiredTop;
+    if (Math.abs(diff) <= 10) return;
+    area.scrollTop += diff;
+    if (attempt < 3) setTimeout(() => correct(attempt + 1), 90);
+  };
+  setTimeout(() => correct(1), smooth && !prefersReducedMotion() ? 420 : 60);
 }
 function jumpToNextWhere(predicate) {
   if (!activeExam) return false;
@@ -172,10 +221,14 @@ function capNhatDieuHuongVaTienDo() {
   const answeredCount = Object.keys(userAnswers).length;
   const pct = total ? Math.round((answeredCount / total) * 100) : 0;
   const flaggedCount = Object.keys(flaggedQuestions).length;
-  document.getElementById('answered-progress').innerText =
-    `${answeredCount}/${total} đã làm (${pct}%)${flaggedCount ? ` • 🚩 ${flaggedCount}` : ''}`;
-  const bar = document.getElementById('room-progress-bar');
-  if (bar) bar.style.width = `${pct}%`;
+  const progressSignature = `${answeredCount}|${flaggedCount}|${total}|${currentQuestionIndex}`;
+  if (progressSignature !== lastProgressSignature) {
+    lastProgressSignature = progressSignature;
+    document.getElementById('answered-progress').innerText =
+      `${answeredCount}/${total} đã làm (${pct}%)${flaggedCount ? ` • 🚩 ${flaggedCount}` : ''}`;
+    const bar = document.getElementById('room-progress-bar');
+    if (bar) bar.style.width = `${pct}%`;
+  }
   const firstBtn = document.getElementById('btn-first-unanswered');
   if (firstBtn) {
     firstBtn.classList.toggle('hidden', answeredCount >= total);
@@ -194,7 +247,7 @@ function capNhatDieuHuongVaTienDo() {
   // Cập nhật palette tại chỗ: dựng lại toàn bộ nút mỗi lần chọn đáp án làm
   // mất focus, giật khung điều hướng và tốn layout với đề dài.
   const palette = document.getElementById('question-palette');
-  if (palette.children.length !== total) palette.innerHTML = "";
+  if (palette.children.length !== total) { palette.innerHTML = ""; paletteSignatures = []; }
 
   const isPractice = activeExam.sessionMode === 'practice';
   for (let i = 0; i < total; i++) {
@@ -204,16 +257,19 @@ function capNhatDieuHuongVaTienDo() {
     const isCorrect = showFeedback && userAnswers[i] === activeExam.questions[i].correct;
 
     let btn = palette.children[i];
+    const signature = `${showFeedback ? (isCorrect ? 'ok' : 'bad') : isAnswered ? 'done' : 'todo'}|${isFlagged ? 1 : 0}|${i === currentQuestionIndex ? 1 : 0}`;
+    if (btn && paletteSignatures[i] === signature) continue; // không viết lại DOM khi cuộn
     if (!btn) {
       btn = document.createElement('button');
       btn.type = "button";
       btn.onclick = () => goToQuestion(i);
       palette.appendChild(btn);
     }
+    paletteSignatures[i] = signature;
     // Chấm 🚩 nhỏ góc nút: câu đã chọn/đã chấm vẫn thấy được dấu phân vân.
     btn.innerHTML = `${i + 1}${isFlagged ? '<span class="palette-flag-dot" aria-hidden="true"></span>' : ''}`;
 
-    let cls = "relative h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ";
+    let cls = "relative h-8 rounded-lg text-xs font-bold transition-colors cursor-pointer ";
     if (showFeedback) {
       cls += isCorrect
         ? "bg-emerald-500/85 text-white border border-emerald-200 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
@@ -238,7 +294,17 @@ function capNhatDieuHuongVaTienDo() {
 function renderRoomQuestions() {
   const area = document.getElementById('room-questions-area');
   const savedScrollTop = area.scrollTop; // vẽ lại (luyện tập/nộp bài) không nhảy về đầu
+  // Neo theo thẻ đang xem: vẽ lại làm mất chiều cao đã nhớ của
+  // content-visibility, giữ nguyên scrollTop vẫn có thể nhảy vị trí.
+  const anchorCard = document.getElementById(`room-q-card-${currentQuestionIndex}`);
+  const anchorOffset = anchorCard
+    ? anchorCard.getBoundingClientRect().top - area.getBoundingClientRect().top
+    : null;
+  questionObserver?.disconnect();
+  anchorVisibleQuestions.clear();
+  highlightedQuestionIndex = -1;
   area.innerHTML = "";
+  const fragment = document.createDocumentFragment();
   const labels = ['A', 'B', 'C', 'D', 'E'];
   const isPractice = activeExam.sessionMode === 'practice';
 
@@ -249,12 +315,13 @@ function renderRoomQuestions() {
 
     const qBox = document.createElement('div');
     qBox.id = `room-q-card-${qIdx}`;
-    qBox.className = `p-4 rounded-2xl bg-slate-950/35 border space-y-3 transition-all ${isFlagged ? 'border-amber-300/80 shadow-[0_0_15px_rgba(251,191,36,0.2)]' : 'border-white/25'}`;
+    qBox.dataset.qIndex = qIdx;
+    qBox.className = `p-4 rounded-2xl bg-slate-950/35 border space-y-3 ${isFlagged ? 'border-amber-300/80' : 'border-white/25'}`;
     const formattedText = escReview(q.text).replace(/\n/g, '<br>');
 
     let mediaHtml = "";
     if (q.imageUrl) {
-      mediaHtml += `<div class="mt-2"><img src="${escReview(q.imageUrl)}" alt="Hình minh họa câu ${qIdx + 1}" class="max-h-60 rounded-xl border border-white/25 object-contain mx-auto"></div>`;
+      mediaHtml += `<div class="mt-2"><img src="${escReview(q.imageUrl)}" alt="Hình minh họa câu ${qIdx + 1}" loading="lazy" decoding="async" class="max-h-60 rounded-xl border border-white/25 object-contain mx-auto"></div>`;
     }
     if (q.audioUrl) {
       mediaHtml += `<div class="mt-2"><audio controls preload="none" class="w-full h-9 rounded-lg" src="${escReview(q.audioUrl)}">Trình duyệt không hỗ trợ audio.</audio></div>`;
@@ -281,7 +348,7 @@ function renderRoomQuestions() {
         </div>
         <span class="flex shrink-0 items-center gap-1.5">
           <button type="button" class="btn-read-q liquid-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-sky-200" title="Đọc câu hỏi bằng giọng trầm">🔊 Đọc</button>
-          <button type="button" aria-pressed="${isFlagged}" title="Đánh dấu phân vân (phím F)" class="btn-flag-q px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${isFlagged ? 'bg-amber-400 text-slate-950' : 'liquid-pill text-amber-200'}">
+          <button type="button" aria-pressed="${isFlagged}" title="Đánh dấu phân vân (phím F)" class="btn-flag-q px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${isFlagged ? 'bg-amber-400 text-slate-950' : 'liquid-pill text-amber-200'}">
             ${isFlagged ? '🚩 Phân vân' : '🏳️ Phân vân'}
           </button>
         </span>
@@ -314,9 +381,9 @@ function renderRoomQuestions() {
       persistDraft();
       // Cập nhật đúng thẻ này tại chỗ: không vẽ lại cả đề, không mất vị trí cuộn/focus.
       const nowFlagged = !!flaggedQuestions[qIdx];
-      qBox.className = `p-4 rounded-2xl bg-slate-950/35 border space-y-3 transition-all ${nowFlagged ? 'border-amber-300/80 shadow-[0_0_15px_rgba(251,191,36,0.2)]' : 'border-white/25'}${qIdx === currentQuestionIndex ? ' room-q-current' : ''}`;
+      qBox.className = `p-4 rounded-2xl bg-slate-950/35 border space-y-3 ${nowFlagged ? 'border-amber-300/80' : 'border-white/25'}${qIdx === currentQuestionIndex ? ' room-q-current' : ''}`;
       const flagBtn = event.currentTarget;
-      flagBtn.className = `btn-flag-q px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${nowFlagged ? 'bg-amber-400 text-slate-950' : 'liquid-pill text-amber-200'}`;
+      flagBtn.className = `btn-flag-q px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${nowFlagged ? 'bg-amber-400 text-slate-950' : 'liquid-pill text-amber-200'}`;
       flagBtn.innerText = nowFlagged ? '🚩 Phân vân' : '🏳️ Phân vân';
       flagBtn.setAttribute('aria-pressed', String(nowFlagged));
       highlightCurrentCard();
@@ -367,7 +434,33 @@ function renderRoomQuestions() {
         currentQuestionIndex = qIdx;
         persistDraft();
         if (isPractice) {
-          renderRoomQuestions();
+          // Cập nhật đúng thẻ này tại chỗ: vẽ lại cả đề làm mất vị trí cuộn
+          // (content-visibility mất chiều cao đã nhớ) và giật với đề dài.
+          grid.querySelectorAll('.opt-btn').forEach((b) => {
+            const oi = Number(b.dataset.o);
+            b.disabled = true;
+            b.classList.add('cursor-not-allowed');
+            b.setAttribute('aria-disabled', 'true');
+            b.title = 'Đã khóa lần chọn đầu ở chế độ Luyện tập';
+            b.setAttribute('aria-pressed', String(oi === oIdx));
+            if (oi === q.correct) {
+              b.style.background = "rgba(16, 185, 129, 0.45)";
+              b.style.borderColor = "#6ee7b7";
+              b.insertAdjacentHTML('beforeend', '<span class="ml-auto shrink-0 font-extrabold text-emerald-300">✓ đúng</span>');
+            } else if (oi === oIdx) {
+              b.style.background = "rgba(244, 63, 94, 0.45)";
+              b.style.borderColor = "#fda4af";
+              b.insertAdjacentHTML('beforeend', '<span class="ml-auto shrink-0 font-extrabold text-rose-300">✕ cậu chọn</span>');
+            }
+          });
+          const formattedExp = escReview(q.explanation).replace(/\n/g, '<br>');
+          grid.insertAdjacentHTML('afterend', `
+            <div class="mt-3 p-3.5 rounded-xl bg-amber-950/40 border border-amber-300/40 text-xs text-amber-100 leading-relaxed text-crisp">
+              <p class="font-bold ${oIdx === q.correct ? 'text-emerald-300' : 'text-rose-300'} mb-1">${oIdx === q.correct ? '✓ Đúng rồi!' : '✕ Chưa đúng'} — đáp án đúng là ${labels[q.correct]}</p>
+              ${formattedExp ? `<p class="font-bold text-amber-300 mb-1">💡 Giải thích:</p><div>${formattedExp}</div>` : ''}
+            </div>`);
+          renderMathIn(qBox);
+          highlightCurrentCard();
         } else {
           grid.querySelectorAll('.opt-btn').forEach(b => { b.classList.remove('liquid-pill-active'); b.setAttribute('aria-pressed', 'false'); });
           btn.classList.add('liquid-pill-active');
@@ -379,10 +472,19 @@ function renderRoomQuestions() {
       grid.appendChild(btn);
     });
 
-    area.appendChild(qBox);
+    fragment.appendChild(qBox);
   });
 
+  area.appendChild(fragment);
   area.scrollTop = savedScrollTop;
+  if (anchorOffset !== null) {
+    const newAnchor = document.getElementById(`room-q-card-${currentQuestionIndex}`);
+    if (newAnchor) {
+      const diff = (newAnchor.getBoundingClientRect().top - area.getBoundingClientRect().top) - anchorOffset;
+      if (Math.abs(diff) > 2) area.scrollTop += diff;
+    }
+  }
+  observeQuestionCards();
   highlightCurrentCard();
   renderMathIn(area);
 }
@@ -717,28 +819,12 @@ export function initExamRoomEvents(contextGetter) {
   document.getElementById('btn-prev-question')?.addEventListener('click', () => goToQuestion(currentQuestionIndex - 1));
   document.getElementById('btn-next-question')?.addEventListener('click', () => goToQuestion(currentQuestionIndex + 1));
 
-  // Cuộn tay tới câu nào thì câu đó thành "câu hiện tại" cho phím tắt/palette.
+  // Cuộn tay: observeQuestionCards() (IntersectionObserver) cập nhật câu hiện tại,
+  // không còn handler scroll đo layout từng khung hình. Lăn/chạm tay hủy
+  // việc chỉnh vị trí của lần nhảy câu trước đó.
   const questionsArea = document.getElementById('room-questions-area');
-  let scrollRaf = 0;
-  questionsArea?.addEventListener('scroll', () => {
-    if (!activeExam || scrollRaf) return;
-    scrollRaf = requestAnimationFrame(() => {
-      scrollRaf = 0;
-      const areaRect = questionsArea.getBoundingClientRect();
-      const anchorY = areaRect.top + Math.min(140, areaRect.height * 0.35);
-      let best = currentQuestionIndex, bestDist = Infinity;
-      questionsArea.querySelectorAll(':scope > div').forEach((card, i) => {
-        const r = card.getBoundingClientRect();
-        const dist = r.top <= anchorY && r.bottom >= anchorY ? 0 : Math.abs(r.top - anchorY);
-        if (dist < bestDist) { bestDist = dist; best = i; }
-      });
-      if (best !== currentQuestionIndex) {
-        currentQuestionIndex = best;
-        highlightCurrentCard();
-        capNhatDieuHuongVaTienDo();
-      }
-    });
-  }, { passive: true });
+  questionsArea?.addEventListener('wheel', () => { goToToken++; }, { passive: true });
+  questionsArea?.addEventListener('touchstart', () => { goToToken++; }, { passive: true });
 
   document.addEventListener('keydown', (e) => {
     const inRoom = !document.getElementById('exam-room-container').classList.contains('hidden');
