@@ -681,14 +681,20 @@ function injectGeminiWidget() {
     .gem-msg .gem-md-table th, .gem-msg .gem-md-table td { border: 1px solid rgba(107,47,69,0.25); padding: 4px 6px; text-align: left; }
     .gem-chip-row {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
-      overflow-x: auto;
+      overflow: visible;
       padding: 6px 12px 2px;
-      scrollbar-width: none;
+      box-sizing: border-box;
+      max-width: 100%;
     }
-    .gem-chip-row::-webkit-scrollbar { display: none; }
     .gem-quick-chip {
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: left;
+      line-height: 1.35;
+      max-width: 100%;
+      box-sizing: border-box;
       font-size: 11px;
       font-weight: 700;
       padding: 5px 11px;

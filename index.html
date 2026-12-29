@@ -813,7 +813,7 @@
     window.addEventListener('load', function () {
       var loadLazy = function () {
         var d = document.createElement('script'); d.src = './decor/pinterest.js?v=1'; document.body.appendChild(d);
-        var a = document.createElement('script'); a.type = 'module'; a.src = './AIassistant/gemini-tutor.js?v=4'; document.body.appendChild(a);
+        var a = document.createElement('script'); a.type = 'module'; a.src = './AIassistant/gemini-tutor.js?v=5'; document.body.appendChild(a);
       };
       if (window.requestIdleCallback) requestIdleCallback(loadLazy, { timeout: 2500 }); else setTimeout(loadLazy, 1200);
     });
