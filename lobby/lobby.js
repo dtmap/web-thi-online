@@ -24,7 +24,10 @@
   var SCENE_LOADED = {};
   var IS_MOBILE = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
   var loadFailed = null;
+  function customBg(id) { return (window.DTGCustomBg && window.DTGCustomBg.get(id)) || ''; }
   function loadScene(id, cb) {
+    var custom = customBg(id);
+    if (custom) return cb(custom);
     if (id === 'anatomy') return cb('');
     var suffix = IS_MOBILE ? '_M' : '';
     var key = '__DTG_SCENE_' + id.toUpperCase() + suffix;
@@ -162,6 +165,7 @@
       root.style.setProperty('--bg', s.bg); root.style.setProperty('--diag', s.diag);
       root.style.setProperty('--ink-right', s.inkRight);
       var titleEl = root.querySelector('.lobby-title'); if (titleEl) titleEl.innerHTML = s.title;
+      charEl.style.visibility = customBg(s.id) ? 'hidden' : '';
       loadChar(s.char, function (url) {
         if (SLIDES[idx].char !== s.char || !url) return;
         if (charEl.src !== url) decodeUrl(url).then(function () {
@@ -271,6 +275,7 @@
     syncUser();
     var nameEl2 = document.getElementById('home-user-name');
     if (nameEl2 && window.MutationObserver) new MutationObserver(syncUser).observe(nameEl2, { childList: true, characterData: true, subtree: true });
+    window.addEventListener('dtg-bg-changed', function () { render(false); });
     render(false);
     requestAnimationFrame(moveUnderline);
     setTimeout(moveUnderline, 350);

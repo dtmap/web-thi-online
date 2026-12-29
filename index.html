@@ -61,6 +61,7 @@
   <!-- Màn đăng nhập Ghibli: ảnh thật toàn màn hình + thẻ kính mờ giấy kem -->
   <link rel="stylesheet" href="./auth/login.css?v=2">
   <link rel="stylesheet" href="./decor/pinterest.css?v=4">
+  <link rel="stylesheet" href="./polish.css?v=1">
   <script>
     try {
       var _p = localStorage.getItem('dtgetsinh_theme_preset_v1');
@@ -160,7 +161,30 @@
         <button type="button" id="btn-toggle-motion" class="liquid-pill w-full py-1.5 rounded-xl text-[11px] font-bold text-crisp">Giảm chuyển động: Tắt</button>
       </div>
 
-      <!-- 5. Ngôn ngữ hiển thị -->
+      <!-- 5. Ảnh nền sảnh theo từng khu (lưu trên máy) -->
+      <div id="dtg-bg-settings" class="p-3 rounded-2xl panel-glass space-y-2">
+        <div>
+          <p class="text-xs font-bold text-white text-crisp">Ảnh nền sảnh</p>
+          <p class="text-[10px] text-white/75 text-crisp">Đổi nền từng khu, lưu trên máy này</p>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" data-bg-zone="azota" aria-pressed="true" class="dtg-bg-zone liquid-pill py-1.5 px-1 rounded-xl text-[11px] font-bold text-center text-crisp">Azota</button>
+          <button type="button" data-bg-zone="quiz" aria-pressed="false" class="dtg-bg-zone liquid-pill py-1.5 px-1 rounded-xl text-[11px] font-bold text-center text-crisp">Quiz</button>
+          <button type="button" data-bg-zone="nihongo" aria-pressed="false" class="dtg-bg-zone liquid-pill py-1.5 px-1 rounded-xl text-[11px] font-bold text-center text-crisp">Nihongo</button>
+          <button type="button" data-bg-zone="anatomy" aria-pressed="false" class="dtg-bg-zone liquid-pill py-1.5 px-1 rounded-xl text-[11px] font-bold text-center text-crisp">Giải phẫu</button>
+        </div>
+        <img id="dtg-bg-preview" class="dtg-bg-preview" alt="Xem trước ảnh nền đã chọn" hidden>
+        <div class="flex gap-1.5">
+          <label class="liquid-pill flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold text-center text-crisp cursor-pointer">
+            Chọn ảnh từ máy
+            <input id="dtg-bg-file" type="file" accept="image/*" class="hidden">
+          </label>
+          <button type="button" id="dtg-bg-restore" class="liquid-pill flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold text-center text-crisp">Khôi phục mặc định</button>
+        </div>
+        <p id="dtg-bg-status" class="dtg-bg-status text-[10px] text-white/80 text-crisp" role="status"></p>
+      </div>
+
+      <!-- 6. Ngôn ngữ hiển thị -->
       <div class="flex items-center justify-between gap-2 p-3 rounded-2xl panel-glass">
         <div>
           <p class="text-xs font-bold text-white text-crisp" data-setting-label="langTitle">🌐 Ngôn ngữ</p>
@@ -769,7 +793,8 @@
   
   <script type="module" src="./app-shell/app-shell.js?v=4"></script>
   <script src="./auth/login.js?v=2" defer></script>
-  <script src="./lobby/lobby.js?v=25" defer></script>
+  <script src="./lobby/bg-custom.js?v=1" defer></script>
+  <script src="./lobby/lobby.js?v=26" defer></script>
   <script src="./decor/hero.js?v=1" defer></script>
   
 
