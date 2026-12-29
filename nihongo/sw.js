@@ -1,6 +1,6 @@
 /* Nihongo offline v9: index/sw network-first (không kẹt bản cũ), asset hash cache-first. */
 const CACHE = 'dtg-nihongo-v9';
-const CORE = ['./','./index.html','./assets/index-C_6N7PKr.js','./assets/index-CX9sRQkz.css','./hero.js','./hero-m.js'];
+const CORE = ['./','./index.html','./assets/index-C_6N7PKr.js','./assets/index-CX9sRQkz.css']; // hero theo thiết bị: runtime-cache khi tải thật, không precache cả 2 bản
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
 });

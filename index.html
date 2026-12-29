@@ -17,8 +17,10 @@
   <meta name="twitter:card" content="summary">
   <meta name="theme-color" content="#f9a8c9">
   <!-- Tailwind build tĩnh (tailwind.config.cjs + tailwind-input.css), không CDN runtime -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="tailwind.css">
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;600;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=M+PLUS+Rounded+1c:wght@500;700&display=swap" rel="stylesheet">
   <!-- mammoth / pdf.js chỉ tải khi tải file (parser.js). KaTeX chỉ tải khi nội dung có công thức -->
   <script>
     window.__loadKatex = (function () {
@@ -42,10 +44,8 @@
     })();
   </script>
   <!-- Giao diện kính lỏng iOS 26 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
+  <!-- driver.js/Fuse chỉ tải khi mở tour/tìm kiếm (main.js); DOMPurify giữ sẵn để sanitize modal -->
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js" defer></script>
   <link rel="stylesheet" href="style.css">
   <!-- Giao diện kawaii hồng pastel (nạp sau style.css) -->
   <link rel="stylesheet" href="theme-kawaii.css">
@@ -54,9 +54,6 @@
   <!-- CSS hoa đào rơi & chế độ tập trung Quiz tách từ inline -->
   <link rel="stylesheet" href="./app-shell/app-shell.css?v=2">
   <!-- Sảnh carousel điện ảnh Azota / Quiz / Nihongo -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=M+PLUS+Rounded+1c:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./lobby/lobby.css?v=25">
   <!-- Decor từng khu vẽ tay CSS/SVG, không ảnh AI -->
   <link rel="stylesheet" href="./decor/decor.css?v=10">
@@ -81,7 +78,7 @@
 
   <div id="boot-loading" role="status">Đang mở dtgetSinh…</div>
   <!-- NHẠC NỀN SẢNH ĐĂNG NHẬP -->
-  <audio id="auth-bgm" src="login-bgm.mp3" loop preload="metadata"></audio>
+  <audio id="auth-bgm" src="login-bgm.mp3" loop preload="none"></audio>
 
   <!-- NÚT CÀI ĐẶT CHUNG TRÊN GÓC -->
   <div id="global-settings-wrap" class="hidden fixed top-4 right-4 z-40">
@@ -769,13 +766,23 @@
 
   <!-- Nạp module chính điều phối toàn bộ ứng dụng -->
   <script type="module" src="main.js"></script>
-  <script type="module" src="./AIassistant/gemini-tutor.js"></script>
+  
   <script type="module" src="./app-shell/app-shell.js?v=3"></script>
   <script src="./auth/login.js?v=2" defer></script>
-  <script src="./lobby/lobby.js?v=24" defer></script>
+  <script src="./lobby/lobby.js?v=25" defer></script>
   <script src="./decor/hero.js?v=1" defer></script>
-  <script src="./decor/pinterest.js?v=1" defer></script>
+  
 
 <script>setTimeout(function(){var b=document.getElementById('boot-loading');var h=document.getElementById('home-container');var a=document.getElementById('auth-container');if(b&&!b.hidden&&h&&h.classList.contains('hidden')&&a){a.classList.remove('hidden');b.hidden=true;}},6000);</script>
+<script>
+    // Decor + trợ lý AI không chặn sảnh: nạp lúc rảnh sau khi trang chính hiện.
+    window.addEventListener('load', function () {
+      var loadLazy = function () {
+        var d = document.createElement('script'); d.src = './decor/pinterest.js?v=1'; document.body.appendChild(d);
+        var a = document.createElement('script'); a.type = 'module'; a.src = './AIassistant/gemini-tutor.js'; document.body.appendChild(a);
+      };
+      if (window.requestIdleCallback) requestIdleCallback(loadLazy, { timeout: 2500 }); else setTimeout(loadLazy, 1200);
+    });
+  </script>
 </body>
 </html>

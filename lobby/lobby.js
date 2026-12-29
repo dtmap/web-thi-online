@@ -171,10 +171,10 @@
         });
       });
       var preload = function () {
-        [SLIDES[(idx + 1) % SLIDES.length], SLIDES[(idx + SLIDES.length - 1) % SLIDES.length]].forEach(function (n) {
-          loadScene(n.id, function (u) { decodeUrl(u); });
-          loadChar(n.char, function (u) { decodeUrl(u); });
-        });
+        // Chỉ preload khu kế tiếp (hướng lướt thường gặp); khu trước nạp khi hover/focus mũi tên trái.
+        var n = SLIDES[(idx + 1) % SLIDES.length];
+        loadScene(n.id, function (u) { decodeUrl(u); });
+        loadChar(n.char, function (u) { decodeUrl(u); });
       };
       if (window.cancelIdleCallback && render._idle) cancelIdleCallback(render._idle);
       if (window.requestIdleCallback) render._idle = requestIdleCallback(preload, { timeout: 1200 }); else setTimeout(preload, 300);
@@ -187,6 +187,7 @@
       if (jpPhrase) jpPhrase.textContent = s.phrase || '';
       if (!reduced) { jpEl.classList.remove('lobby-jp-in'); void jpEl.offsetWidth; jpEl.classList.add('lobby-jp-in'); }
       els.desc.textContent = s.desc;
+      if (els.prevBtn && !els.prevBtn._preloadBound) { els.prevBtn._preloadBound = 1; var preloadPrev = function () { var pv = SLIDES[(idx + SLIDES.length - 1) % SLIDES.length]; loadScene(pv.id, function (u) { decodeUrl(u); }); loadChar(pv.char, function (u) { decodeUrl(u); }); }; els.prevBtn.addEventListener('pointerenter', preloadPrev); els.prevBtn.addEventListener('focus', preloadPrev); }
       if (els.prevBtn) els.prevBtn.setAttribute('aria-label', 'Khu trước: ' + SLIDES[(idx + SLIDES.length - 1) % SLIDES.length].name);
       if (els.nextBtn) els.nextBtn.setAttribute('aria-label', 'Khu sau: ' + SLIDES[(idx + 1) % SLIDES.length].name);
       els.infoKicker.textContent = 'KHÔNG GIAN 0' + (idx + 1) + ' / 0' + SLIDES.length;

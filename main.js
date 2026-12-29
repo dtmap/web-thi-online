@@ -227,7 +227,10 @@ async function createQuizShareDoc(sharePayload) {
   return { id: shareId, url: url.toString(), count: items.length };
 }
 
-async function loadQuizBridge() {
+let __quizBridgePromise = null;
+function loadQuizBridge() {
+  if (__quizBridgePromise) return __quizBridgePromise;
+  __quizBridgePromise = (async () => {
   try {
     const mod = await import('./js/quiz/index.js');
     initQuizSectionFn = mod.initQuizSection || null;
@@ -261,8 +264,11 @@ async function loadQuizBridge() {
       await applyQuizCloudIfReady(auth.currentUser.uid);
     }
   } catch (err) {
+    __quizBridgePromise = null;
     console.warn('Chưa nạp được ./js/quiz/index.js:', err);
   }
+  })();
+  return __quizBridgePromise;
 }
 
 initExamRoomEvents(() => ({ currentUser, lastEmailRecipient }));
@@ -291,7 +297,15 @@ initExamRoomEvents(() => ({ currentUser, lastEmailRecipient }));
   });
 })();
 initWrongNotebook();
-loadQuizBridge();
+// Quiz nặng (library/modes/import): deep-link vào thẳng thì nạp ngay,
+// còn ở sảnh/Azota thì chờ lúc rảnh để không tranh băng thông với sảnh.
+if (/quiz|share|deck/i.test(location.hash || '')) {
+  loadQuizBridge();
+} else if (window.requestIdleCallback) {
+  requestIdleCallback(() => loadQuizBridge(), { timeout: 3000 });
+} else {
+  setTimeout(loadQuizBridge, 1500);
+}
 
 function refreshTodayDashboards() {
 }
@@ -343,7 +357,24 @@ const INFO_PAGES = {
   terms: ['Điều khoản sử dụng', 'Dùng dtgetSinh cho mục đích học tập. Nội dung đề và từ vựng do người dùng tự soạn/tải lên và tự chịu trách nhiệm về bản quyền của nội dung đó. Không dùng chế độ Thi thật để gian lận trong kỳ thi chính thức.'],
   privacy: ['Bảo mật', 'dtgetSinh dùng Firebase để đăng nhập và lưu đề, kết quả, kho từ của tài khoản. Dữ liệu học tập chỉ dùng để hiển thị tiến độ cho chính cậu. Liên hệ dev qua Facebook nếu muốn xóa dữ liệu tài khoản.']
 };
-function startIntroTour() {
+const __lazyCdn = {};
+function loadCdnOnce(key, src, cssHref) {
+  if (__lazyCdn[key]) return __lazyCdn[key];
+  if (cssHref && !document.querySelector(`link[href="${cssHref}"]`)) {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = cssHref; document.head.appendChild(l);
+  }
+  __lazyCdn[key] = new Promise((resolve, reject) => {
+    const sc = document.createElement('script'); sc.src = src;
+    sc.onload = resolve; sc.onerror = () => { delete __lazyCdn[key]; reject(new Error('cdn')); };
+    document.head.appendChild(sc);
+  });
+  return __lazyCdn[key];
+}
+async function startIntroTour() {
+  try {
+    await loadCdnOnce('driver', 'https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js',
+      'https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css');
+  } catch (_) { return false; }
   const driverFn = window.driver?.js?.driver;
   if (!driverFn) return false;
   const steps = [
@@ -362,7 +393,7 @@ function startIntroTour() {
 document.querySelectorAll('[data-info-page]').forEach(btn => {
   btn.onclick = async () => {
     const page = btn.dataset.infoPage;
-    if (page === 'about' && startIntroTour()) return;
+    if (page === 'about' && await startIntroTour()) return;
     const [title, message] = INFO_PAGES[page] || INFO_PAGES.about;
     showGlassModal({ title, message, icon: '🌸', confirmText: 'Đã hiểu' });
   };
@@ -501,6 +532,7 @@ function openQuizModeView() {
   dashContainer?.classList.add('hidden');
   quizContainer?.classList.remove('hidden');
   window.__syncAppFocusUI?.();
+  loadQuizBridge(); // vào Quiz trước lúc idle: nạp ngay tại đây
 
   if (typeof initQuizSectionFn === 'function') {
     initQuizSectionFn();
@@ -1328,8 +1360,12 @@ function renderFilteredExams() {
   const statusFilter = document.getElementById('exam-status-filter')?.value || 'ALL';
   document.getElementById('btn-clear-search-exam')?.classList.toggle('hidden', !keyword);
 
-  // Fuse.js: tìm mờ, gõ sai/thiếu dấu vẫn ra đề.
+  // Fuse.js: tìm mờ, gõ sai/thiếu dấu vẫn ra đề. Chỉ tải CDN khi thật sự tìm kiếm.
   let fuzzyIds = null;
+  if (keyword && !window.Fuse) {
+    loadCdnOnce('fuse', 'https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js')
+      .then(() => renderFilteredExams()).catch(() => {});
+  }
   if (keyword && window.Fuse) {
     const norm = (t) => String(t || '').toLowerCase().normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[-_]+/g, ' ');
