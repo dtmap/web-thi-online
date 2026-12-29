@@ -305,7 +305,7 @@ try {
 if (volSlider) volSlider.value = String(savedVol);
 if (volLabel) volLabel.textContent = `${savedVol}%`;
 if (authBgm) {
-  authBgm.preload = "none"; // chỉ tải nhạc 7MB khi bấm bật
+  authBgm.preload = "metadata";
   authBgm.volume = savedVol / 100;
 }
 
