@@ -925,6 +925,8 @@ const VI_TO_EN_PATTERNS = [
   [/^Khu sau:\s*Giải phẫu 3D$/i, "Next space: 3D Anatomy"],
   [/^Khu trước:\s*(.+)$/i, "Previous space: $1"],
   [/^Khu sau:\s*(.+)$/i, "Next space: $1"],
+  [/^Ảnh mặc định · Giải phẫu$/i, "Default image · Anatomy"],
+  [/^Ảnh của cậu · Giải phẫu$/i, "Your image · Anatomy"],
   [/^Ảnh mặc định · (.+)$/i, "Default image · $1"],
   [/^Ảnh của cậu · (.+)$/i, "Your image · $1"],
   [/^Đã khôi phục ảnh mặc định · (.+)$/i, "Default background restored · $1"],
@@ -999,6 +1001,18 @@ const origAttrMap = new WeakMap();
 let domObserver = null;
 let isApplyingDomLang = false;
 
+
+// Tiêu đề sảnh "Phòng<br>Xương" là 2 text node riêng: dịch từng từ sẽ ra
+// "Room Bone" sai thứ tự. Xử lý cả cụm theo ngôn ngữ.
+function fixLobbyBoneTitle(el, lang) {
+  if (!el || !el.classList || !el.classList.contains('lobby-title')) return false;
+  const txt = Array.from(el.childNodes).map((n) => n.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
+  if (!['Phòng Xương', 'Room Bone', 'Bone Room'].includes(txt)) return false;
+  const html = lang === 'en' ? 'Bone<br>Room' : 'Phòng<br>Xương';
+  if (el.innerHTML !== html) el.innerHTML = html;
+  return true;
+}
+
 function processNodeTree(rootNode, lang) {
   if (!rootNode) return;
 
@@ -1010,6 +1024,7 @@ function processNodeTree(rootNode, lang) {
     if (!parent || skipTags.has(parent.tagName) || parent.closest('.katex') || parent.hasAttribute('data-no-i18n')) {
       return;
     }
+    if (fixLobbyBoneTitle(parent, lang)) return;
     if (!origTextMap.has(rootNode)) {
       origTextMap.set(rootNode, rootNode.nodeValue);
     }
@@ -1026,8 +1041,10 @@ function processNodeTree(rootNode, lang) {
     return;
   }
 
-  // Dịch các thuộc tính placeholder, title, aria-label
-  for (const attr of ['placeholder', 'title', 'aria-label']) {
+  if (fixLobbyBoneTitle(rootNode, lang)) return;
+
+  // Dịch các thuộc tính placeholder, title, aria-label, alt
+  for (const attr of ['placeholder', 'title', 'aria-label', 'alt']) {
     if (rootNode.hasAttribute(attr)) {
       let saved = origAttrMap.get(rootNode);
       if (!saved) {
@@ -1114,7 +1131,7 @@ function ensureAutoTranslateObserver() {
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['placeholder','title','aria-label']
+    attributeFilter: ['placeholder','title','aria-label','alt']
   });
 }
 
