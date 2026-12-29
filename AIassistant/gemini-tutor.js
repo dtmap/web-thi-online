@@ -110,17 +110,205 @@ function extractCurrentStudyContext() {
 }
 
 function formatLiteMarkdown(text) {
-  const escaped = (text || '')
+  const placeholders = [];
+  const stash = (html) => {
+    placeholders.push(html);
+    return `\uE000${placeholders.length - 1}\uE001`;
+  };
+  const escapeHtml = (value) => String(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 
-  return escaped
-    .replace(/```([\s\S]*?)```/g, '<pre class="p-2 rounded-xl bg-black/10 text-[11px] overflow-x-auto my-1.5 whitespace-pre-wrap">$1</pre>')
-    .replace(/`([^`\n]+)`/g, '<code class="px-1 py-0.5 rounded bg-black/10 text-[11px] font-mono">$1</code>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
-    .replace(/\n/g, '<br>');
+  let src = String(text || '').replace(/\r\n?/g, '\n');
+
+  // Bảo vệ code + LaTeX trước: markdown không được đụng vào công thức.
+  src = src.replace(/```[^\n]*\n?([\s\S]*?)(?:```|$)/g, (_, code) =>
+    stash(`<pre class="gem-md-pre">${escapeHtml(code.replace(/\n$/, ''))}</pre>`));
+  src = src.replace(/\$\$([\s\S]*?)\$\$/g, (m) => stash(escapeHtml(m)));
+  src = src.replace(/\\\[([\s\S]*?)\\\]/g, (m) => stash(escapeHtml(m)));
+  src = src.replace(/\\\(([\s\S]*?)\\\)/g, (m) => stash(escapeHtml(m)));
+  src = src.replace(/(^|[^\\])\$([^$\n]+?)\$/g, (_, pre, math) => pre + stash(escapeHtml(`$${math}$`)));
+  src = src.replace(/`([^`\n]+)`/g, (_, code) => stash(`<code class="gem-md-code">${escapeHtml(code)}</code>`));
+  src = src.replace(/\\([\\`*_{}[\]()#+\-.!|>~$])/g, (_, ch) => stash(escapeHtml(ch)));
+
+  // Model hay viết tiêu đề / trích dẫn / danh sách dính giữa đoạn: tách dòng để parser nhận diện.
+  src = src.replace(/([^\n])\s+(#{1,6}\s+)/g, '$1\n\n$2');
+  src = src.replace(/([^\n])\s+(>\s+(?=\*\*|["“]))/g, '$1\n$2');
+  src = src.replace(/(\*\*\)\*)\s+(?=[A-ZÀ-Ỹ])/g, '$1\n');
+  const numbered = [...src.matchAll(/(?:^|(?<=\s))([1-9]\d*)[.)]\s*(?=\*\*)/g)];
+  if (numbered.length >= 2 && numbered[0][1] === '1' && numbered[1][1] === '2') {
+    src = src.replace(/(?:^|(?<=\s))([1-9]\d*)[.)]\s*(?=\*\*)/g, '\n$1. ');
+  }
+
+  src = escapeHtml(src);
+
+  const inline = (value) => {
+    let out = value;
+    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+|#[^\s)]+)\)/g,
+      (_, label, url) => `<a class="gem-md-link" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+    // Lặp vài vòng cho đậm/nghiêng lồng nhau; marker chưa đóng (đang stream) sẽ bị dọn ở dưới.
+    for (let i = 0; i < 3; i++) {
+      out = out
+        .replace(/\*\*\*([^*]+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+        .replace(/___([^_]+?)___/g, '<strong><em>$1</em></strong>')
+        .replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/__([^_]+?)__/g, '<strong>$1</strong>')
+        .replace(/~~([^~]+?)~~/g, '<del>$1</del>')
+        .replace(/(^|[^*\w])\*([^*\n]+?)\*(?=$|[^*\w])/g, '$1<em>$2</em>')
+        .replace(/(^|[^\w])_([^_\n]+?)_(?=$|[^\w])/g, '$1<em>$2</em>');
+    }
+    // Không để sót dấu thô: **/__/~~ chưa cặp, * dính chữ (vd "...Ăn**)*"), ### giữa câu.
+    out = out
+      .replace(/\*\*/g, '')
+      .replace(/__/g, '')
+      .replace(/~~/g, '')
+      .replace(/(^|\s)#{1,6}\s+/g, '$1')
+      .replace(/(^|\s)\*(?=\S)/g, '$1')
+      .replace(/(?<=\S)\*(?=$|[\s).,!?:;])/g, '');
+    return out;
+  };
+
+  const lines = src.split('\n');
+  const html = [];
+  let paragraph = [];
+  let listItems = [];
+  let quoteLines = [];
+
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    html.push(`<p class="gem-md-p">${paragraph.map(inline).join('<br>')}</p>`);
+    paragraph = [];
+  };
+  const renderList = (start, indent) => {
+    const type = listItems[start].type;
+    let out = `<${type} class="gem-md-list">`;
+    let i = start;
+    while (i < listItems.length && listItems[i].indent >= indent) {
+      if (listItems[i].indent > indent) break;
+      const item = listItems[i];
+      i++;
+      let nested = '';
+      while (i < listItems.length && listItems[i].indent > indent) {
+        const [nestedHtml, next] = renderList(i, listItems[i].indent);
+        nested += nestedHtml;
+        i = next;
+      }
+      out += `<li>${inline(item.text)}${nested}</li>`;
+    }
+    return [out + `</${type}>`, i];
+  };
+  const flushList = () => {
+    if (!listItems.length) return;
+    let i = 0;
+    while (i < listItems.length) {
+      const [listHtml, next] = renderList(i, listItems[i].indent);
+      html.push(listHtml);
+      i = next;
+    }
+    listItems = [];
+  };
+  const flushQuote = () => {
+    if (!quoteLines.length) return;
+    html.push(`<blockquote class="gem-md-quote">${quoteLines.map(inline).join('<br>')}</blockquote>`);
+    quoteLines = [];
+  };
+  const flushAll = () => { flushParagraph(); flushList(); flushQuote(); };
+  const splitRow = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (!trimmed) { flushAll(); continue; }
+    if (/^\uE000\d+\uE001$/.test(trimmed)) { flushAll(); html.push(trimmed); continue; }
+
+    // Bảng markdown đơn giản.
+    if (trimmed.includes('|') && i + 1 < lines.length &&
+        /^\|?[\s:|-]+\|?$/.test(lines[i + 1].trim()) && lines[i + 1].includes('-')) {
+      flushAll();
+      const head = splitRow(trimmed);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim().includes('|')) rows.push(splitRow(lines[i++]));
+      i--;
+      html.push('<div class="gem-md-table-wrap"><table class="gem-md-table"><thead><tr>' +
+        head.map((c) => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>' +
+        rows.map((r) => '<tr>' + head.map((_, j) => `<td>${inline(r[j] || '')}</td>`).join('') + '</tr>').join('') +
+        '</tbody></table></div>');
+      continue;
+    }
+
+    const heading = trimmed.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+    if (heading) {
+      flushAll();
+      let title = heading[2];
+      let rest = '';
+      // "### Mẹo nhớ nhanh: <cả đoạn dài>" -> tiêu đề ngắn + đoạn riêng, tránh chữ to cả khối.
+      if (title.length > 80 && title.includes(': ')) {
+        const cut = title.indexOf(': ');
+        rest = title.slice(cut + 2);
+        title = title.slice(0, cut + 1);
+      }
+      const tag = heading[1].length <= 2 ? 'h3' : heading[1].length === 3 ? 'h4' : 'h5';
+      html.push(`<${tag} class="gem-md-heading">${inline(title)}</${tag}>`);
+      if (rest) paragraph.push(rest);
+      continue;
+    }
+
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) { flushAll(); html.push('<hr class="gem-md-hr">'); continue; }
+
+    const quote = line.match(/^\s*&gt;\s?(.*)$/);
+    if (quote) { flushParagraph(); flushList(); quoteLines.push(quote[1]); continue; }
+
+    const item = line.match(/^(\s*)([-*+]|\d+[.)])\s+(.+)$/);
+    if (item) {
+      flushParagraph(); flushQuote();
+      let itemText = item[3].replace(/^\[ \]\s+/, '☐ ').replace(/^\[[xX]\]\s+/, '☑ ');
+      listItems.push({
+        indent: item[1].replace(/\t/g, '  ').length,
+        type: /^\d/.test(item[2]) ? 'ol' : 'ul',
+        text: itemText
+      });
+      continue;
+    }
+
+    if (listItems.length && /^\s{2,}\S/.test(line)) {
+      listItems[listItems.length - 1].text += '<br>' + trimmed;
+      continue;
+    }
+
+    flushList(); flushQuote();
+    paragraph.push(trimmed);
+  }
+  flushAll();
+
+  let out = html.join('');
+  // Khôi phục code/LaTeX/ký tự escape (có thể lồng placeholder).
+  for (let i = 0; i < 4 && /\uE000\d+\uE001/.test(out); i++) {
+    out = out.replace(/\uE000(\d+)\uE001/g, (_, n) => placeholders[Number(n)] ?? '');
+  }
+  return out;
+}
+
+async function renderMiniDtMath(bubble) {
+  if (!bubble) return;
+  const hasMath = /\$\$?[^$]+\$\$?|\\\(|\\\[/.test(bubble.textContent || '');
+  try {
+    if (hasMath && window.__loadKatex) await window.__loadKatex();
+    if (window.renderMathInElement) {
+      window.renderMathInElement(bubble, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '\\[', right: '\\]', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\(', right: '\\)', display: false }
+        ],
+        throwOnError: false
+      });
+    }
+  } catch {}
 }
 
 // Chế độ dự phòng khi chưa có API key: dùng ngữ cảnh câu đang xem + lời giải sẵn có,
@@ -367,6 +555,29 @@ function injectGeminiWidget() {
       color: #6b2f45;
       border-bottom-left-radius: 4px;
     }
+    .gem-msg .gem-md-p { margin: 0 0 6px; }
+    .gem-msg .gem-md-p:last-child { margin-bottom: 0; }
+    .gem-msg .gem-md-heading { margin: 8px 0 4px; font-size: 13px; font-weight: 800; line-height: 1.35; }
+    .gem-msg .gem-md-heading:first-child { margin-top: 0; }
+    .gem-msg h5.gem-md-heading { font-size: 12px; }
+    .gem-msg .gem-md-list { margin: 4px 0 6px; padding-left: 18px; }
+    .gem-msg ul.gem-md-list { list-style: disc; }
+    .gem-msg ol.gem-md-list { list-style: decimal; }
+    .gem-msg .gem-md-list li { margin: 2px 0; }
+    .gem-msg .gem-md-list .gem-md-list { margin: 2px 0; }
+    .gem-msg .gem-md-quote {
+      margin: 6px 0; padding: 6px 9px;
+      border-left: 3px solid rgba(194, 65, 122, 0.55);
+      background: rgba(255, 194, 214, 0.22);
+      border-radius: 0 10px 10px 0;
+    }
+    .gem-msg .gem-md-hr { border: 0; border-top: 1px solid rgba(107, 47, 69, 0.22); margin: 8px 0; }
+    .gem-msg .gem-md-code { padding: 1px 4px; border-radius: 6px; background: rgba(0,0,0,0.08); font-size: 11px; font-family: ui-monospace, monospace; }
+    .gem-msg .gem-md-pre { padding: 8px; border-radius: 12px; background: rgba(0,0,0,0.08); font-size: 11px; overflow-x: auto; margin: 6px 0; white-space: pre-wrap; }
+    .gem-msg .gem-md-link { color: #b23a6d; font-weight: 700; text-decoration: underline; }
+    .gem-msg .gem-md-table-wrap { overflow-x: auto; margin: 6px 0; }
+    .gem-msg .gem-md-table { border-collapse: collapse; font-size: 11px; }
+    .gem-msg .gem-md-table th, .gem-msg .gem-md-table td { border: 1px solid rgba(107,47,69,0.25); padding: 4px 6px; text-align: left; }
     .gem-chip-row {
       display: flex;
       gap: 6px;
@@ -524,17 +735,7 @@ function injectGeminiWidget() {
     else div.textContent = htmlOrText;
     messagesBox.appendChild(div);
     messagesBox.scrollTop = messagesBox.scrollHeight;
-    if (window.renderMathInElement && role === 'ai') {
-      try {
-        window.renderMathInElement(div, {
-          delimiters: [
-            { left: '$$', right: '$$', display: true },
-            { left: '$', right: '$', display: false }
-          ],
-          throwOnError: false
-        });
-      } catch {}
-    }
+    if (role === 'ai') renderMiniDtMath(div);
     return div;
   }
 
@@ -746,22 +947,14 @@ function injectGeminiWidget() {
       rafPending = true;
       requestAnimationFrame(() => {
         rafPending = false;
-        loadingBubble.textContent = streamedText;
+        loadingBubble.innerHTML = formatLiteMarkdown(streamedText);
         messagesBox.scrollTop = messagesBox.scrollHeight;
       });
     };
     try {
       const reply = await callGeminiAPI(text, attachCtxCheckbox.checked, onChunk);
       loadingBubble.innerHTML = formatLiteMarkdown(reply);
-      if (window.renderMathInElement) {
-        window.renderMathInElement(loadingBubble, {
-          delimiters: [
-            { left: '$$', right: '$$', display: true },
-            { left: '$', right: '$', display: false }
-          ],
-          throwOnError: false
-        });
-      }
+      await renderMiniDtMath(loadingBubble);
     } catch (err) {
       loadingBubble.textContent = `❌ Lỗi: ${err.message || err}`;
     } finally {
