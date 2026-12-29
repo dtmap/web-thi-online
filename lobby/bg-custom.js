@@ -17,21 +17,79 @@
     root.dataset.ready = '1';
     var zoneBtns = root.querySelectorAll('[data-bg-zone]');
     var preview = document.getElementById('dtg-bg-preview');
+    var previewWrap = document.getElementById('dtg-bg-preview-wrap');
+    var previewLabel = document.getElementById('dtg-bg-preview-label');
+    var previewToken = 0;
+    var defaultCache = {};
     var fileInput = document.getElementById('dtg-bg-file');
     var restoreBtn = document.getElementById('dtg-bg-restore');
     var status = document.getElementById('dtg-bg-status');
     var current = 'azota';
     function setStatus(t) { if (status) status.textContent = t || ''; }
+    function zoneName(id) {
+      return (ZONES.filter(function (z) { return z.id === id; })[0] || {}).name || id;
+    }
+    function showPreview(url, state, label) {
+      if (previewWrap) {
+        previewWrap.dataset.zone = current;
+        previewWrap.dataset.state = state;
+      }
+      if (previewLabel) previewLabel.textContent = label;
+      if (!preview) return;
+      if (url) {
+        preview.alt = label;
+        preview.src = url;
+        preview.hidden = false;
+      } else {
+        preview.alt = '';
+        preview.removeAttribute('src');
+        preview.hidden = true;
+      }
+    }
+    function loadDefault(id, token) {
+      if (defaultCache[id]) {
+        if (token === previewToken) showPreview(defaultCache[id], 'default', 'Ảnh mặc định · ' + zoneName(id));
+        return;
+      }
+      var mobile = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
+      var isAnatomy = id === 'anatomy';
+      var key = isAnatomy ? '__DTG_CHAR_SKULL'
+        : '__DTG_SCENE_' + id.toUpperCase() + (mobile ? '_M' : '');
+      if (window[key]) {
+        defaultCache[id] = window[key];
+        if (token === previewToken) showPreview(window[key], 'default', 'Ảnh mặc định · ' + zoneName(id));
+        return;
+      }
+      var sc = document.createElement('script');
+      sc.src = isAnatomy ? 'lobby/char-skull.js?v=5'
+        : 'lobby/scene-' + id + (mobile ? '-m' : '') + '.js?v=4';
+      sc.onload = function () {
+        var url = window[key] || '';
+        if (url) defaultCache[id] = url;
+        if (token !== previewToken) return;
+        showPreview(url, url ? 'default' : 'placeholder',
+          url ? 'Ảnh mặc định · ' + zoneName(id) : 'Ảnh mặc định · ' + zoneName(id));
+      };
+      sc.onerror = function () {
+        if (token === previewToken) {
+          showPreview('', 'placeholder', 'Ảnh mặc định · ' + zoneName(id));
+        }
+      };
+      document.head.appendChild(sc);
+    }
     function refresh() {
       zoneBtns.forEach(function (b) {
         var id = b.getAttribute('data-bg-zone');
         b.setAttribute('aria-pressed', id === current ? 'true' : 'false');
-        b.textContent = (ZONES.filter(function (z) { return z.id === id; })[0] || {}).name + (get(id) ? ' ●' : '');
+        b.textContent = zoneName(id) + (get(id) ? ' ●' : '');
       });
       var url = get(current);
-      if (preview) {
-        if (url) { preview.src = url; preview.hidden = false; }
-        else { preview.removeAttribute('src'); preview.hidden = true; }
+      var token = ++previewToken;
+      if (url) {
+        showPreview(url, 'custom', 'Ảnh của cậu · ' + zoneName(current));
+      } else {
+        showPreview('', 'loading', 'Ảnh mặc định · ' + zoneName(current));
+        loadDefault(current, token);
       }
       if (restoreBtn) restoreBtn.disabled = !url;
     }
@@ -73,13 +131,13 @@
         try { localStorage.setItem(PREFIX + current, dataUrl); }
         catch (_) { setStatus('Ảnh vẫn quá lớn cho bộ nhớ trình duyệt, thử ảnh nhỏ hơn nhé.'); return; }
         refresh(); notify(current);
-        setStatus('Đã đổi ảnh nền ' + current + ', lưu trên máy này.');
+        setStatus('Đã đổi ảnh nền ' + zoneName(current) + ', lưu trên máy này.');
       }).catch(function () { setStatus('Không đọc được ảnh này, thử file khác nhé.'); });
     });
     if (restoreBtn) restoreBtn.addEventListener('click', function () {
       try { localStorage.removeItem(PREFIX + current); } catch (_) {}
       refresh(); notify(current);
-      setStatus('Đã khôi phục ảnh nền mặc định.');
+      setStatus('Đã khôi phục ảnh mặc định · ' + zoneName(current) + '.');
     });
     refresh();
   }

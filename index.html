@@ -61,7 +61,7 @@
   <!-- Màn đăng nhập Ghibli: ảnh thật toàn màn hình + thẻ kính mờ giấy kem -->
   <link rel="stylesheet" href="./auth/login.css?v=2">
   <link rel="stylesheet" href="./decor/pinterest.css?v=4">
-  <link rel="stylesheet" href="./polish.css?v=1">
+  <link rel="stylesheet" href="./polish.css?v=2">
   <script>
     try {
       var _p = localStorage.getItem('dtgetsinh_theme_preset_v1');
@@ -173,7 +173,10 @@
           <button type="button" data-bg-zone="nihongo" aria-pressed="false" class="dtg-bg-zone liquid-pill py-1.5 px-1 rounded-xl text-[11px] font-bold text-center text-crisp">Nihongo</button>
           <button type="button" data-bg-zone="anatomy" aria-pressed="false" class="dtg-bg-zone liquid-pill py-1.5 px-1 rounded-xl text-[11px] font-bold text-center text-crisp">Giải phẫu</button>
         </div>
-        <img id="dtg-bg-preview" class="dtg-bg-preview" alt="Xem trước ảnh nền đã chọn" hidden>
+        <div id="dtg-bg-preview-wrap" class="dtg-bg-preview-wrap" data-state="default">
+          <img id="dtg-bg-preview" class="dtg-bg-preview" alt="" hidden>
+          <span id="dtg-bg-preview-label" class="dtg-bg-preview-label">Ảnh mặc định · Azota</span>
+        </div>
         <div class="flex gap-1.5">
           <label class="liquid-pill flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold text-center text-crisp cursor-pointer">
             Chọn ảnh từ máy
@@ -793,7 +796,7 @@
   
   <script type="module" src="./app-shell/app-shell.js?v=4"></script>
   <script src="./auth/login.js?v=2" defer></script>
-  <script src="./lobby/bg-custom.js?v=1" defer></script>
+  <script src="./lobby/bg-custom.js?v=2" defer></script>
   <script src="./lobby/lobby.js?v=26" defer></script>
   <script src="./decor/hero.js?v=1" defer></script>
   

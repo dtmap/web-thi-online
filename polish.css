@@ -34,9 +34,22 @@
   }
   #global-settings-panel .panel-glass { border-radius: var(--dtg-radius-m); }
   /* Ảnh nền tự chọn: xem trước + trạng thái */
+  .dtg-bg-preview-wrap {
+    position: relative; width: 100%; height: 92px; overflow: hidden;
+    border-radius: var(--dtg-radius-s); border: 1px solid rgba(255,255,255,.35);
+    background: linear-gradient(135deg, #f3e3c8, #b06a3b);
+  }
+  .dtg-bg-preview-wrap[data-zone="quiz"] { background: linear-gradient(135deg, #eaf2df, #7fb069); }
+  .dtg-bg-preview-wrap[data-zone="nihongo"] { background: linear-gradient(135deg, #e8f0e4, #2e7d6b); }
+  .dtg-bg-preview-wrap[data-zone="anatomy"] { background: linear-gradient(135deg, #93a7b4, #54687a); }
   .dtg-bg-preview {
-    width: 100%; height: 92px; object-fit: cover; border-radius: var(--dtg-radius-s);
-    border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); display: block;
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .dtg-bg-preview[hidden] { display: none !important; }
+  .dtg-bg-preview-label {
+    position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 999px;
+    background: rgba(62,52,40,.58); color: #fff7ea; font-size: 10px; font-weight: 700;
+    line-height: 1.35; pointer-events: none;
   }
   .dtg-bg-zone[aria-pressed="true"] {
     box-shadow: inset 0 0 0 2px rgba(255,255,255,.85), var(--dtg-shadow-soft);
