@@ -788,7 +788,115 @@ const VI_TO_EN_EXACT = {
 "⏳ đang chuyển...": "⏳ Switching...",
 "✅ Đã lưu trên máy này (chưa đồng bộ được lên cloud).": "✅ Saved on this device (cloud sync unavailable).",
 "Đã sao chép link làm bài!": "Exam link copied!",
-"Copy link gửi cho người khác cùng làm": "Copy the link to share this exam"
+"Copy link gửi cho người khác cùng làm": "Copy the link to share this exam",
+
+// Sót EN 29/12: tiêu đề sảnh tách bởi <br> nên từng mảnh là text node riêng
+"Thư viện": "Library",
+"Đồng hoa": "Flower Field",
+"Gác mái": "Attic",
+"Phòng": "Room",
+"Xương": "Bone",
+"Khu vực": "Study",
+"học tập": "Spaces",
+"Thư viện cổ kính": "The Old Library",
+"Khu vườn tự nhiên": "The Natural Garden",
+"Phòng gác mái": "The Attic Room",
+"Phòng xương": "The Bone Room",
+"KHÔNG GIAN 01 / 04": "SPACE 01 / 04",
+"KHÔNG GIAN 02 / 04": "SPACE 02 / 04",
+"KHÔNG GIAN 03 / 04": "SPACE 03 / 04",
+"KHÔNG GIAN 04 / 04": "SPACE 04 / 04",
+"toshokan · thư viện": "toshokan · library",
+"niwa · khu vườn": "niwa · garden",
+"yaneura-beya · phòng gác mái": "yaneura-beya · attic room",
+"kaibou · giải phẫu": "kaibou · anatomy",
+"Soạn đề từ Word, PDF, Markdown và file text": "Create exams from Word, PDF, Markdown and text files",
+"Làm bài luyện tập hoặc thi thật có chấm điểm": "Practice or take graded timed exams",
+"Câu sai vào sổ tay và được hẹn ôn đúng lúc": "Missed questions go to your notebook and return for review",
+"Bấm xương xem mốc và ghi chú lâm sàng": "Tap a bone for landmarks and clinical notes",
+"Chat với dev": "Chat with dev",
+"Mở trợ lý AI": "Open AI assistant",
+"Hỏi trợ lý AI": "Ask the AI assistant",
+"Trợ lý AI": "AI assistant",
+"Sảnh chọn không gian học": "Study space lobby",
+"Không gian học": "Study spaces",
+"Hồ sơ cá nhân & thành tích": "Profile & achievements",
+"dtgetSinh ✿ đồ kì đố ki": "dtgetSinh ✿ study companion",
+
+// Azota: hero, tìm/sắp xếp/lọc, thẻ đề
+"図書館 · Không gian Azota": "図書館 · Azota Workspace",
+"Học tiếp đi,": "Keep studying,",
+"tớ ở đây.": "I am right here.",
+"Soạn đề, làm bài có lời giải, câu sai tự vào sổ tay và được hẹn ôn đúng lúc sắp quên.": "Create exams, study with solutions, and let missed questions return to your notebook just before you forget them.",
+"Làm mới danh sách": "Refresh list",
+"🔍 Tìm theo tên đề hoặc môn học...": "🔍 Search by exam title or subject...",
+"Tìm theo tên đề hoặc môn học...": "Search by exam title or subject...",
+"Xóa từ khóa tìm kiếm": "Clear search",
+"Sắp xếp đề": "Sort exams",
+"Lọc theo trạng thái": "Filter by status",
+"Chưa làm trước": "Unattempted first",
+"Điểm cao nhất": "Highest score",
+"Vào làm bài": "Start exam",
+"🚀 Vào làm bài": "🚀 Start exam",
+"Chuyển ngăn": "Move folder",
+"📂 Chuyển ngăn": "📂 Move folder",
+"Sửa đề": "Edit exam",
+"✏️ Sửa đề": "✏️ Edit exam",
+"🗑️ Xóa đề": "🗑️ Delete exam",
+"✕ Xóa từ khóa": "✕ Clear search",
+"Xóa thư mục?": "Delete folder?",
+"Xóa luôn": "Delete",
+"Giữ lại": "Keep",
+"Lỗi xóa thư mục": "Could not delete folder",
+"Không thể giữ thư mục": "Could not keep folder",
+"Chuyển ngăn thư mục": "Move to folder",
+"🔍 Tìm nội dung câu sai, đáp án hoặc giải thích...": "🔍 Search missed questions, answers or explanations...",
+"Đang tải danh sách câu sai...": "Loading missed questions...",
+"⏳ Đang tải danh sách đề thi...": "⏳ Loading exams...",
+
+// Quiz: hero, thư viện từ, chọn học phần/unit, thẻ
+"庭 · Không gian Quiz": "庭 · Quiz Workspace",
+"Từ vựng chuyên ngành,": "Specialist vocabulary,",
+"nhớ lâu từng thẻ.": "remembered card by card.",
+"Flashcard, Learn, Spell, Match, Random và Block Blast. Từ khó tự được hẹn ôn lại đúng lúc sắp quên.": "Flashcard, Learn, Spell, Match, Random and Block Blast. Hard words return for review just before you forget them.",
+"🧠 Từ vựng & Phản xạ": "🧠 Vocabulary & Recall",
+"Từ vựng & Phản xạ": "Vocabulary & Recall",
+"⚡ Chế độ luyện tập": "⚡ Practice Modes",
+"Chế độ luyện tập": "Practice Modes",
+"List từ (": "Word list (",
+") ▾": ") ▾",
+"🔍 Tìm từ, nghĩa, IPA hoặc ghi chú...": "🔍 Search words, meanings, IPA or notes...",
+"🔍 Tìm unit...": "🔍 Search units...",
+"Tìm unit...": "Search units...",
+"+ Tạo nhóm": "+ Create group",
+"Tạo nhóm": "Create group",
+"🛠️ Công cụ": "🛠️ Tools",
+"Công cụ": "Tools",
+"✓ Xong quản lý": "✓ Done managing",
+"✓ Xong": "✓ Done",
+"Nhập từ file / AI": "Import from File / AI",
+"✕ Thoát chọn": "✕ Exit selection",
+"Thoát chọn": "Exit selection",
+"Huỷ": "Cancel",
+"Sửa từ này": "Edit this word",
+"Gắn sao": "Star",
+"Lên": "Move up",
+"Xuống": "Move down",
+"Xoá nhóm": "Delete group",
+"Không có unit nào khớp.": "No matching units.",
+"Hongg tìm thấy Unit khớp.": "No matching Units found.",
+"Đang bật": "Enabled",
+"Chọn học phần": "Choose a unit",
+"Chọn học phần (xổ danh sách)": "Choose a unit (expand list)",
+"① Chọn học phần (xổ danh sách)": "① Choose a unit (expand list)",
+"② Chọn từ": "② Choose words",
+"Chưa chọn học phần nào (bấm để xổ)": "No unit selected (click to expand)",
+"Chưa có học phần nào": "No units yet",
+"Tìm nhanh học phần...": "Quick search units...",
+"hongg có từ nào ở đây. Bấm \"🛠️ Công cụ\" → \"📂 Nhập từ file / AI\" hoặc \"Quản lý\" để thêm mới nhenn. ✦ ݁˖.": "No words here yet. Tap \"🛠️ Tools\" → \"📂 Import from File / AI\" or \"Manage\" to add some. ✦ ݁˖.",
+"Hãy bấm gắn sao ⭐ ở danh sách từ vựng hoặc luyện tập để hệ thống lọc từ chưa thuộc nhé.": "Star words ⭐ in the vocabulary list or during practice so the system can filter words you have not mastered yet.",
+"Được thêm thủ công": "Added manually",
+"VD: HỆ XƯƠNG hoặc UNIT 20 DIABETES": "e.g. SKELETAL SYSTEM or UNIT 20 DIABETES"
 };
 
 // Mẫu regex dịch các chuỗi có số/biến động khi ở chế độ EN
@@ -813,6 +921,8 @@ const VI_TO_EN_PATTERNS = [
   [/^(\d+) lượt\/ngày$/i, "$1 sessions/day"],
   [/^Còn (\d+) EXP lên (.+)$/i, "$1 EXP left to reach $2"],
 
+  [/^Khu trước:\s*Giải phẫu 3D$/i, "Previous space: 3D Anatomy"],
+  [/^Khu sau:\s*Giải phẫu 3D$/i, "Next space: 3D Anatomy"],
   [/^Khu trước:\s*(.+)$/i, "Previous space: $1"],
   [/^Khu sau:\s*(.+)$/i, "Next space: $1"],
   [/^Ảnh mặc định · (.+)$/i, "Default image · $1"],
@@ -834,6 +944,20 @@ const VI_TO_EN_PATTERNS = [
   [/^Cấp (\d+)$/i, "Level $1"],
   [/^Chuỗi (\d+) ngày$/i, "$1-day streak"],
   [/^Mục tiêu ngày:\s*(\d+)\/(\d+)$/i, "Daily goal: $1/$2"],
+  [/^Từ của tuii • Tất cả$/i, "My Words • All"],
+  [/^Từ gắn sao \((\d+)\)$/i, "Starred words ($1)"],
+  [/^Đã thuộc (\d+)\/(\d+) từ \((\d+)%\) • ⭐ (\d+) gắn sao$/i, "Mastered $1/$2 words ($3%) • ⭐ $4 starred"],
+  [/^🔥 (\d+) ngày$/i, "🔥 $1-day streak"],
+  [/^Đang hiện (\d+)\/(\d+) từ cho nhẹ máy — gõ tìm kiếm để lọc tiếp nha\.$/i, "Showing $1/$2 words to keep things light — search to filter further."],
+  [/^☑ Chọn tất cả \((\d+)\)$/i, "☑ Select all ($1)"],
+  [/^🗑️ Xoá \((\d+)\)$/i, "🗑️ Delete ($1)"],
+  [/^Đang bật (\d+)\/(\d+)$/i, "Enabled $1/$2"],
+  [/^Tất cả học phần \((\d+)\)$/i, "All Units ($1)"],
+  [/^(.+) \+ (\d+) Unit khác$/i, "$1 + $2 more Units"],
+  [/^(.+) \+ (\d+) học phần khác$/i, "$1 + $2 more units"],
+  [/^Chế độ (.+) cần ít nhất (\d+) từ, hãy chọn thêm Unit nha cậu!$/i, "$1 mode needs at least $2 words — choose more Units!"],
+  [/^Không tìm thấy đề nào khớp “(.+)”\.$/i, "No exams match “$1”."],
+  [/^Xóa thư mục (.+)$/i, "Delete folder $1"],
 ];
 
 function translateTextViToEn(raw) {
@@ -852,6 +976,19 @@ function translateTextViToEn(raw) {
       const leading = raw.match(/^\s*/)?.[0] || '';
       const trailing = raw.match(/\s*$/)?.[0] || '';
       return leading + trimmed.replace(re, rep) + trailing;
+    }
+  }
+
+  // Chuỗi render động hay ghép emoji/ký hiệu ở đầu (📂 Tất cả đề, 🚀 Vào làm bài):
+  // tách tiền tố, dịch phần chữ theo từ điển/pattern rồi gắn lại.
+  const prefixMatch = trimmed.match(/^([^\p{L}\p{N}]+?)(\p{L}.*)$/u);
+  if (prefixMatch) {
+    const [, prefix, rest] = prefixMatch;
+    const translatedRest = translateTextViToEn(rest);
+    if (translatedRest !== rest) {
+      const leading = raw.match(/^\s*/)?.[0] || '';
+      const trailing = raw.match(/\s*$/)?.[0] || '';
+      return leading + prefix + translatedRest + trailing;
     }
   }
   return raw;
@@ -899,6 +1036,13 @@ function processNodeTree(rootNode, lang) {
       }
       if (!(attr in saved)) {
         saved[attr] = rootNode.getAttribute(attr);
+      }
+      // App tự đổi title/aria-label động (vd mũi tên sảnh): giá trị hiện tại
+      // không còn là bản gốc VI hay bản EN của nó thì lấy làm gốc mới,
+      // tránh observer kéo ngược về nhãn khu cũ.
+      const currentVal = rootNode.getAttribute(attr);
+      if (currentVal !== saved[attr] && currentVal !== translateTextViToEn(saved[attr])) {
+        saved[attr] = currentVal;
       }
       const baseVal = saved[attr];
       const nextVal = lang === 'en' ? translateTextViToEn(baseVal) : baseVal;
