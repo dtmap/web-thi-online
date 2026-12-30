@@ -1,4 +1,3 @@
-import { getDueReviews } from '../../study-core.js';
 import {
   quizItems,
   customFolders,
@@ -36,22 +35,6 @@ import { toggleStarItem } from './library.js';
 // mastery cũ vẫn giữ nguyên, chỉ tự nâng 0 -> 1 khi đã lật xem đáp án rồi chuyển thẻ.
 let fcPath = [];
 let fcView = 'picker'; // picker | study
-let fcSessionSize = 20; // 10 | 20 | 0 = tất cả
-let fcSessionIds = null;
-
-function pickSessionDeck(path = fcPath) {
-  const all = buildPathDeck(path);
-  if (!fcSessionSize || all.length <= fcSessionSize) { fcSessionIds = null; return all; }
-  const dueIds = new Set(getDueReviews('word').map(e => String(e.id).replace(/^word:/, '')));
-  const sorted = [...all].sort((a, b) => {
-    const score = it => (dueIds.has(it.id) ? 100 : 0) + (starredIds.has(it.id) ? 20 : 0) + (2 - (it.mastery || 0)) * 10;
-    return score(b) - score(a);
-  });
-  const picked = sorted.slice(0, fcSessionSize);
-  fcSessionIds = new Set(picked.map(it => it.id));
-  return picked;
-}
-
 const FLIP_MS = 420;
 let fcSceneUrl = '';
 let fcSceneLoading = false;
@@ -118,7 +101,7 @@ function getViewDeck() { return fcDeck; }
 function beginStudy(path, focusCardId = null) {
   fcPath = [...path];
   fcView = 'study';
-  setFcDeck(pickSessionDeck(fcPath));
+  setFcDeck(buildPathDeck(fcPath));
   setFcIndex(0);
   if (focusCardId) {
     const i = fcDeck.findIndex(it => it.id === focusCardId);
@@ -175,16 +158,11 @@ function renderFolderPicker(stage, statusEl) {
           ${fcPath.length>1?`<p>${escapeHtml(fcPath.slice(0,-1).join(' · '))}</p>`:fcPath.length?'':'<p>Tất cả thẻ</p>'}
         </div>
         <div class="fc-banner-actions">
-          <select id="fc-session-size" aria-label="Số thẻ mỗi phiên">
-            <option value="10" ${fcSessionSize === 10 ? 'selected' : ''}>10 thẻ</option>
-            <option value="20" ${fcSessionSize === 20 ? 'selected' : ''}>20 thẻ</option>
-            <option value="0" ${fcSessionSize === 0 ? 'selected' : ''}>Tất cả</option>
-          </select>
           <button type="button" id="fc-learn-all" ${cards.length ? '' : 'disabled'}>Học toàn bộ →</button>
           <button type="button" id="fc-exit-card" aria-label="Thoát flashcard">✕</button>
         </div>
       </div>
-      <div class="fc-folder-grid">${folderHtml}</div>
+      <div class="fc-folder-grid${children.length && children.length <= 4 ? ' fc-grid-few' : ''}">${folderHtml}</div>
     </section>
   </div>`;
 
@@ -204,7 +182,6 @@ function renderFolderPicker(stage, statusEl) {
     if (f?.count) beginStudy(f.path);
   });
   stage.querySelectorAll('[data-fc-card]').forEach(btn => btn.onclick = () => beginStudy(fcPath, btn.dataset.fcCard));
-  document.getElementById('fc-session-size').onchange = e => { fcSessionSize = parseInt(e.target.value, 10) || 0; };
   document.getElementById('fc-learn-all').onclick = () => { if (cards.length) beginStudy(fcPath); };
   document.getElementById('fc-exit-card').onclick = () => returnToLibrary();
 }
@@ -217,7 +194,7 @@ export function renderFlashcardMode() {
   if (fcView === 'picker') { renderFolderPicker(stage, statusEl); return; }
   // Đồng bộ lại deck nếu số thẻ trong folder đã đổi (thêm/xóa từ)
   const freshAll = buildPathDeck(fcPath);
-  const fresh = fcSessionIds ? freshAll.filter(it => fcSessionIds.has(it.id)) : freshAll;
+  const fresh = freshAll;
   if (fcDeck.length !== fresh.length || fcDeck.some(it => !quizItems.includes(it))) {
     const order = new Map(fcDeck.map((it, i) => [it.id, i]));
     setFcDeck([...fresh].sort((x, y) => (order.get(x.id) ?? 1e9) - (order.get(y.id) ?? 1e9)));
@@ -243,21 +220,11 @@ export function renderFlashcardMode() {
       <div class="fc-study-head">
         <button type="button" id="fc-back-folders" class="fc-head-btn">← Folder</button>
         <div class="fc-study-title"><b>${escapeHtml(fcPath.length ? fcPath[fcPath.length - 1] : 'Tất cả thẻ')}</b><span>${escapeHtml(pathLabel(fcPath))}</span></div>
-        <select id="fc-session-size" aria-label="Số thẻ mỗi phiên">
-          <option value="10" ${fcSessionSize === 10 ? 'selected' : ''}>10</option>
-          <option value="20" ${fcSessionSize === 20 ? 'selected' : ''}>20</option>
-          <option value="0" ${fcSessionSize === 0 ? 'selected' : ''}>Tất cả</option>
-        </select>
         <button type="button" id="fc-shuffle-btn" title="Trộn thẻ" aria-label="Trộn thẻ" class="fc-head-btn">trộn</button>
         <button type="button" id="fc-exit-card" title="Thoát flashcard" aria-label="Thoát flashcard" class="fc-icon-btn">✕</button>
       </div>`;
 
   const bindHeader = () => {
-    document.getElementById('fc-session-size').onchange = (e) => {
-      fcSessionSize = parseInt(e.target.value, 10) || 0;
-      setFcDeck(pickSessionDeck(fcPath));
-      setFcIndex(0); setFcFlipped(false); triggerQuizRender();
-    };
     document.getElementById('fc-back-folders').onclick = () => { fcView = 'picker'; setFcFlipped(false); triggerQuizRender(); };
     document.getElementById('fc-exit-card').onclick = () => returnToLibrary();
     document.getElementById('fc-shuffle-btn').onclick = () => {

@@ -587,3 +587,52 @@ html body #quiz-mode-container:has(.fc-ghibli) #quiz-workspace,
 @media(max-width:820px){#fc-learn-all{flex:none}}
 .fc-card-row{flex-direction:row}
 .fc-ghibli .fc-progress-row{display:flex}
+
+/* Lấp đầy màn hình, cân khoảng trống: chương/mục lục/thẻ trải hết chiều cao còn lại.
+   Không thêm khung, không blur/shadow mới. */
+.fc-picker,.fc-study{padding:clamp(16px,2.6vh,28px) clamp(20px,3.6vw,52px)}
+.fc-banner{align-items:flex-end;padding-bottom:4px}
+.fc-banner h3{font-size:clamp(2.4rem,4.6vw,4rem);margin-top:8px}
+.fc-banner-actions{padding-top:0;padding-bottom:8px}
+.fc-folder-grid{
+  flex:1 1 auto;min-height:0;align-content:stretch;
+  grid-auto-rows:minmax(204px,1fr);
+  gap:clamp(16px,2.2vw,30px);padding:20px 2px 8px;
+}
+.fc-folder-card{display:flex;flex-direction:column;min-height:0}
+.fc-folder-card:nth-child(3n+2){margin-top:18px}
+.fc-folder-card:nth-child(4n+3){margin-top:0}
+.fc-folder-open{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.fc-folder-art{flex:1 1 auto;height:auto;min-height:148px}
+.fc-folder-card:nth-child(5n+1) .fc-folder-art,
+.fc-folder-card:nth-child(3n) .fc-folder-art{height:auto}
+.fc-paper-label{flex:0 0 auto}
+.fc-folder-learn{flex:0 0 auto;margin-top:10px}
+.fc-folder-grid:has(.fc-card-list),
+.fc-folder-grid:has(.fc-folder-empty){grid-auto-rows:minmax(0,1fr)}
+.fc-card-list{height:100%;min-height:0;align-content:space-between;padding:10px 2px 6px}
+.fc-folder-empty{align-self:center}
+.fc-study-head{margin-bottom:2px}
+.fc-ghibli .fc-progress-row{margin:2px 0 12px}
+.fc-ghibli .fc-study-layout{min-height:0}
+.fc-ghibli .fc-side-names{justify-content:flex-start}
+.fc-ghibli .fc-side-names>:first-child{margin-top:auto}
+.fc-ghibli .fc-side-names>:last-child{margin-bottom:auto}
+.fc-ghibli .fc-nav-row{margin-top:12px}
+@media(max-width:820px){
+  .fc-picker,.fc-study{padding:14px 16px}
+  .fc-banner{align-items:flex-start}
+  .fc-banner h3{font-size:2.2rem}
+  .fc-folder-grid{grid-auto-rows:minmax(176px,1fr);gap:16px 14px;padding-top:16px}
+  .fc-folder-card:nth-child(even){margin-top:14px}
+  .fc-folder-art{min-height:104px}
+  .fc-card-list{padding-top:6px}
+  .fc-ghibli .fc-side-names>:first-child{margin-top:0}
+  .fc-ghibli .fc-side-names>:last-child{margin-bottom:0}
+}
+/* Ít chương: ô cao vừa mắt và căn giữa khoảng còn lại, không kéo thành cột trống. */
+.fc-folder-grid.fc-grid-few{grid-auto-rows:minmax(240px,54dvh);align-content:center}
+@media(max-width:820px){.fc-folder-grid.fc-grid-few{grid-auto-rows:minmax(190px,40dvh)}}
+/* Ẩn thanh cuộn cho gọn mắt, vẫn cuộn chuột/chạm/phím bình thường. */
+.fc-folder-grid,.fc-card-list,.fc-ghibli .fc-side-names{scrollbar-width:none;-ms-overflow-style:none}
+.fc-folder-grid::-webkit-scrollbar,.fc-card-list::-webkit-scrollbar,.fc-ghibli .fc-side-names::-webkit-scrollbar{width:0;height:0;display:none}
