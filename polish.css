@@ -1065,3 +1065,8 @@ html body #quiz-mode-container:has(.fc-ghibli) #quiz-workspace,
   .fc-ghibli.fc-study .fc-face::before{width:92px;height:22px;top:8px}
 }
 
+
+/* Nghe/sao trên thẻ: thẻ đứng yên, không lật/trượt vì hiệu ứng nhấn. */
+#fc-card-stage:has(.fc-speak-btn:active, .fc-star-btn:active),
+#fc-card-stage .fc-speak-btn:active,
+#fc-card-stage .fc-star-btn:active{transform:none!important}

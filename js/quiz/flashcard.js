@@ -29,7 +29,7 @@ import {
   triggerQuizRender,
   triggerSubTabSync
 } from './state.js';
-import { toggleStarItem } from './library.js';
+import { toggleStarItem } from './library.js?v=20261230f15';
 
 // Unit đang học ('ALL' hoặc tên unit). Không lọc/chấm mức trên màn thẻ:
 // mastery cũ vẫn giữ nguyên, chỉ tự nâng 0 -> 1 khi đã lật xem đáp án rồi chuyển thẻ.
@@ -422,8 +422,12 @@ export function renderFlashcardMode() {
     }
   });
   cardStage.addEventListener('pointercancel', () => { swipeStart = null; });
-  cardStage.onclick = () => { if (Date.now() >= suppressFlipUntil) flipCard(); };
+  cardStage.onclick = (e) => {
+    if (e.target.closest('.fc-star-btn, .fc-speak-btn')) return;
+    if (Date.now() >= suppressFlipUntil) flipCard();
+  };
   cardStage.onkeydown = (e) => {
+    if (e.target.closest('.fc-star-btn, .fc-speak-btn')) return;
     if (e.key === 'Enter') { e.preventDefault(); flipCard(); }
   };
   document.getElementById('fc-prev-btn').onclick = goPrev;

@@ -46,12 +46,12 @@ import {
   renderLibraryView,
   registerLibraryHooks,
   syncFoldersFromExams
-} from './library.js';
+} from './library.js?v=20261230f15';
 
 import {
   startFlashcardMode,
   renderFlashcardMode
-} from './flashcard.js?v=20261230f14';
+} from './flashcard.js?v=20261230f15';
 
 import {
   startLearnMode,

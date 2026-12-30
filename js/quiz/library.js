@@ -239,6 +239,14 @@ export function toggleStarItem(id) {
     updateStarButtonsInPlace(id, nowStarred);
     return;
   }
+  if (currentQuizTab === 'flashcard') {
+    document.querySelectorAll('.fc-star-btn').forEach(btn => {
+      btn.textContent = nowStarred ? '★' : '☆';
+      btn.classList.toggle('is-starred', nowStarred);
+      btn.setAttribute('aria-pressed', String(nowStarred));
+    });
+    return;
+  }
   triggerQuizRender();
 }
 
