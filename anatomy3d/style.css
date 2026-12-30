@@ -159,3 +159,10 @@ main.catalog{width:100%;max-width:none;margin:0;padding:22px clamp(16px,3.5vw,56
 }
 
 main.catalog{display:block}
+
+/* Gọn chữ catalog (30/12): thẻ thấp hơn, ít chữ */
+.catalog .stage{height:170px}
+.catalog .card{gap:6px;padding:12px 12px 14px}
+.catalog .card h2{font-size:19px;margin-top:2px}
+.deck-list li{padding:6px 10px}
+@media(max-width:640px){.catalog .stage{height:150px}}

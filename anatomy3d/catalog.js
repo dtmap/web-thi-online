@@ -12,21 +12,20 @@ function render(q = '') {
     if (nq && !nq.split(' ').every((t) => hay.includes(t))) continue;
     const card = document.createElement('article');
     card.className = 'card' + (r.status === 'ready' ? ' ready' : '');
-    const topics = (r.topics || []).map((t) => `<li>${t}</li>`).join('');
+    const all = r.topics || []; const topics = all.slice(0, 3).map((t) => `<li>${t}</li>`).join('') + (all.length > 3 ? `<li>+${all.length - 3}</li>` : '');
     const thumb = THUMBS[r.id]
       ? `<img class="card-thumb" src="${THUMBS[r.id]}" alt="" loading="lazy">`
       : `<span class="card-thumb-empty" aria-hidden="true">Đang dựng</span>`;
     card.innerHTML = `
-    <div class="stage">${thumb}<span class="stage-en">${r.nameEn}</span></div>
+    <div class="stage">${thumb}</div>
     <h2>${r.nameVi}</h2>
-    <p>${r.description}</p>
     <ul class="chips">${topics}</ul>
     ${r.status === 'ready'
-      ? `<a class="open" href="${r.href}">Mở mô hình 3D →</a>`
-      : '<span class="soon">Đang dựng — chưa mở</span>'}`;
+      ? `<a class="open" href="${r.href}">Mở 3D →</a>`
+      : '<span class="soon">Đang dựng</span>'}`;
     grid.appendChild(card);
   }
-  if (!grid.children.length) grid.innerHTML = '<p class="muted">Không thấy vùng/hệ khớp tìm kiếm.</p>';
+  if (!grid.children.length) grid.innerHTML = '<p class="muted">Không thấy vùng khớp.</p>';
 }
 try {
   const data = await fetch('./regions.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });

@@ -12,19 +12,19 @@ function render(q = '') {
     if (nq && !nq.split(' ').every((t) => hay.includes(t))) continue;
     const card = document.createElement('article');
     card.className = 'card folder';
-    const decks = (r.topics || []).map((t) => `<li><span class="deck-name">${t}</span><span class="deck-state">Sắp mở</span></li>`).join('');
+    const all = r.topics || []; const decks = all.slice(0, 3).map((t) => `<li><span class="deck-name">${t}</span><span class="deck-state">Sắp mở</span></li>`).join('') + (all.length > 3 ? `<li><span class="deck-name">+${all.length - 3} bộ nữa</span></li>` : '');
     const thumb = THUMBS[r.id]
       ? `<img class="card-thumb" src="${THUMBS[r.id]}" alt="" loading="lazy">`
       : `<span class="card-thumb-empty" aria-hidden="true">Đang dựng</span>`;
     card.innerHTML = `
-    <div class="stage">${thumb}<span class="stage-en">${r.nameEn}</span></div>
+    <div class="stage">${thumb}</div>
     <h2>${r.nameVi}</h2>
     <ul class="deck-list">${decks}</ul>
-    <span class="soon">Flashcard sắp mở — chưa có thẻ</span>
-    ${r.status === 'ready' ? `<a class="open" href="../${r.href.replace('./', '')}">Học mô hình 3D trước →</a>` : ''}`;
+    <span class="soon">Sắp mở</span>
+    ${r.status === 'ready' ? `<a class="open" href="../${r.href.replace('./', '')}">Học 3D →</a>` : ''}`;
     grid.appendChild(card);
   }
-  if (!grid.children.length) grid.innerHTML = '<p class="muted">Không thấy vùng/chủ đề khớp tìm kiếm.</p>';
+  if (!grid.children.length) grid.innerHTML = '<p class="muted">Không thấy vùng khớp.</p>';
 }
 try {
   const data = await fetch('../regions.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });

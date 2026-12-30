@@ -632,6 +632,13 @@ const VI_TO_EN_EXACT = {
 "Xương khớp và các hệ cơ quan đã mở theo vùng/hệ. Hệ chưa tách sạch ghi Đang dựng, không nút chết.": "Bones, joints and organ systems are open by region/system. Systems without clean models are marked In progress, with no dead buttons.",
 "Tìm vùng, hệ, cấu trúc… (không dấu)": "Search regions, systems, structures…",
 "Chọn vùng học": "Choose a region",
+"Chọn vùng": "Choose a region",
+"Tìm vùng…": "Search regions…",
+"Mở 3D →": "Open 3D →",
+"Bộ thẻ theo vùng": "Decks by region",
+"Học 3D →": "Study 3D →",
+"Không thấy vùng khớp.": "No matching region.",
+
 "Mô hình 3D": "3D Models",
 "Mở mô hình 3D →": "Open 3D model →",
 "Flashcard Giải phẫu": "Anatomy Flashcards",
