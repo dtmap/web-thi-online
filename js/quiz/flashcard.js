@@ -138,32 +138,29 @@ function renderFolderPicker(stage, statusEl) {
   const starred = cards.filter(it => starredIds.has(it.id)).length;
   const crumbs = [`<button type="button" class="fc-crumb ${fcPath.length ? '' : 'is-current'}" data-fc-crumb="-1">Flashcard</button>`]
     .concat(fcPath.map((seg, i) => `<span aria-hidden="true">›</span><button type="button" class="fc-crumb ${i === fcPath.length - 1 ? 'is-current' : ''}" data-fc-crumb="${i}">${escapeHtml(seg)}</button>`)).join('');
-  const rootHtml = [`<button type="button" class="fc-rail-btn ${fcPath.length ? '' : 'is-active'}" data-fc-root="-1"><span>✦</span>Tất cả</button>`]
-    .concat(roots.map((r, i) => `<button type="button" class="fc-rail-btn ${fcPath[0] === r.name ? 'is-active' : ''}" data-fc-root="${i}"><span>${String(i + 1).padStart(2, '0')}</span>${escapeHtml(r.name)}</button>`)).join('');
+  const hueOf = name => [...name].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
   const folderHtml = children.length ? children.map((f, i) => `
     <article class="fc-folder-card">
       <button type="button" class="fc-folder-open" data-fc-open="${i}" aria-label="Mở ${escapeHtml(f.name)}">
-        <span class="fc-folder-art">${f.image ? `<img src="${escapeHtml(f.image)}" alt="" loading="lazy">` : `<span class="fc-folder-moon">☾</span><span class="fc-folder-initial">${escapeHtml(f.name.slice(0, 1).toUpperCase())}</span>`}</span>
-        <span class="fc-folder-index">${String(i + 1).padStart(2, '0')}</span>
+        <span class="fc-folder-art" style="--fc-hue:${hueOf(f.name)}">${f.image ? `<img src="${escapeHtml(f.image)}" alt="" loading="lazy">` : `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M4 12a6 6 0 0 1 6-6h14l6 8h24a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="currentColor" opacity=".92"/><path d="M4 20h56v20a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#fff3d6" opacity=".28"/></svg>`}</span>
         <span class="fc-folder-name">${escapeHtml(f.name)}</span>
         <span class="fc-folder-count">${f.count} thẻ</span>
       </button>
       <button type="button" class="fc-folder-learn" data-fc-learn="${i}" ${f.count ? '' : 'disabled'}>Học bộ này →</button>
     </article>`).join('')
-    : `<div class="fc-folder-empty"><div class="fc-folder-moon">☾</div><p>${cards.length ? 'Folder này không có folder con.' : 'Chưa có thẻ trong folder này.'}</p><span>Thêm hoặc sửa thẻ ở danh sách Quiz, đặt chủ đề theo dạng Vùng · Chủ đề · Folder con.</span></div>`;
+    : cards.length ? `<div class="fc-card-list">${cards.slice(0,60).map(c=>`<button type="button" class="fc-card-row" data-fc-card="${escapeHtml(c.id)}"><b>${escapeHtml(c.front)}</b><span>${escapeHtml(c.back)}</span></button>`).join('')}${cards.length>60?`<p class="fc-card-more">Còn ${cards.length-60} thẻ nữa — bấm Học toàn bộ để học hết.</p>`:''}</div>`
+    : `<div class="fc-folder-empty"><p>Chưa có thẻ trong folder này.</p><span>Thêm thẻ ở danh sách Quiz, đặt chủ đề theo dạng Vùng · Chủ đề · Folder con.</span></div>`;
 
   stage.innerHTML = `
   <div class="fc-ghibli fc-picker">
-    <aside class="fc-rail" aria-label="Vùng học">${rootHtml}</aside>
     <section class="fc-picker-main">
       <div class="fc-banner">
         <div class="fc-banner-copy">
           <div class="fc-breadcrumb">${crumbs}</div>
           <h3>${escapeHtml(fcPath.length ? fcPath[fcPath.length - 1] : 'Flashcard')}</h3>
-          <p>${escapeHtml(pathLabel(fcPath))}</p>
+          ${fcPath.length>1?`<p>${escapeHtml(fcPath.slice(0,-1).join(' · '))}</p>`:fcPath.length?'':'<p>Tất cả thẻ</p>'}
           <div class="fc-stats"><span><b>${cards.length}</b> thẻ</span><span><b>${due}</b> đến hạn</span><span><b>${starred}</b> đã lưu</span></div>
         </div>
-        <div class="fc-banner-art" aria-hidden="true"><span class="fc-lantern">✦</span><span class="fc-hill"></span><span class="fc-cat">●</span></div>
         <div class="fc-banner-actions">
           <select id="fc-session-size" aria-label="Số thẻ mỗi phiên">
             <option value="10" ${fcSessionSize === 10 ? 'selected' : ''}>10 thẻ</option>
@@ -178,11 +175,6 @@ function renderFolderPicker(stage, statusEl) {
     </section>
   </div>`;
 
-  stage.querySelectorAll('[data-fc-root]').forEach(btn => btn.onclick = () => {
-    const i = Number(btn.dataset.fcRoot);
-    fcPath = i < 0 ? [] : [...roots[i].path];
-    triggerQuizRender();
-  });
   stage.querySelectorAll('[data-fc-crumb]').forEach(btn => btn.onclick = () => {
     const i = Number(btn.dataset.fcCrumb);
     fcPath = i < 0 ? [] : fcPath.slice(0, i + 1);
@@ -191,14 +183,13 @@ function renderFolderPicker(stage, statusEl) {
   stage.querySelectorAll('[data-fc-open]').forEach(btn => btn.onclick = () => {
     const f = children[Number(btn.dataset.fcOpen)];
     if (!f) return;
-    if (childFolders(f.path).length) { fcPath = [...f.path]; triggerQuizRender(); }
-    else if (f.count) beginStudy(f.path);
-    else { fcPath = [...f.path]; triggerQuizRender(); }
+    fcPath = [...f.path]; triggerQuizRender();
   });
   stage.querySelectorAll('[data-fc-learn]').forEach(btn => btn.onclick = () => {
     const f = children[Number(btn.dataset.fcLearn)];
     if (f?.count) beginStudy(f.path);
   });
+  stage.querySelectorAll('[data-fc-card]').forEach(btn => btn.onclick = () => beginStudy(fcPath, btn.dataset.fcCard));
   document.getElementById('fc-session-size').onchange = e => { fcSessionSize = parseInt(e.target.value, 10) || 0; };
   document.getElementById('fc-learn-all').onclick = () => { if (cards.length) beginStudy(fcPath); };
   document.getElementById('fc-exit-card').onclick = () => returnToLibrary();

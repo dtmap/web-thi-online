@@ -5,7 +5,7 @@ import {
   signOut, sendEmailVerification, sendPasswordResetEmail,
   collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp, query, where
 } from './firebase.js';
-import { currentLang, I18N, initThemeAndLang, showGlassModal, renderMathIn } from './ui.js?v=20261230f4';
+import { currentLang, I18N, initThemeAndLang, showGlassModal, renderMathIn } from './ui.js?v=20261230f5';
 import { xuLyFileTaiLen } from './parser.js?v=2';
 import { moChonCheDoVaTronDe, initExamRoomEvents, vaoPhongThiThang, isListeningQuestion, stripAnswerMarker, hasAnswerMarker } from './exam-room.js?v=3';
 import { initWrongNotebook, renderWrongNotebook, setWrongNotebookAccount } from './wrong-notebook.js';
@@ -232,7 +232,7 @@ function loadQuizBridge() {
   if (__quizBridgePromise) return __quizBridgePromise;
   __quizBridgePromise = (async () => {
   try {
-    const mod = await import('./js/quiz/index.js?v=20261230f4');
+    const mod = await import('./js/quiz/index.js?v=20261230f5');
     initQuizSectionFn = mod.initQuizSection || null;
     stopQuizTimersFn = mod.stopAllQuizTimers || null;
     configureQuizCloudBridgeFn = mod.configureQuizCloudBridge || null;
