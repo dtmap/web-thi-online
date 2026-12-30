@@ -327,7 +327,9 @@ export function saveEditorCard(front, back, explanation, topic, imageUrlInput, i
         ipa: String(ipaInput ?? '').trim(),
         explanation: String(explanation || '').trim(),
         topic: finalUnit,
-        imageUrl: finalImg
+        imageUrl: finalImg,
+        deckKind: finalUnit.startsWith('Giải phẫu · ') ? 'anatomy' : (quizItems[idx].deckKind || ''),
+        anatomyRegion: finalUnit.startsWith('Giải phẫu · ') ? finalUnit.slice('Giải phẫu · '.length) : (quizItems[idx].anatomyRegion || '')
       };
       setDraftImageData(finalImg);
       if (folderChanged) saveCustomFolders(false);
@@ -347,9 +349,11 @@ export function saveEditorCard(front, back, explanation, topic, imageUrlInput, i
     back: b,
     ipa: String(ipaInput || '').trim(),
     explanation: String(explanation || '').trim(),
-    sourceLabel: 'Được thêm thủ công',
+    sourceLabel: finalUnit.startsWith('Giải phẫu · ') ? 'Flashcard Giải phẫu' : 'Được thêm thủ công',
     topic: finalUnit,
     imageUrl: finalImg,
+    deckKind: finalUnit.startsWith('Giải phẫu · ') ? 'anatomy' : '',
+    anatomyRegion: finalUnit.startsWith('Giải phẫu · ') ? finalUnit.slice('Giải phẫu · '.length) : '',
     mastery: 0
   });
   if (folderChanged) saveCustomFolders(false);

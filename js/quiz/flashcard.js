@@ -56,6 +56,7 @@ function unitOf(it) {
 }
 
 function buildUnitDeck(unit) {
+  if (unit === '__ANATOMY_ALL__') return quizItems.filter(it => it.deckKind === 'anatomy' || unitOf(it).startsWith('Giải phẫu · '));
   return quizItems.filter(it => unit === 'ALL' || unitOf(it) === unit);
 }
 
@@ -63,11 +64,11 @@ function getViewDeck() {
   return fcDeck;
 }
 
-export function startFlashcardMode(focusCardId = null) {
+export function startFlashcardMode(focusCardId = null, unitOverride = null) {
   stopAllQuizTimers();
   setCurrentQuizTab('flashcard');
   resetInteractiveModes();
-  fcUnit = activeUnitFolder;
+  fcUnit = unitOverride || activeUnitFolder;
   setFcDeck(pickSessionDeck(fcUnit));
   setFcIndex(0);
   if (focusCardId) {
@@ -109,7 +110,8 @@ export function renderFlashcardMode() {
   const unitNames = [];
   quizItems.forEach(it => { const u = unitOf(it); if (!unitNames.includes(u)) unitNames.push(u); });
   if (fcUnit !== 'ALL' && !unitNames.includes(fcUnit)) fcUnit = 'ALL';
-  const unitOptions = [`<option value="ALL" ${fcUnit === 'ALL' ? 'selected' : ''}>Tất cả Unit (${quizItems.length})</option>`]
+  const anatomyCount = buildUnitDeck('__ANATOMY_ALL__').length;
+  const unitOptions = [`<option value="ALL" ${fcUnit === 'ALL' ? 'selected' : ''}>Tất cả Unit (${quizItems.length})</option>`, ...(anatomyCount ? [`<option value="__ANATOMY_ALL__" ${fcUnit === '__ANATOMY_ALL__' ? 'selected' : ''}>Giải phẫu · Trộn mọi vùng (${anatomyCount})</option>`] : [])]
     .concat(unitNames.map(u => {
       const n = quizItems.filter(it => unitOf(it) === u).length;
       return `<option value="${escapeHtml(u)}" ${u === fcUnit ? 'selected' : ''}>${escapeHtml(u)} (${n})</option>`;
@@ -143,7 +145,11 @@ export function renderFlashcardMode() {
       setFcFlipped(false);
       triggerQuizRender();
     };
-    document.getElementById('fc-exit-card').onclick = () => returnToLibrary();
+    document.getElementById('fc-exit-card').onclick = () => {
+      const back = sessionStorage.getItem('dtg_anatomy_flashcard_return');
+      if (back) { sessionStorage.removeItem('dtg_anatomy_flashcard_return'); location.href = back; return; }
+      returnToLibrary();
+    };
     document.getElementById('fc-shuffle-btn').onclick = () => {
       const copy = [...fcDeck];
       for (let i = copy.length - 1; i > 0; i--) {

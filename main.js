@@ -21,6 +21,7 @@ let switchQuizAccountContextFn = null;
 let syncFoldersFromExamsFn = null;
 let markQuizCloudLoadedFn = null;
 let resetQuizCloudLoadedFn = null;
+let openAnatomyDeckFn = null;
 
 window.quizCloudAuth = auth;
 window.quizCloudDb = db;
@@ -232,7 +233,7 @@ function loadQuizBridge() {
   if (__quizBridgePromise) return __quizBridgePromise;
   __quizBridgePromise = (async () => {
   try {
-    const mod = await import('./js/quiz/index.js?v=3');
+    const mod = await import('./js/quiz/index.js?v=4');
     initQuizSectionFn = mod.initQuizSection || null;
     stopQuizTimersFn = mod.stopAllQuizTimers || null;
     configureQuizCloudBridgeFn = mod.configureQuizCloudBridge || null;
@@ -241,6 +242,7 @@ function loadQuizBridge() {
     syncFoldersFromExamsFn = mod.syncFoldersFromExams || null;
     markQuizCloudLoadedFn = mod.markQuizCloudLoaded || null;
     resetQuizCloudLoadedFn = mod.resetQuizCloudLoaded || null;
+    openAnatomyDeckFn = mod.openAnatomyDeck || null;
 
     if (typeof configureQuizCloudBridgeFn === 'function') {
       configureQuizCloudBridgeFn({
@@ -299,7 +301,7 @@ initExamRoomEvents(() => ({ currentUser, lastEmailRecipient }));
 initWrongNotebook();
 // Quiz nặng (library/modes/import): deep-link vào thẳng thì nạp ngay,
 // còn ở sảnh/Azota thì chờ lúc rảnh để không tranh băng thông với sảnh.
-if (/quiz|share|deck/i.test(location.hash || '')) {
+if (/quiz|share|deck/i.test(location.hash || '') || new URLSearchParams(location.search).has('anatomyDeck')) {
   loadQuizBridge();
 } else if (window.requestIdleCallback) {
   requestIdleCallback(() => loadQuizBridge(), { timeout: 3000 });
@@ -1828,6 +1830,35 @@ async function kiemTraLinkThiTrucTiep() {
   return await nhanBoTheTuLinkChiaSe();
 }
 
+let anatomyDeckOpened = false;
+async function openAnatomyDeckFromUrl() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('anatomyDeck') || anatomyDeckOpened) return false;
+  anatomyDeckOpened = true;
+  const topic = q.get('anatomyDeck') || '__ANATOMY_ALL__';
+  const action = q.get('anatomyAction') || 'study';
+  const cardId = q.get('card') || '';
+  const region = q.get('region') || '';
+  const back = region ? `./anatomy3d/flashcards/?region=${encodeURIComponent(region)}` : './anatomy3d/flashcards/';
+  try { sessionStorage.setItem('dtg_anatomy_flashcard_return', back); } catch (_) {}
+  authContainer?.classList.add('hidden');
+  homeContainer?.classList.add('hidden');
+  dashContainer?.classList.add('hidden');
+  document.getElementById('exam-room-container')?.classList.add('hidden');
+  quizContainer?.classList.remove('hidden');
+  window.__syncAppFocusUI?.();
+  await loadQuizBridge();
+  if (!document.getElementById('anatomy-return-bar')) {
+    const bar = document.createElement('div');
+    bar.id = 'anatomy-return-bar';
+    bar.style.cssText = 'position:sticky;top:8px;z-index:60;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px auto;max-width:960px;padding:10px 14px;border-radius:999px;background:#0d2148;color:#eaf2fe;border:1px solid rgba(125,180,255,.45);font-weight:700';
+    bar.innerHTML = `<span>Flashcard Giải phẫu</span><a href="${back}" style="color:#9cc4ff;text-decoration:none">← Quay lại bộ giải phẫu</a>`;
+    quizContainer?.prepend(bar);
+  }
+  if (typeof openAnatomyDeckFn === 'function') openAnatomyDeckFn(topic, action, cardId);
+  return true;
+}
+
 onAuthStateChanged(auth, async (user) => {
   document.getElementById('boot-loading')?.setAttribute('hidden','');
   const roomContainer = document.getElementById('exam-room-container');
@@ -1897,6 +1928,7 @@ onAuthStateChanged(auth, async (user) => {
       homeContainer?.classList.add('hidden');
       dashContainer?.classList.add('hidden');
     }
+    await openAnatomyDeckFromUrl();
   } else {
     currentUser = null;
     stopProgressSync();
@@ -1910,7 +1942,8 @@ onAuthStateChanged(auth, async (user) => {
     roomContainer?.classList.add('hidden');
     quizContainer?.classList.add('hidden');
     window.__syncAppFocusUI?.();
-    const openedDirect = await kiemTraLinkThiTrucTiep();
+    const openedAnatomy = await openAnatomyDeckFromUrl();
+    const openedDirect = openedAnatomy ? true : await kiemTraLinkThiTrucTiep();
     if (openedDirect) {
       authContainer?.classList.add('hidden');
     } else {

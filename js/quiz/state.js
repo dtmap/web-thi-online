@@ -134,6 +134,8 @@ export function sanitizeCard(it) {
     sourceLabel: String(it.sourceLabel || 'Được thêm thủ công'),
     topic: String(it.topic || 'Unit 1').trim() || 'Unit 1',
     imageUrl: String(it.imageUrl || ''),
+    deckKind: String(it.deckKind || (String(it.topic || '').startsWith('Giải phẫu · ') ? 'anatomy' : '')),
+    anatomyRegion: String(it.anatomyRegion || ''),
     mastery: Number.isFinite(it.mastery) ? Math.max(0, Math.min(2, it.mastery)) : 0
   };
 }
@@ -203,9 +205,9 @@ export function setStorageUid(uid) {
   clearLegacySharedQuizStorage();
 
   if (!nextUid) {
-    quizItems = [];
-    starredIds = new Set();
-    customFolders = [];
+    quizItems = loadQuizDeck();
+    starredIds = new Set(readJsonStorage(STAR_STORAGE_KEY, []));
+    customFolders = normalizeFolders(readJsonStorage(FOLDER_STORAGE_KEY, []), quizItems);
     activeUnitFolder = 'ALL';
     selectedDetailCardId = null;
     fcIndex = 0;
