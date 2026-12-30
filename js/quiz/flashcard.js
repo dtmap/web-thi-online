@@ -36,25 +36,6 @@ import { toggleStarItem } from './library.js';
 let fcPath = [];
 let fcView = 'picker'; // picker | study
 const FLIP_MS = 420;
-let fcSceneUrl = '';
-let fcSceneLoading = false;
-function loadNightScene() {
-  if (fcSceneUrl || fcSceneLoading) return;
-  const mobile = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
-  const key = '__DTG_SCENE_QUIZ' + (mobile ? '_M' : '');
-  const apply = () => {
-    fcSceneUrl = window[key] || '';
-    if (fcSceneUrl) document.querySelectorAll('.fc-ghibli').forEach(el => el.style.setProperty('--fc-scene', `url(${fcSceneUrl})`));
-  };
-  if (window[key]) { apply(); return; }
-  fcSceneLoading = true;
-  const sc = document.createElement('script');
-  sc.src = 'lobby/scene-quiz' + (mobile ? '-m' : '') + '.js?v=4';
-  sc.onload = () => { fcSceneLoading = false; apply(); };
-  sc.onerror = () => { fcSceneLoading = false; };
-  document.head.appendChild(sc);
-}
-function sceneStyle() { return fcSceneUrl ? ` style="--fc-scene:url(${fcSceneUrl})"` : ''; }
 function parseTopicPath(topic) {
   return String(topic || 'Unit 1').split(/\s*(?:·|\/|>|»|\|)\s*/).map(x => x.trim()).filter(Boolean);
 }
@@ -88,7 +69,7 @@ function childFolders(path = []) {
     if (p.length !== path.length + 1) return;
     if (!path.every((seg, i) => p[i] === seg)) return;
     const cards = buildPathDeck(p);
-    map.set(pathKey(p), { path: p, name: p[p.length - 1], count: cards.length, image: cards.find(c => c.imageUrl)?.imageUrl || '' });
+    map.set(pathKey(p), { path: p, name: p[p.length - 1], count: cards.length });
   });
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 }
@@ -140,7 +121,7 @@ function renderFolderPicker(stage, statusEl) {
   const folderHtml = children.length ? children.map((f, i) => `
     <article class="fc-folder-card">
       <button type="button" class="fc-folder-open" data-fc-open="${i}" aria-label="Mở ${escapeHtml(f.name)}">
-        <span class="fc-folder-art">${f.image ? `<img src="${escapeHtml(f.image)}" alt="" loading="lazy">` : `<span class="fc-chapter-no">${String(i + 1).padStart(2, '0')}</span>`}</span>
+        <span class="fc-folder-art"><span class="fc-chapter-no">${String(i + 1).padStart(2, '0')}</span></span>
         <span class="fc-paper-label"><span class="fc-folder-name">${escapeHtml(f.name)}</span><span class="fc-folder-count">${f.count} thẻ</span></span>
       </button>
       <button type="button" class="fc-folder-learn" data-fc-learn="${i}" ${f.count ? '' : 'disabled'}>Học bộ này →</button>
@@ -149,7 +130,7 @@ function renderFolderPicker(stage, statusEl) {
     : `<div class="fc-folder-empty"><p>Chưa có thẻ trong folder này.</p><span>Thêm thẻ ở danh sách Quiz, đặt chủ đề theo dạng Vùng · Chủ đề · Folder con.</span></div>`;
 
   stage.innerHTML = `
-  <div class="fc-ghibli fc-picker"${sceneStyle()}>
+  <div class="fc-ghibli fc-picker">
     <section class="fc-picker-main">
       <div class="fc-banner">
         <div class="fc-banner-copy">
@@ -166,7 +147,6 @@ function renderFolderPicker(stage, statusEl) {
     </section>
   </div>`;
 
-  loadNightScene();
   stage.querySelectorAll('[data-fc-crumb]').forEach(btn => btn.onclick = () => {
     const i = Number(btn.dataset.fcCrumb);
     fcPath = i < 0 ? [] : fcPath.slice(0, i + 1);
@@ -241,7 +221,7 @@ export function renderFlashcardMode() {
 
   if (viewDeck.length === 0) {
     stage.innerHTML = `
-      <div class="fc-ghibli fc-study"${sceneStyle()}>
+      <div class="fc-ghibli fc-study">
         ${headerHtml}
         <div class="fc-empty p-6 rounded-2xl text-center">
           <p class="text-sm font-bold text-crisp">Chưa có thẻ trong folder này.</p>
@@ -262,7 +242,7 @@ export function renderFlashcardMode() {
   const backFaceStyle = `${faceBaseStyle}transform:rotateY(180deg);`;
 
   stage.innerHTML = `
-    <div class="fc-ghibli fc-study"${sceneStyle()}>
+    <div class="fc-ghibli fc-study">
       ${headerHtml}
       <div class="fc-study-layout"><div class="fc-study-main">
 
@@ -286,7 +266,6 @@ export function renderFlashcardMode() {
             <div class="my-auto text-center space-y-2 py-2">
               <div class="fc-term font-extrabold fc-math-target">${escapeHtml(card.front)}</div>
               ${card.ipa ? `<div class="fc-ipa text-xs sm:text-sm font-semibold">${escapeHtml(card.ipa)}</div>` : ''}
-              ${card.imageUrl ? `<img src="${escapeHtml(card.imageUrl)}" alt="Card" class="fc-card-img">` : ''}
             </div>
           </div>
 
@@ -378,7 +357,6 @@ export function renderFlashcardMode() {
         center0.innerHTML = `
           <div class="fc-term font-extrabold fc-math-target">${escapeHtml(cur.front)}</div>
           ${cur.ipa ? `<div class="fc-ipa text-xs sm:text-sm font-semibold">${escapeHtml(cur.ipa)}</div>` : ''}
-          ${cur.imageUrl ? `<img src="${escapeHtml(cur.imageUrl)}" alt="Card" class="fc-card-img">` : ''}
         `;
       }
     }
@@ -430,7 +408,6 @@ export function renderFlashcardMode() {
   };
 
   bindHeader();
-  loadNightScene();
   const cardStage = document.getElementById('fc-card-stage');
   let swipeStart = null;
   let suppressFlipUntil = 0;
