@@ -52,7 +52,7 @@ function pickSessionDeck(path = fcPath) {
   return picked;
 }
 
-const FLIP_MS = 580;
+const FLIP_MS = 420;
 function parseTopicPath(topic) {
   return String(topic || 'Unit 1').split(/\s*(?:·|\/|>|»|\|)\s*/).map(x => x.trim()).filter(Boolean);
 }
