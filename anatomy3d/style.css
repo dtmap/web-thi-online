@@ -195,22 +195,3 @@ body.region-page .arrow-btn:hover{background:#5b8def;color:#06122b}
 body.region-page dialog{background:#0d1830;color:#eef3fb;border-color:rgba(125,160,220,.4)}
 @media(max-width:640px){.hero-cta{font-size:15px;padding:13px 20px;text-align:center}.hero{flex-direction:column;align-items:flex-start}.hero-art{width:150px;align-self:center}body.region-page .catalog .grid{grid-template-columns:1fr}body.region-page .catalog .card .stage{height:210px}.card-desc{min-height:0}}
 @media(prefers-reduced-motion:reduce){body.region-page .catalog .card,.hero-cta{transition:none}body.region-page .catalog .card:hover{transform:none}}
-
-/* Flashcard Giải phẫu: tab, tiến độ, bộ thẻ riêng theo vùng */
-.cat-tabs{display:flex;gap:26px;margin:18px 0 22px;border-bottom:1px solid rgba(125,160,220,.18)}
-.cat-tab{color:#a9b8cf;text-decoration:none;font-weight:700;padding:0 2px 10px;border-bottom:3px solid transparent}
-.cat-tab:hover{color:#fff}.cat-tab.active{color:#fff;border-bottom-color:#5b8def}
-.fc-progress{height:7px;border-radius:999px;background:rgba(125,160,220,.18);overflow:hidden}
-.fc-progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#5b8def,#7dd3fc)}
-.fc-card-actions{margin:0;color:#8fa5c4;font-size:13.5px}.fc-card-actions a{color:#9cc4ff;text-decoration:none;font-weight:700}
-.fc-hero-meta{margin:16px 0 0!important;color:#9cc4ff!important;font-size:14px!important;font-weight:700}
-.hero-cta.is-empty{opacity:.65;cursor:default}.hero-cta.secondary{background:rgba(91,141,239,.16);color:#cfe4ff;border:1px solid rgba(125,180,255,.45)}
-.fc-back a{color:#9cc4ff;text-decoration:none;font-weight:700}
-.fc-deck-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
-.fc-list{display:grid;gap:12px;margin-top:22px}
-.fc-row{display:flex;justify-content:space-between;gap:18px;padding:16px 18px;border:1px solid rgba(125,160,220,.20);border-radius:18px;background:linear-gradient(180deg,#0c1626,#081020)}
-.fc-row-main{display:grid;gap:4px;min-width:0}.fc-row-main strong{color:#fff;font-size:17px}.fc-row-main span{color:#dbe7fa}.fc-row-main small{color:#8fa5c4}
-.fc-row-actions{display:flex;align-items:flex-start;gap:8px;flex:none}.fc-row-actions a,.fc-row-actions button{color:#9cc4ff;text-decoration:none;font-weight:700;border:1px solid rgba(125,180,255,.35);border-radius:999px;padding:7px 13px;background:transparent}
-.fc-empty-deck{margin-top:22px;padding:34px;border:1px dashed rgba(125,180,255,.4);border-radius:24px;background:rgba(13,33,72,.45);text-align:center}
-.fc-empty-deck h2{color:#fff}.fc-empty-deck p{color:#a9b8cf;line-height:1.6;max-width:620px;margin:0 auto 22px}
-@media(max-width:640px){.fc-row{flex-direction:column}.fc-row-actions{flex-wrap:wrap}.cat-tabs{gap:18px}}

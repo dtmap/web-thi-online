@@ -19,7 +19,6 @@ import {
   setStarredIds,
   customFolders,
   activeUnitFolder,
-  setActiveUnitFolder,
   setCustomFolders,
   setSelectedDetailCardId,
   setFcIndex,
@@ -46,15 +45,13 @@ import {
 import {
   renderLibraryView,
   registerLibraryHooks,
-  syncFoldersFromExams,
-  openCreateEditor,
-  openEditEditor
+  syncFoldersFromExams
 } from './library.js';
 
 import {
   startFlashcardMode,
   renderFlashcardMode
-} from './flashcard.js?v=4';
+} from './flashcard.js?v=3';
 
 import {
   startLearnMode,
@@ -795,34 +792,6 @@ function renderPlayWordPickerView(savedScroll = null) {
     }
     launchPlayModeDirectly(mode, ids);
   };
-}
-
-export function openAnatomyDeck(topic, action = 'study', cardId = '') {
-  const cleanTopic = String(topic || '').trim();
-  playPickerConfig.mode = null;
-  if (cleanTopic && cleanTopic !== '__ANATOMY_ALL__' && !customFolders.includes(cleanTopic)) {
-    customFolders.push(cleanTopic);
-    saveCustomFolders(false);
-  }
-  if (action === 'add') {
-    setActiveUnitFolder(cleanTopic || 'ALL');
-    openCreateEditor();
-    return;
-  }
-  if (action === 'edit') {
-    const card = quizItems.find(it => it.id === cardId) || quizItems.find(it => it.topic === cleanTopic);
-    if (card) { setActiveUnitFolder(card.topic); openEditEditor(card); return; }
-    setActiveUnitFolder(cleanTopic || 'ALL');
-    openCreateEditor();
-    return;
-  }
-  if (cleanTopic === '__ANATOMY_ALL__') {
-    setActiveUnitFolder('ALL');
-    startFlashcardMode(cardId || null, '__ANATOMY_ALL__');
-    return;
-  }
-  setActiveUnitFolder(cleanTopic || 'ALL');
-  startFlashcardMode(cardId || null, cleanTopic || 'ALL');
 }
 
 export function renderQuizSection() {
