@@ -121,12 +121,12 @@ function renderFolderPicker(stage, statusEl) {
   const folderHtml = children.length ? children.map((f, i) => `
     <article class="fc-folder-card">
       <button type="button" class="fc-folder-open" data-fc-open="${i}" aria-label="Mở ${escapeHtml(f.name)}">
-        <span class="fc-folder-art"><span class="fc-chapter-no">${String(i + 1).padStart(2, '0')}</span></span>
-        <span class="fc-paper-label"><span class="fc-folder-name">${escapeHtml(f.name)}</span><span class="fc-folder-count">${f.count} thẻ</span></span>
+        <span class="fc-folder-name">${escapeHtml(f.name)}</span>
+        <span class="fc-folder-count">${f.count} thẻ</span>
       </button>
-      <button type="button" class="fc-folder-learn" data-fc-learn="${i}" ${f.count ? '' : 'disabled'}>Học bộ này →</button>
+      <button type="button" class="fc-folder-learn" data-fc-learn="${i}" ${f.count ? '' : 'disabled'} aria-label="Học ${escapeHtml(f.name)}">Học</button>
     </article>`).join('')
-    : cards.length ? `<div class="fc-card-list">${cards.slice(0,60).map((c, i)=>`<button type="button" class="fc-card-row" data-fc-card="${escapeHtml(c.id)}"><i>${i + 1}</i><b>${escapeHtml(c.front)}</b><span class="fc-leader" aria-hidden="true"></span><span>${escapeHtml(c.back)}</span></button>`).join('')}${cards.length>60?`<p class="fc-card-more">Còn ${cards.length-60} thẻ nữa — bấm Học toàn bộ để học hết.</p>`:''}</div>`
+    : cards.length ? `<div class="fc-card-list">${cards.slice(0,60).map(c=>`<button type="button" class="fc-card-row" data-fc-card="${escapeHtml(c.id)}"><b>${escapeHtml(c.front)}</b><span>${escapeHtml(c.back)}</span></button>`).join('')}${cards.length>60?`<p class="fc-card-more">Còn ${cards.length-60} thẻ nữa — bấm Học toàn bộ để học hết.</p>`:''}</div>`
     : `<div class="fc-folder-empty"><p>Chưa có thẻ trong folder này.</p><span>Thêm thẻ ở danh sách Quiz, đặt chủ đề theo dạng Vùng · Chủ đề · Folder con.</span></div>`;
 
   stage.innerHTML = `
