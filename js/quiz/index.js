@@ -51,7 +51,7 @@ import {
 import {
   startFlashcardMode,
   renderFlashcardMode
-} from './flashcard.js?v=2';
+} from './flashcard.js?v=3';
 
 import {
   startLearnMode,
@@ -947,10 +947,8 @@ export function initQuizSection() {
           document.getElementById('fc-next-btn')?.click();
         } else if (e.key === 'ArrowLeft') {
           document.getElementById('fc-prev-btn')?.click();
-        } else if (['1', '2', '3'].includes(e.key)) {
-          document.getElementById(`fc-rate-${parseInt(e.key, 10) - 1}`)?.click();
         } else if (e.key.toLowerCase() === 's') {
-          document.getElementById('fc-speak-btn')?.click();
+          document.querySelector('.fc-speak-btn')?.click();
         }
       }
     });

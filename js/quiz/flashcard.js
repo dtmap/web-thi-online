@@ -31,9 +31,9 @@ import {
 } from './state.js';
 import { toggleStarItem } from './library.js';
 
-// Unit đang học ('ALL' hoặc tên unit) và mục đang xem (0 chưa học, 1 đang nhớ, 2 đã thuộc)
+// Unit đang học ('ALL' hoặc tên unit). Không lọc/chấm mức trên màn thẻ:
+// mastery cũ vẫn giữ nguyên, chỉ tự nâng 0 -> 1 khi đã lật xem đáp án rồi chuyển thẻ.
 let fcUnit = 'ALL';
-let fcView = 0;
 let fcSessionSize = 20; // 10 | 20 | 0 = tất cả
 let fcSessionIds = null;
 
@@ -51,12 +51,6 @@ function pickSessionDeck(unit) {
 }
 
 const FLIP_MS = 580;
-const VIEW_META = [
-  { lvl: 0, icon: '★', label: 'Chưa học', on: 'bg-rose-400/25 border-rose-300 text-rose-100' },
-  { lvl: 1, icon: '◐', label: 'Đang nhớ', on: 'bg-amber-300/25 border-amber-200 text-amber-100' },
-  { lvl: 2, icon: '✓', label: 'Đã thuộc', on: 'bg-emerald-300/25 border-emerald-200 text-emerald-100' }
-];
-
 function unitOf(it) {
   return String(it.topic || 'Unit 1').trim() || 'Unit 1';
 }
@@ -66,7 +60,7 @@ function buildUnitDeck(unit) {
 }
 
 function getViewDeck() {
-  return fcDeck.filter(it => (it.mastery || 0) === fcView);
+  return fcDeck;
 }
 
 export function startFlashcardMode(focusCardId = null) {
@@ -75,14 +69,10 @@ export function startFlashcardMode(focusCardId = null) {
   resetInteractiveModes();
   fcUnit = activeUnitFolder;
   setFcDeck(pickSessionDeck(fcUnit));
-  fcView = 0;
   setFcIndex(0);
   if (focusCardId) {
-    const focus = fcDeck.find(it => it.id === focusCardId);
-    if (focus) {
-      fcView = focus.mastery || 0;
-      setFcIndex(getViewDeck().findIndex(it => it.id === focusCardId));
-    }
+    const focusIndex = fcDeck.findIndex(it => it.id === focusCardId);
+    if (focusIndex >= 0) setFcIndex(focusIndex);
   }
   setFcFlipped(false);
   triggerSubTabSync();
@@ -125,29 +115,18 @@ export function renderFlashcardMode() {
       return `<option value="${escapeHtml(u)}" ${u === fcUnit ? 'selected' : ''}>${escapeHtml(u)} (${n})</option>`;
     })).join('');
 
-  const counts = [0, 0, 0];
-  fcDeck.forEach(it => { counts[Math.max(0, Math.min(2, it.mastery || 0))] += 1; });
-  const viewTabsHtml = VIEW_META.map(v => `
-    <button type="button" data-fc-view="${v.lvl}" aria-pressed="${fcView === v.lvl}" class="fc-view-tab py-2 px-2 rounded-2xl text-xs font-bold border transition ${fcView === v.lvl ? 'is-active ' + v.on : ''}">
-      ${v.icon} ${v.label} (${counts[v.lvl]})
-    </button>`).join('');
-
   const viewDeck = getViewDeck();
   const headerHtml = `
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <select id="fc-unit-select" class="liquid-input px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-900/90 border border-white/35 outline-none cursor-pointer max-w-[60%]">${unitOptions}</select>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="fc-speak-btn" title="Phát âm (phím S)" aria-label="Phát âm thẻ hiện tại" class="liquid-pill px-3 py-1 rounded-xl text-xs font-bold text-sky-200 text-crisp">🔊 Nghe</button>
-          <select id="fc-session-size" aria-label="Số thẻ mỗi phiên" class="liquid-input px-2 py-1 rounded-xl text-xs font-bold text-white bg-slate-900/90 border border-white/35 outline-none cursor-pointer">
-            <option value="10" ${fcSessionSize === 10 ? 'selected' : ''}>Phiên 10</option>
-            <option value="20" ${fcSessionSize === 20 ? 'selected' : ''}>Phiên 20</option>
-            <option value="0" ${fcSessionSize === 0 ? 'selected' : ''}>Tất cả</option>
-          </select>
-          <button type="button" id="fc-shuffle-btn" class="liquid-pill px-3 py-1 rounded-xl text-xs font-bold text-white/85 text-crisp">🔀 Trộn</button>
-          <button type="button" id="fc-exit-card" title="Thoát flashcard" aria-label="Thoát flashcard" class="w-7 h-7 rounded-full bg-slate-900/75 hover:bg-rose-500/35 border border-white/25 text-rose-300 text-xs font-extrabold flex items-center justify-center transition cursor-pointer">✕</button>
-        </div>
-      </div>
-      <div class="grid grid-cols-3 gap-2">${viewTabsHtml}</div>`;
+      <div class="fc-toolbar flex items-center gap-1.5">
+        <select id="fc-unit-select" aria-label="Unit" class="liquid-input min-w-0 flex-1 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-900/90 border border-white/35 outline-none cursor-pointer">${unitOptions}</select>
+        <select id="fc-session-size" aria-label="Số thẻ mỗi phiên" class="liquid-input px-2 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-900/90 border border-white/35 outline-none cursor-pointer">
+          <option value="10" ${fcSessionSize === 10 ? 'selected' : ''}>10</option>
+          <option value="20" ${fcSessionSize === 20 ? 'selected' : ''}>20</option>
+          <option value="0" ${fcSessionSize === 0 ? 'selected' : ''}>Tất cả</option>
+        </select>
+        <button type="button" id="fc-shuffle-btn" title="Trộn thẻ" aria-label="Trộn thẻ" class="fc-icon-btn liquid-pill">🔀</button>
+        <button type="button" id="fc-exit-card" title="Thoát flashcard" aria-label="Thoát flashcard" class="fc-icon-btn liquid-pill">✕</button>
+      </div>`;
 
   const bindHeader = () => {
     document.getElementById('fc-session-size').onchange = (e) => {
@@ -157,12 +136,6 @@ export function renderFlashcardMode() {
       setFcFlipped(false);
       triggerQuizRender();
     };
-    const speakBtn = document.getElementById('fc-speak-btn');
-    if (speakBtn) speakBtn.onclick = (e) => {
-      e.stopPropagation();
-      const cur = getViewDeck()[fcIndex];
-      if (cur) speakText(cur.front, fcVoiceLang, fcSpeechRate);
-    };
     document.getElementById('fc-unit-select').onchange = (e) => {
       fcUnit = e.target.value;
       setFcDeck(pickSessionDeck(fcUnit));
@@ -170,14 +143,6 @@ export function renderFlashcardMode() {
       setFcFlipped(false);
       triggerQuizRender();
     };
-    document.querySelectorAll('[data-fc-view]').forEach(btn => {
-      btn.onclick = () => {
-        fcView = parseInt(btn.dataset.fcView, 10);
-        setFcIndex(0);
-        setFcFlipped(false);
-        triggerQuizRender();
-      };
-    });
     document.getElementById('fc-exit-card').onclick = () => returnToLibrary();
     document.getElementById('fc-shuffle-btn').onclick = () => {
       const copy = [...fcDeck];
@@ -192,26 +157,16 @@ export function renderFlashcardMode() {
     };
   };
 
-  // Mục đang xem hết thẻ
   if (viewDeck.length === 0) {
-    const nextView = VIEW_META.find(v => v.lvl !== fcView && counts[v.lvl] > 0);
     stage.innerHTML = `
-      <div class="fc-tone space-y-3 max-w-2xl mx-auto">
+      <div class="fc-tone fc-focus-wrap">
         ${headerHtml}
-        <div class="fc-tone fc-empty p-6 rounded-2xl text-center space-y-3">
-          <p class="text-sm font-bold text-amber-200 text-crisp">${fcView === 0 ? '🎉 Đã học hết các từ chưa học trong mục này!' : 'Chưa có từ nào ở mục này.'}</p>
-          ${nextView ? `<button type="button" id="fc-goto-next-view" class="px-5 py-2 rounded-full text-xs font-extrabold bg-sky-200 text-slate-950">Chuyển sang ${nextView.label} (${counts[nextView.lvl]}) →</button>` : ''}
+        <div class="fc-tone fc-empty p-6 rounded-2xl text-center">
+          <p class="text-sm font-bold text-crisp">Chưa có thẻ trong unit này.</p>
         </div>
       </div>
     `;
     bindHeader();
-    const goBtn = document.getElementById('fc-goto-next-view');
-    if (goBtn) goBtn.onclick = () => {
-      fcView = nextView.lvl;
-      setFcIndex(0);
-      setFcFlipped(false);
-      triggerQuizRender();
-    };
     return;
   }
 
@@ -219,14 +174,13 @@ export function renderFlashcardMode() {
   const card = viewDeck[fcIndex];
   const isStarred = starredIds.has(card.id);
   const pct = Math.round(((fcIndex + 1) / viewDeck.length) * 100);
-  const masteryLvl = card.mastery || 0;
 
   const innerTransform = fcFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
   const faceBaseStyle = 'position:absolute;inset:0;width:100%;height:100%;overflow-y:auto;backface-visibility:hidden;-webkit-backface-visibility:hidden;';
   const backFaceStyle = `${faceBaseStyle}transform:rotateY(180deg);`;
 
   stage.innerHTML = `
-    <div class="fc-tone space-y-3 max-w-2xl mx-auto">
+    <div class="fc-tone fc-focus-wrap">
       ${headerHtml}
 
       <div class="fc-progress-row flex items-center gap-2.5">
@@ -240,8 +194,11 @@ export function renderFlashcardMode() {
         <div id="fc-card-inner" class="fc-card-inner ${fcFlipped ? 'is-flipped' : ''}" style="position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform ${FLIP_MS}ms cubic-bezier(0.22,1,0.36,1);transform:${innerTransform};">
           <div class="fc-face p-5 sm:p-6 flex flex-col justify-between" style="${faceBaseStyle}">
             <div class="fc-face-head flex items-center justify-between gap-2 text-xs">
-              <span>MẶT TRƯỚC • THUẬT NGỮ</span>
-              <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao" aria-pressed="${isStarred}">${isStarred ? '★' : '☆'}</button>
+              <span>THUẬT NGỮ</span>
+              <span class="fc-card-actions">
+                <button type="button" class="fc-speak-btn liquid-pill" title="Phát âm (phím S)" aria-label="Phát âm thẻ hiện tại">🔊</button>
+                <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao" aria-pressed="${isStarred}">${isStarred ? '★' : '☆'}</button>
+              </span>
             </div>
             <div class="my-auto text-center space-y-2 py-2">
               <div class="fc-term font-extrabold fc-math-target">${escapeHtml(card.front)}</div>
@@ -252,8 +209,11 @@ export function renderFlashcardMode() {
 
           <div class="fc-face fc-face-back p-5 sm:p-6 flex flex-col justify-between" style="${backFaceStyle}">
             <div class="fc-face-head fc-face-head-back flex items-center justify-between gap-2 text-xs">
-              <span>MẶT SAU • NGHĨA & GIẢI THÍCH</span>
-              <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao" aria-pressed="${isStarred}">${isStarred ? '★' : '☆'}</button>
+              <span>NGHĨA</span>
+              <span class="fc-card-actions">
+                <button type="button" class="fc-speak-btn liquid-pill" title="Phát âm (phím S)" aria-label="Phát âm thẻ hiện tại">🔊</button>
+                <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao" aria-pressed="${isStarred}">${isStarred ? '★' : '☆'}</button>
+              </span>
             </div>
             <div class="my-auto text-center space-y-2.5 py-2">
               <div class="fc-answer font-extrabold fc-math-target">${escapeHtml(card.back).replace(/\n/g, '<br>')}</div>
@@ -263,20 +223,7 @@ export function renderFlashcardMode() {
         </div>
       </div>
 
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" id="fc-rate-0" data-fc-rate="0" aria-pressed="${masteryLvl === 0}" class="fc-rate py-2 px-3 rounded-2xl text-xs font-bold border transition ${masteryLvl === 0 ? 'bg-rose-400/25 border-rose-300 text-rose-200' : 'bg-white/[0.05] border-white/15 text-white/75 hover:bg-white/10'}">
-          ★ Chưa học
-        </button>
-        <button type="button" id="fc-rate-1" data-fc-rate="1" aria-pressed="${masteryLvl === 1}" class="fc-rate py-2 px-3 rounded-2xl text-xs font-bold border transition ${masteryLvl === 1 ? 'bg-amber-300/25 border-amber-200 text-amber-200' : 'bg-white/[0.05] border-white/15 text-white/75 hover:bg-white/10'}">
-          ◐ Đang nhớ
-        </button>
-        <button type="button" id="fc-rate-2" data-fc-rate="2" aria-pressed="${masteryLvl === 2}" class="fc-rate py-2 px-3 rounded-2xl text-xs font-bold border transition ${masteryLvl === 2 ? 'bg-emerald-300/25 border-emerald-200 text-emerald-200' : 'bg-white/[0.05] border-white/15 text-white/75 hover:bg-white/10'}">
-          ✓ Đã thuộc
-        </button>
-      </div>
-
-      <p class="fc-hint text-center text-[11px]">Bấm/vuốt ngang hoặc phím Space để lật • ←/→ chuyển thẻ • 1/2/3 chấm mức • S phát âm</p>
-      <div class="flex items-center justify-between gap-3 pt-1">
+      <div class="fc-nav-row flex items-center justify-between gap-3">
         <button type="button" id="fc-prev-btn" class="fc-nav-btn liquid-pill px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white text-crisp">← Thẻ trước</button>
         <button type="button" id="fc-next-btn" class="fc-nav-btn fc-nav-next liquid-pill px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white text-crisp">Thẻ sau →</button>
       </div>
@@ -369,12 +316,6 @@ export function renderFlashcardMode() {
     }
 
     cardStageEl.setAttribute('aria-pressed', 'false');
-    document.querySelectorAll('[data-fc-rate]').forEach(btn => {
-      const active = parseInt(btn.dataset.fcRate, 10) === (cur.mastery || 0);
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
-
     if (window.renderMathInElement) {
       innerEl.querySelectorAll('.fc-math-target').forEach((el) => {
         const raw = el.textContent || '';
@@ -389,11 +330,18 @@ export function renderFlashcardMode() {
     });
   };
 
+  const markSeenIfFlipped = () => {
+    const cur = getViewDeck()[fcIndex];
+    if (fcFlipped && cur && (cur.mastery || 0) === 0) setCardMastery(cur.id, 1);
+  };
+
   const goPrev = () => {
+    markSeenIfFlipped();
     renderCardFacesInPlace(fcIndex - 1);
   };
 
   const goNext = () => {
+    markSeenIfFlipped();
     renderCardFacesInPlace(fcIndex + 1);
   };
 
@@ -402,7 +350,7 @@ export function renderFlashcardMode() {
   let swipeStart = null;
   let suppressFlipUntil = 0;
   cardStage.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.fc-star-btn')) return;
+    if (e.target.closest('.fc-star-btn, .fc-speak-btn')) return;
     swipeStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
   });
   cardStage.addEventListener('pointerup', (e) => {
@@ -429,16 +377,11 @@ export function renderFlashcardMode() {
       toggleStarItem(card.id);
     };
   });
-
-  // Chấm mức: thẻ chuyển sang mục tương ứng, tự sang thẻ kế
-  [0, 1, 2].forEach(lvl => {
-    document.getElementById(`fc-rate-${lvl}`).onclick = (e) => {
+  document.querySelectorAll('.fc-speak-btn').forEach(btn => {
+    btn.onclick = (e) => {
       e.stopPropagation();
-      setCardMastery(card.id, lvl);
-      // Thẻ rời khỏi mục hiện tại -> thẻ kế trượt vào đúng vị trí fcIndex; cùng mục -> sang thẻ kế
-      if (lvl === fcView) setFcIndex(fcIndex + 1);
-      setFcFlipped(false);
-      triggerQuizRender();
+      const cur = getViewDeck()[fcIndex];
+      if (cur) speakText(cur.front, fcVoiceLang, fcSpeechRate);
     };
   });
 }
