@@ -53,6 +53,25 @@ function pickSessionDeck(path = fcPath) {
 }
 
 const FLIP_MS = 420;
+let fcSceneUrl = '';
+let fcSceneLoading = false;
+function loadNightScene() {
+  if (fcSceneUrl || fcSceneLoading) return;
+  const mobile = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
+  const key = '__DTG_SCENE_QUIZ' + (mobile ? '_M' : '');
+  const apply = () => {
+    fcSceneUrl = window[key] || '';
+    if (fcSceneUrl) document.querySelectorAll('.fc-ghibli').forEach(el => el.style.setProperty('--fc-scene', `url(${fcSceneUrl})`));
+  };
+  if (window[key]) { apply(); return; }
+  fcSceneLoading = true;
+  const sc = document.createElement('script');
+  sc.src = 'lobby/scene-quiz' + (mobile ? '-m' : '') + '.js?v=4';
+  sc.onload = () => { fcSceneLoading = false; apply(); };
+  sc.onerror = () => { fcSceneLoading = false; };
+  document.head.appendChild(sc);
+}
+function sceneStyle() { return fcSceneUrl ? ` style="--fc-scene:url(${fcSceneUrl})"` : ''; }
 function parseTopicPath(topic) {
   return String(topic || 'Unit 1').split(/\s*(?:·|\/|>|»|\|)\s*/).map(x => x.trim()).filter(Boolean);
 }
@@ -138,28 +157,26 @@ function renderFolderPicker(stage, statusEl) {
   const starred = cards.filter(it => starredIds.has(it.id)).length;
   const crumbs = [`<button type="button" class="fc-crumb ${fcPath.length ? '' : 'is-current'}" data-fc-crumb="-1">Flashcard</button>`]
     .concat(fcPath.map((seg, i) => `<span aria-hidden="true">›</span><button type="button" class="fc-crumb ${i === fcPath.length - 1 ? 'is-current' : ''}" data-fc-crumb="${i}">${escapeHtml(seg)}</button>`)).join('');
-  const hueOf = name => [...name].reduce((a,c)=>a+c.charCodeAt(0),0)%360;
   const folderHtml = children.length ? children.map((f, i) => `
     <article class="fc-folder-card">
       <button type="button" class="fc-folder-open" data-fc-open="${i}" aria-label="Mở ${escapeHtml(f.name)}">
-        <span class="fc-folder-art" style="--fc-hue:${hueOf(f.name)}">${f.image ? `<img src="${escapeHtml(f.image)}" alt="" loading="lazy">` : `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M4 12a6 6 0 0 1 6-6h14l6 8h24a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="currentColor" opacity=".92"/><path d="M4 20h56v20a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#fff3d6" opacity=".28"/></svg>`}</span>
-        <span class="fc-folder-name">${escapeHtml(f.name)}</span>
-        <span class="fc-folder-count">${f.count} thẻ</span>
+        <span class="fc-folder-art">${f.image ? `<img src="${escapeHtml(f.image)}" alt="" loading="lazy">` : `<span class="fc-chapter-no">${String(i + 1).padStart(2, '0')}</span>`}</span>
+        <span class="fc-paper-label"><span class="fc-folder-name">${escapeHtml(f.name)}</span><span class="fc-folder-count">${f.count} thẻ</span></span>
       </button>
       <button type="button" class="fc-folder-learn" data-fc-learn="${i}" ${f.count ? '' : 'disabled'}>Học bộ này →</button>
     </article>`).join('')
-    : cards.length ? `<div class="fc-card-list">${cards.slice(0,60).map(c=>`<button type="button" class="fc-card-row" data-fc-card="${escapeHtml(c.id)}"><b>${escapeHtml(c.front)}</b><span>${escapeHtml(c.back)}</span></button>`).join('')}${cards.length>60?`<p class="fc-card-more">Còn ${cards.length-60} thẻ nữa — bấm Học toàn bộ để học hết.</p>`:''}</div>`
+    : cards.length ? `<div class="fc-card-list">${cards.slice(0,60).map((c, i)=>`<button type="button" class="fc-card-row" data-fc-card="${escapeHtml(c.id)}"><i>${i + 1}</i><b>${escapeHtml(c.front)}</b><span class="fc-leader" aria-hidden="true"></span><span>${escapeHtml(c.back)}</span></button>`).join('')}${cards.length>60?`<p class="fc-card-more">Còn ${cards.length-60} thẻ nữa — bấm Học toàn bộ để học hết.</p>`:''}</div>`
     : `<div class="fc-folder-empty"><p>Chưa có thẻ trong folder này.</p><span>Thêm thẻ ở danh sách Quiz, đặt chủ đề theo dạng Vùng · Chủ đề · Folder con.</span></div>`;
 
   stage.innerHTML = `
-  <div class="fc-ghibli fc-picker">
+  <div class="fc-ghibli fc-picker"${sceneStyle()}>
     <section class="fc-picker-main">
       <div class="fc-banner">
         <div class="fc-banner-copy">
           <div class="fc-breadcrumb">${crumbs}</div>
           <h3>${escapeHtml(fcPath.length ? fcPath[fcPath.length - 1] : 'Flashcard')}</h3>
           ${fcPath.length>1?`<p>${escapeHtml(fcPath.slice(0,-1).join(' · '))}</p>`:fcPath.length?'':'<p>Tất cả thẻ</p>'}
-          <div class="fc-stats"><span><b>${cards.length}</b> thẻ</span><span><b>${due}</b> đến hạn</span><span><b>${starred}</b> đã lưu</span></div>
+          <p class="fc-meta-line">${cards.length} thẻ — ${due} đến hạn, ${starred} đã lưu</p>
         </div>
         <div class="fc-banner-actions">
           <select id="fc-session-size" aria-label="Số thẻ mỗi phiên">
@@ -175,6 +192,7 @@ function renderFolderPicker(stage, statusEl) {
     </section>
   </div>`;
 
+  loadNightScene();
   stage.querySelectorAll('[data-fc-crumb]').forEach(btn => btn.onclick = () => {
     const i = Number(btn.dataset.fcCrumb);
     fcPath = i < 0 ? [] : fcPath.slice(0, i + 1);
@@ -234,7 +252,7 @@ export function renderFlashcardMode() {
           <option value="20" ${fcSessionSize === 20 ? 'selected' : ''}>20</option>
           <option value="0" ${fcSessionSize === 0 ? 'selected' : ''}>Tất cả</option>
         </select>
-        <button type="button" id="fc-shuffle-btn" title="Trộn thẻ" aria-label="Trộn thẻ" class="fc-icon-btn">🔀</button>
+        <button type="button" id="fc-shuffle-btn" title="Trộn thẻ" aria-label="Trộn thẻ" class="fc-head-btn">trộn</button>
         <button type="button" id="fc-exit-card" title="Thoát flashcard" aria-label="Thoát flashcard" class="fc-icon-btn">✕</button>
       </div>`;
 
@@ -260,7 +278,7 @@ export function renderFlashcardMode() {
 
   if (viewDeck.length === 0) {
     stage.innerHTML = `
-      <div class="fc-ghibli fc-study">
+      <div class="fc-ghibli fc-study"${sceneStyle()}>
         ${headerHtml}
         <div class="fc-empty p-6 rounded-2xl text-center">
           <p class="text-sm font-bold text-crisp">Chưa có thẻ trong folder này.</p>
@@ -281,7 +299,7 @@ export function renderFlashcardMode() {
   const backFaceStyle = `${faceBaseStyle}transform:rotateY(180deg);`;
 
   stage.innerHTML = `
-    <div class="fc-ghibli fc-study">
+    <div class="fc-ghibli fc-study"${sceneStyle()}>
       ${headerHtml}
       <div class="fc-study-layout"><div class="fc-study-main">
 
@@ -296,9 +314,9 @@ export function renderFlashcardMode() {
         <div id="fc-card-inner" class="fc-card-inner ${fcFlipped ? 'is-flipped' : ''}" style="position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform ${FLIP_MS}ms cubic-bezier(0.22,1,0.36,1);transform:${innerTransform};">
           <div class="fc-face p-5 sm:p-6 flex flex-col justify-between" style="${faceBaseStyle}">
             <div class="fc-face-head flex items-center justify-between gap-2 text-xs">
-              <span>? Câu hỏi · ${escapeHtml(pathLabel(cardPath(card)))}</span>
+              <span class="fc-face-kicker">${escapeHtml(pathLabel(cardPath(card)))}</span>
               <span class="fc-card-actions">
-                <button type="button" class="fc-speak-btn liquid-pill" title="Phát âm (phím S)" aria-label="Phát âm thẻ hiện tại">🔊</button>
+                <button type="button" class="fc-speak-btn liquid-pill" title="Phát âm (phím S)" aria-label="Phát âm thẻ hiện tại">nghe</button>
                 <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao" aria-pressed="${isStarred}">${isStarred ? '★' : '☆'}</button>
               </span>
             </div>
@@ -311,9 +329,9 @@ export function renderFlashcardMode() {
 
           <div class="fc-face fc-face-back p-5 sm:p-6 flex flex-col justify-between" style="${backFaceStyle}">
             <div class="fc-face-head fc-face-head-back flex items-center justify-between gap-2 text-xs">
-              <span>Đáp án · ${escapeHtml(pathLabel(cardPath(card)))}</span>
+              <span class="fc-face-kicker">đáp án</span>
               <span class="fc-card-actions">
-                <button type="button" class="fc-speak-btn liquid-pill" title="Phát âm (phím S)" aria-label="Phát âm thẻ hiện tại">🔊</button>
+                <button type="button" class="fc-speak-btn liquid-pill" title="Phát âm (phím S)" aria-label="Phát âm thẻ hiện tại">nghe</button>
                 <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao" aria-pressed="${isStarred}">${isStarred ? '★' : '☆'}</button>
               </span>
             </div>
@@ -326,8 +344,8 @@ export function renderFlashcardMode() {
       </div>
 
       <div class="fc-nav-row">
-        <button type="button" id="fc-prev-btn" class="fc-nav-btn">← Thẻ trước</button>
-        <button type="button" id="fc-next-btn" class="fc-nav-btn fc-nav-next">Thẻ sau →</button>
+        <button type="button" id="fc-prev-btn" class="fc-nav-btn">← trước</button>
+        <button type="button" id="fc-next-btn" class="fc-nav-btn fc-nav-next">tiếp →</button>
       </div>
       </div><aside class="fc-side-names" aria-label="Bộ phận">${sideNamesHtml}</aside></div>
     </div>
@@ -449,6 +467,7 @@ export function renderFlashcardMode() {
   };
 
   bindHeader();
+  loadNightScene();
   const cardStage = document.getElementById('fc-card-stage');
   let swipeStart = null;
   let suppressFlipUntil = 0;
