@@ -1,7 +1,11 @@
-// Mục lục Giải phẫu: chỉ chữ trên nền galaxy, tìm không dấu.
+// Mục lục Giải phẫu 3D: hero + lưới thẻ vùng ảnh render model BodyParts3D, tìm không dấu.
+import { THUMBS } from './thumbs.js?v=1';
 const fold = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
+const shortDesc = (s) => (s || '').split('—')[0].trim().replace(/\.$/, '') + '.';
 const grid = document.getElementById('grid');
 document.getElementById('btn-source')?.addEventListener('click', () => document.getElementById('source-dialog')?.showModal());
+const heroImg = document.getElementById('hero-img');
+if (heroImg && THUMBS['upper-limb']) heroImg.src = THUMBS['upper-limb'];
 let regions = [];
 function render(q = '') {
   const nq = fold(q);
@@ -11,13 +15,16 @@ function render(q = '') {
     if (nq && !nq.split(' ').every((t) => hay.includes(t))) continue;
     const card = document.createElement('article');
     card.className = 'card' + (r.status === 'ready' ? ' ready' : '');
-    const all = r.topics || []; const topics = all.slice(0, 3).map((t) => `<li>${t}</li>`).join('') + (all.length > 3 ? `<li>+${all.length - 3}</li>` : '');
+    const thumb = THUMBS[r.id];
+    const topics = (r.topics || []).length;
     card.innerHTML = `
+    <div class="stage">${thumb ? `<img src="${thumb}" alt="${r.nameVi}" loading="lazy">` : `<span class="stage-empty">${r.nameEn}</span>`}</div>
     <h2>${r.nameVi}</h2>
-    <ul class="chips">${topics}</ul>
-    ${r.status === 'ready'
-      ? `<a class="open" href="${r.href}">Mở 3D →</a>`
-      : '<span class="soon">Đang dựng</span>'}`;
+    <p class="card-desc">${shortDesc(r.description)}</p>
+    <p class="card-meta">${topics} chủ đề</p>
+    <div class="card-foot">${r.status === 'ready'
+      ? `<a class="open" href="${r.href}">Mở khu vực</a><a class="arrow-btn" href="${r.href}" aria-label="Mở khu vực: ${r.nameVi}">→</a>`
+      : '<span class="soon">Đang dựng</span>'}</div>`;
     grid.appendChild(card);
   }
   if (!grid.children.length) grid.innerHTML = '<p class="muted">Không thấy vùng khớp.</p>';

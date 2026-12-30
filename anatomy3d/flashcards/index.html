@@ -2,13 +2,21 @@
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flashcard Giải phẫu · dtgetSinh</title>
-<link rel="stylesheet" href="../style.css?v=9"></head>
-<body class="galaxy-page">
+<link rel="stylesheet" href="../style.css?v=10"></head>
+<body class="region-page">
 <header><a href="../catalog.html">← Giải phẫu 3D</a><div style="flex:1;min-width:0"><h1>Flashcard</h1></div><button id="btn-source" type="button" style="font-size:12px;padding:5px 10px">Nguồn</button></header>
 <main class="catalog">
-<div class="cat-head">
-<h1>Bộ thẻ theo vùng</h1>
-<input id="fc-search" type="search" placeholder="Tìm vùng…" aria-label="Tìm vùng">
+<section class="hero">
+<div class="hero-text">
+<h1>Thẻ học giải phẫu</h1>
+<p>Chọn một vùng để học thẻ theo chủ đề, lật thẻ nhớ cấu trúc và ôn lại chỗ chưa thuộc.</p>
+<button class="hero-cta" id="btn-mixed" type="button">Học bộ trộn mọi vùng <span class="soon-tag">sắp mở</span> →</button>
+</div>
+<div class="hero-art" aria-hidden="true"><img id="hero-img" alt=""></div>
+</section>
+<div class="section-head">
+<h2>Khám phá giải phẫu theo vùng</h2>
+<div class="cat-head"><input id="fc-search" type="search" placeholder="Tìm vùng…" aria-label="Tìm vùng"></div>
 </div>
 <nav class="cat-tabs" aria-label="Khu giải phẫu">
 <a class="cat-tab" href="../catalog.html">Mô hình 3D</a>
@@ -17,5 +25,6 @@
 <div class="grid" id="fc-grid"></div>
 </main>
 <dialog id="source-dialog"><h3>Nguồn</h3><p>BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International — model đã chỉnh sửa.</p><form method="dialog"><button>Đóng</button></form></dialog>
-<script type="module" src="./flashcards.js?v=3"></script>
-<script type="module">import {initSubpageLanguage} from "../../ui.js?v=5";initSubpageLanguage();</script></body></html>
+<dialog id="mixed-dialog"><h3>Bộ trộn mọi vùng</h3><p>Thẻ đang soạn theo từng vùng, bộ trộn sẽ mở khi có đủ thẻ. Trước mắt cậu học mô hình 3D theo vùng ở tab bên cạnh nhé.</p><form method="dialog"><button>Đóng</button></form></dialog>
+<script type="module" src="./flashcards.js?v=4"></script>
+<script type="module">import {initSubpageLanguage} from "../../ui.js?v=6";initSubpageLanguage();</script></body></html>

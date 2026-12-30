@@ -2,13 +2,21 @@
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Giải phẫu 3D · dtgetSinh</title>
-<link rel="stylesheet" href="./style.css?v=9"></head>
-<body class="galaxy-page">
+<link rel="stylesheet" href="./style.css?v=10"></head>
+<body class="region-page">
 <header><a href="../">← Sảnh</a><div style="flex:1;min-width:0"><h1>Giải phẫu 3D</h1></div><button id="btn-source" type="button" style="font-size:12px;padding:5px 10px">Nguồn</button></header>
 <main class="catalog">
-<div class="cat-head">
-<h1>Chọn vùng</h1>
-<input id="cat-search" type="search" placeholder="Tìm vùng…" aria-label="Tìm vùng">
+<section class="hero">
+<div class="hero-text">
+<h1>Mô hình giải phẫu 3D</h1>
+<p>Chọn một vùng, xoay mô hình và bấm vào từng cấu trúc để nhớ vị trí, mốc và liên hệ lâm sàng.</p>
+<a class="hero-cta" href="./index.html">Mở chi trên →</a>
+</div>
+<div class="hero-art" aria-hidden="true"><img id="hero-img" alt=""></div>
+</section>
+<div class="section-head">
+<h2>Khám phá mô hình theo vùng</h2>
+<div class="cat-head"><input id="cat-search" type="search" placeholder="Tìm vùng…" aria-label="Tìm vùng"></div>
 </div>
 <nav class="cat-tabs" aria-label="Khu giải phẫu">
 <a class="cat-tab active" href="./catalog.html" aria-current="page">Mô hình 3D</a>
@@ -17,5 +25,5 @@
 <div class="grid" id="grid"></div>
 </main>
 <dialog id="source-dialog"><h3>Nguồn</h3><p>BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International — model đã chỉnh sửa.</p><form method="dialog"><button>Đóng</button></form></dialog>
-<script type="module" src="./catalog.js?v=5"></script>
-<script type="module">import {initSubpageLanguage} from "../ui.js?v=5";initSubpageLanguage();</script></body></html>
+<script type="module" src="./catalog.js?v=6"></script>
+<script type="module">import {initSubpageLanguage} from "../ui.js?v=6";initSubpageLanguage();</script></body></html>

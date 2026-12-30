@@ -636,6 +636,18 @@ const VI_TO_EN_EXACT = {
 "Tìm vùng…": "Search regions…",
 "Mở 3D →": "Open 3D →",
 "Bộ thẻ theo vùng": "Decks by region",
+"Thẻ học giải phẫu": "Anatomy Flashcards",
+"Chọn một vùng để học thẻ theo chủ đề, lật thẻ nhớ cấu trúc và ôn lại chỗ chưa thuộc.": "Pick a region to study cards by topic, flip to recall structures and review what you have not mastered.",
+"Học bộ trộn mọi vùng": "Study a mixed deck",
+"Khám phá giải phẫu theo vùng": "Explore anatomy by region",
+"Khám phá mô hình theo vùng": "Explore models by region",
+"Mô hình giải phẫu 3D": "3D Anatomy Models",
+"Chọn một vùng, xoay mô hình và bấm vào từng cấu trúc để nhớ vị trí, mốc và liên hệ lâm sàng.": "Pick a region, rotate the model and tap each structure to remember its position, landmarks and clinical links.",
+"Mở chi trên →": "Open upper limb →",
+"Mở khu vực": "Open region",
+"Học 3D trước": "Study 3D first",
+"Bộ trộn mọi vùng": "Mixed deck",
+"Thẻ đang soạn theo từng vùng, bộ trộn sẽ mở khi có đủ thẻ. Trước mắt cậu học mô hình 3D theo vùng ở tab bên cạnh nhé.": "Cards are being written region by region; the mixed deck opens once there are enough cards. For now, study the 3D models by region in the next tab.",
 "Học 3D →": "Study 3D →",
 "Không thấy vùng khớp.": "No matching region.",
 
@@ -933,6 +945,8 @@ const VI_TO_EN_EXACT = {
 // Mẫu regex dịch các chuỗi có số/biến động khi ở chế độ EN
 const VI_TO_EN_PATTERNS = [
   [/^(\d+)\s*ngày streak$/i, "$1-day streak"],
+  [/^(\d+)\s*bộ con · sắp mở$/i, "$1 sub-decks · coming soon"],
+  [/^(\d+)\s*chủ đề$/i, "$1 topics"],
   [/^(\d+)\/(\d+)\s*đã làm$/i, "$1/$2 answered"],
   [/^(\d+)\s*lần$/i, "$1 times"],
   [/^(\d+)\s*phút\s*•\s*(\d+)\s*câu hỏi$/i, "$1 mins • $2 questions"],
