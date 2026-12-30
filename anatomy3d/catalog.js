@@ -1,5 +1,4 @@
-// Mục lục Giải phẫu: thẻ vùng có hình render từ model sẵn có, tìm không dấu.
-import { THUMBS } from './thumbs.js?v=1';
+// Mục lục Giải phẫu: chỉ chữ trên nền galaxy, tìm không dấu.
 const fold = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
 const grid = document.getElementById('grid');
 document.getElementById('btn-source')?.addEventListener('click', () => document.getElementById('source-dialog')?.showModal());
@@ -13,11 +12,7 @@ function render(q = '') {
     const card = document.createElement('article');
     card.className = 'card' + (r.status === 'ready' ? ' ready' : '');
     const all = r.topics || []; const topics = all.slice(0, 3).map((t) => `<li>${t}</li>`).join('') + (all.length > 3 ? `<li>+${all.length - 3}</li>` : '');
-    const thumb = THUMBS[r.id]
-      ? `<img class="card-thumb" src="${THUMBS[r.id]}" alt="" loading="lazy">`
-      : `<span class="card-thumb-empty" aria-hidden="true">Đang dựng</span>`;
     card.innerHTML = `
-    <div class="stage">${thumb}</div>
     <h2>${r.nameVi}</h2>
     <ul class="chips">${topics}</ul>
     ${r.status === 'ready'

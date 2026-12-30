@@ -1,5 +1,4 @@
-// Thư mục flashcard theo vùng — chỉ khung điều hướng, nội dung thẻ sắp mở.
-import { THUMBS } from '../thumbs.js?v=1';
+// Thư mục flashcard theo vùng — chỉ chữ trên nền galaxy, nội dung thẻ sắp mở.
 const fold = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
 const grid = document.getElementById('fc-grid');
 document.getElementById('btn-source')?.addEventListener('click', () => document.getElementById('source-dialog')?.showModal());
@@ -13,11 +12,7 @@ function render(q = '') {
     const card = document.createElement('article');
     card.className = 'card folder';
     const all = r.topics || []; const decks = all.slice(0, 3).map((t) => `<li><span class="deck-name">${t}</span><span class="deck-state">Sắp mở</span></li>`).join('') + (all.length > 3 ? `<li><span class="deck-name">+${all.length - 3} bộ nữa</span></li>` : '');
-    const thumb = THUMBS[r.id]
-      ? `<img class="card-thumb" src="${THUMBS[r.id]}" alt="" loading="lazy">`
-      : `<span class="card-thumb-empty" aria-hidden="true">Đang dựng</span>`;
     card.innerHTML = `
-    <div class="stage">${thumb}</div>
     <h2>${r.nameVi}</h2>
     <ul class="deck-list">${decks}</ul>
     <span class="soon">Sắp mở</span>
