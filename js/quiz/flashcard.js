@@ -92,6 +92,7 @@ function beginStudy(path, focusCardId = null) {
   triggerQuizRender();
 }
 
+
 export function startFlashcardMode(focusCardId = null) {
   stopAllQuizTimers();
   setCurrentQuizTab('flashcard');
@@ -124,7 +125,6 @@ function renderFolderPicker(stage, statusEl) {
         <span class="fc-folder-name">${escapeHtml(f.name)}</span>
         <span class="fc-folder-count">${f.count} thẻ</span>
       </button>
-      <button type="button" class="fc-folder-learn" data-fc-learn="${i}" ${f.count ? '' : 'disabled'} aria-label="Học ${escapeHtml(f.name)}">Học</button>
     </article>`).join('')
     : cards.length ? `<div class="fc-card-list">${cards.slice(0,60).map(c=>`<button type="button" class="fc-card-row" data-fc-card="${escapeHtml(c.id)}"><b>${escapeHtml(c.front)}</b><span>${escapeHtml(c.back)}</span></button>`).join('')}${cards.length>60?`<p class="fc-card-more">Còn ${cards.length-60} thẻ nữa — bấm Học toàn bộ để học hết.</p>`:''}</div>`
     : `<div class="fc-folder-empty"><p>Chưa có thẻ trong folder này.</p><span>Thêm thẻ ở danh sách Quiz, đặt chủ đề theo dạng Vùng · Chủ đề · Folder con.</span></div>`;
@@ -156,10 +156,6 @@ function renderFolderPicker(stage, statusEl) {
     const f = children[Number(btn.dataset.fcOpen)];
     if (!f) return;
     fcPath = [...f.path]; triggerQuizRender();
-  });
-  stage.querySelectorAll('[data-fc-learn]').forEach(btn => btn.onclick = () => {
-    const f = children[Number(btn.dataset.fcLearn)];
-    if (f?.count) beginStudy(f.path);
   });
   stage.querySelectorAll('[data-fc-card]').forEach(btn => btn.onclick = () => beginStudy(fcPath, btn.dataset.fcCard));
   document.getElementById('fc-learn-all').onclick = () => { if (cards.length) beginStudy(fcPath); };

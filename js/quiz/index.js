@@ -51,7 +51,7 @@ import {
 import {
   startFlashcardMode,
   renderFlashcardMode
-} from './flashcard.js?v=20261230f13';
+} from './flashcard.js?v=20261230f14';
 
 import {
   startLearnMode,

@@ -992,3 +992,76 @@ html body #quiz-mode-container:has(.fc-ghibli) #quiz-workspace,
   .fc-picker .fc-banner h3{font-size:1.75rem!important;white-space:nowrap}
   .fc-head-btn{white-space:nowrap!important}
 }
+
+
+/* Ba ý cuối Flashcard: folder nhỏ lại, không nút Học ngoài khung,
+   decor vở chỉ nằm trong thẻ kem. */
+.fc-picker .fc-folder-grid,
+.fc-picker .fc-folder-grid.fc-grid-few{
+  width:min(1040px,100%)!important;
+  grid-auto-rows:72px!important;
+  gap:12px!important;
+}
+.fc-picker .fc-folder-card,
+.fc-picker .fc-folder-card:nth-child(n),
+.fc-picker .fc-folder-open{
+  height:72px!important;
+  min-height:72px!important;
+}
+.fc-picker .fc-folder-open{padding:10px 16px!important}
+.fc-picker .fc-folder-name{font-size:16.5px!important}
+.fc-ghibli.fc-study .fc-face{
+  background:
+    linear-gradient(90deg,transparent 0 46px,rgba(196,84,60,.34) 46px 48px,transparent 48px),
+    repeating-linear-gradient(180deg,transparent 0 35px,rgba(90,110,140,.16) 35px 36px),
+    #f6ead0!important;
+}
+.fc-ghibli.fc-study .fc-face-back{
+  background:
+    linear-gradient(90deg,transparent 0 46px,rgba(196,84,60,.30) 46px 48px,transparent 48px),
+    repeating-linear-gradient(180deg,transparent 0 35px,rgba(90,110,140,.14) 35px 36px),
+    #f1dfba!important;
+}
+.fc-ghibli.fc-study .fc-face::before{
+  content:""!important;
+  display:block!important;
+  position:absolute;
+  top:10px;
+  left:50%;
+  width:112px;
+  height:26px;
+  transform:translateX(-50%) rotate(-2deg);
+  background:rgba(232,211,160,.72);
+  border-left:1px dashed rgba(120,90,40,.35);
+  border-right:1px dashed rgba(120,90,40,.35);
+  pointer-events:none;
+}
+@media(max-width:820px){
+  .fc-picker .fc-folder-grid,
+  .fc-picker .fc-folder-grid.fc-grid-few{
+    grid-auto-rows:58px!important;
+    gap:10px!important;
+  }
+  .fc-picker .fc-folder-card,
+  .fc-picker .fc-folder-card:nth-child(n),
+  .fc-picker .fc-folder-open{
+    height:58px!important;
+    min-height:58px!important;
+  }
+  .fc-picker .fc-folder-open{padding:9px 14px!important}
+  .fc-picker .fc-folder-name{font-size:15.5px!important}
+  .fc-ghibli.fc-study .fc-face{
+    background:
+      linear-gradient(90deg,transparent 0 34px,rgba(196,84,60,.30) 34px 36px,transparent 36px),
+      repeating-linear-gradient(180deg,transparent 0 35px,rgba(90,110,140,.15) 35px 36px),
+      #f6ead0!important;
+  }
+  .fc-ghibli.fc-study .fc-face-back{
+    background:
+      linear-gradient(90deg,transparent 0 34px,rgba(196,84,60,.27) 34px 36px,transparent 36px),
+      repeating-linear-gradient(180deg,transparent 0 35px,rgba(90,110,140,.13) 35px 36px),
+      #f1dfba!important;
+  }
+  .fc-ghibli.fc-study .fc-face::before{width:92px;height:22px;top:8px}
+}
+
