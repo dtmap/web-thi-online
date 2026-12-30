@@ -35,7 +35,7 @@ import { toggleStarItem } from './library.js';
 // mastery cũ vẫn giữ nguyên, chỉ tự nâng 0 -> 1 khi đã lật xem đáp án rồi chuyển thẻ.
 let fcPath = [];
 let fcView = 'picker'; // picker | study
-const FLIP_MS = 420;
+const FLIP_MS = 320;
 function parseTopicPath(topic) {
   return String(topic || 'Unit 1').split(/\s*(?:·|\/|>|»|\|)\s*/).map(x => x.trim()).filter(Boolean);
 }
@@ -254,7 +254,7 @@ export function renderFlashcardMode() {
       </div>
 
       <div id="fc-card-stage" class="fc-scene relative cursor-pointer select-none" role="button" tabindex="0" aria-label="Lật thẻ" aria-pressed="${fcFlipped}">
-        <div id="fc-card-inner" class="fc-card-inner ${fcFlipped ? 'is-flipped' : ''}" style="position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform ${FLIP_MS}ms cubic-bezier(0.22,1,0.36,1);transform:${innerTransform};">
+        <div id="fc-card-inner" class="fc-card-inner ${fcFlipped ? 'is-flipped' : ''}" style="position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform ${FLIP_MS}ms ease-out;transform:${innerTransform};">
           <div class="fc-face p-5 sm:p-6 flex flex-col justify-between" style="${faceBaseStyle}">
             <div class="fc-face-head flex items-center justify-between gap-2 text-xs">
               <span class="fc-face-kicker">${escapeHtml(pathLabel(cardPath(card)))}</span>
@@ -302,7 +302,7 @@ export function renderFlashcardMode() {
     setFcFlipped(nextFlipped);
     const innerEl = document.getElementById('fc-card-inner');
     if (innerEl) {
-      innerEl.style.transition = `transform ${FLIP_MS}ms cubic-bezier(0.22,1,0.36,1)`;
+      innerEl.style.transition = `transform ${FLIP_MS}ms ease-out`;
       innerEl.classList.toggle('is-flipped', nextFlipped);
       innerEl.style.transform = nextFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
     }
@@ -388,7 +388,7 @@ export function renderFlashcardMode() {
     }
 
     requestAnimationFrame(() => {
-      innerEl.style.transition = `transform ${FLIP_MS}ms cubic-bezier(0.22,1,0.36,1)`;
+      innerEl.style.transition = `transform ${FLIP_MS}ms ease-out`;
     });
   };
 

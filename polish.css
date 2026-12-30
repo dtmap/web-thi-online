@@ -715,3 +715,31 @@ html body #quiz-mode-container:has(.fc-ghibli) #quiz-workspace,
   .fc-card-row b{font-size:16.5px}
   .fc-study-title b{font-size:19px}
 }
+
+/* Màn học Flashcard: chỉ giữ khung thẻ kem, nền phẳng tối đơn giản.
+   Bỏ gradient/vầng sáng phía sau, kẻ dòng giấy, lề đỏ, băng dính, nghiêng và bóng thẻ. */
+.fc-ghibli.fc-study{
+  background:#05090f;
+  border:0;
+  box-shadow:none;
+}
+.fc-ghibli.fc-study .fc-face{
+  background:#f6ead0!important;
+  border:0!important;
+  border-radius:18px!important;
+  box-shadow:none!important;
+}
+.fc-ghibli.fc-study .fc-face:not(.fc-face-back){
+  transform:none!important;
+}
+.fc-ghibli.fc-study .fc-face-back{
+  background:#f1dfba!important;
+}
+.fc-ghibli.fc-study .fc-face::before,
+.fc-ghibli.fc-study .fc-face::after{
+  content:none!important;
+  display:none!important;
+}
+#quiz-mode-container .fc-ghibli.fc-study #fc-card-stage:hover .fc-face{
+  box-shadow:none!important;
+}
