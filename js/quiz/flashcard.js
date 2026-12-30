@@ -152,9 +152,6 @@ function renderFolderPicker(stage, statusEl) {
   const roots = rootFolders();
   const children = childFolders(fcPath);
   const cards = buildPathDeck(fcPath);
-  const dueIds = new Set(getDueReviews('word').map(e => String(e.id).replace(/^word:/, '')));
-  const due = cards.filter(it => dueIds.has(it.id)).length;
-  const starred = cards.filter(it => starredIds.has(it.id)).length;
   const crumbs = [`<button type="button" class="fc-crumb ${fcPath.length ? '' : 'is-current'}" data-fc-crumb="-1">Flashcard</button>`]
     .concat(fcPath.map((seg, i) => `<span aria-hidden="true">›</span><button type="button" class="fc-crumb ${i === fcPath.length - 1 ? 'is-current' : ''}" data-fc-crumb="${i}">${escapeHtml(seg)}</button>`)).join('');
   const folderHtml = children.length ? children.map((f, i) => `
@@ -173,10 +170,9 @@ function renderFolderPicker(stage, statusEl) {
     <section class="fc-picker-main">
       <div class="fc-banner">
         <div class="fc-banner-copy">
-          <div class="fc-breadcrumb">${crumbs}</div>
+          ${fcPath.length ? `<div class="fc-breadcrumb">${crumbs}</div>` : ''}
           <h3>${escapeHtml(fcPath.length ? fcPath[fcPath.length - 1] : 'Flashcard')}</h3>
           ${fcPath.length>1?`<p>${escapeHtml(fcPath.slice(0,-1).join(' · '))}</p>`:fcPath.length?'':'<p>Tất cả thẻ</p>'}
-          <p class="fc-meta-line">${cards.length} thẻ — ${due} đến hạn, ${starred} đã lưu</p>
         </div>
         <div class="fc-banner-actions">
           <select id="fc-session-size" aria-label="Số thẻ mỗi phiên">

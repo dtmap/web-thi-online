@@ -395,7 +395,6 @@ html body #quiz-mode-container:has(.fc-ghibli) #quiz-workspace,
   margin:14px 0 6px;max-width:16ch;text-wrap:balance;
 }
 .fc-banner p{color:rgba(246,234,208,.66);font-weight:500}
-.fc-meta-line{margin-top:14px!important;font-size:13.5px;color:rgba(246,234,208,.72)!important}
 .fc-banner-actions{align-items:center;gap:20px;padding-top:10px}
 .fc-banner-actions select,.fc-study-head select{
   background:transparent;border:0;border-bottom:1px solid rgba(246,234,208,.4);
