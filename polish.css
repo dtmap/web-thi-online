@@ -240,8 +240,8 @@ body:has(.fc-ghibli)::before,body:has(.fc-ghibli)::after,body:has(.fc-ghibli) #s
 .fc-study-title{display:flex;flex-direction:column;min-width:0;margin-right:auto}
 .fc-study-title b{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fc-study-title span{color:var(--fc-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fc-study-layout{display:grid;grid-template-columns:minmax(0,1fr) 178px;gap:16px;align-items:start}
-.fc-study-main{min-width:0}
+.fc-ghibli .fc-study-layout{display:grid!important;direction:ltr;grid-template-columns:minmax(0,1fr) 178px;grid-template-areas:"card parts";gap:16px;align-items:start}
+.fc-ghibli .fc-study-main{grid-area:card;order:1;min-width:0}
 .fc-ghibli .fc-progress-row{max-width:none;margin:0 0 10px}
 .fc-ghibli .fc-progress{background:rgba(255,243,214,.12)}
 .fc-ghibli .fc-progress-bar{background:linear-gradient(90deg,var(--fc-teal),var(--fc-lamp))}
@@ -261,7 +261,7 @@ body:has(.fc-ghibli)::before,body:has(.fc-ghibli)::after,body:has(.fc-ghibli) #s
 .fc-ghibli .fc-nav-row{max-width:none;margin-top:12px;display:flex;justify-content:space-between;gap:12px}
 .fc-ghibli .fc-nav-btn{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--fc-line);background:rgba(255,243,214,.07);font-weight:900}
 .fc-ghibli .fc-nav-next{background:linear-gradient(90deg,#bfe9ff,var(--fc-lamp));color:#07111d!important;border:0}
-.fc-side-names{display:flex;flex-direction:column;gap:7px;max-height:620px;overflow:auto;padding:4px;scrollbar-width:thin}
+.fc-ghibli .fc-side-names{grid-area:parts;order:2;display:flex;flex-direction:column;gap:7px;max-height:620px;overflow:auto;padding:4px;scrollbar-width:thin}
 .fc-side-name{padding:11px 12px;border-radius:15px;border:1px solid transparent;background:transparent;text-align:left;color:var(--fc-muted);font-weight:800;line-height:1.3}
 .fc-side-name:hover,.fc-side-name.is-active{background:rgba(255,243,214,.08);border-color:var(--fc-line);color:var(--fc-cream)}
 .fc-side-name.is-active{box-shadow:inset 3px 0 0 var(--fc-lamp)}
@@ -274,8 +274,9 @@ body:has(.fc-ghibli)::before,body:has(.fc-ghibli)::after,body:has(.fc-ghibli) #s
  .fc-banner-actions{width:100%}
  #fc-learn-all{flex:1}
  .fc-folder-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
- .fc-study-layout{grid-template-columns:1fr;gap:10px}
- .fc-side-names{order:-1;flex-direction:row;overflow-x:auto;max-height:none;padding:0 0 4px}
+ .fc-ghibli .fc-study-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"parts" "card";gap:10px}
+ .fc-ghibli .fc-side-names{order:1;flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:none;padding:0 0 4px;scrollbar-width:none}
+ .fc-ghibli .fc-study-main{order:2}
  .fc-side-name{white-space:nowrap}
  .fc-ghibli #fc-card-stage{height:min(470px,58dvh);min-height:360px}
  .fc-study-head{flex-wrap:wrap}
