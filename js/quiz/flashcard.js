@@ -50,6 +50,7 @@ function pickSessionDeck(unit) {
   return picked;
 }
 
+const FLIP_MS = 580;
 const VIEW_META = [
   { lvl: 0, icon: '★', label: 'Chưa học', on: 'bg-rose-400/25 border-rose-300 text-rose-100' },
   { lvl: 1, icon: '◐', label: 'Đang nhớ', on: 'bg-amber-300/25 border-amber-200 text-amber-100' },
@@ -105,7 +106,7 @@ export function renderFlashcardMode() {
 
   if (quizItems.length === 0) {
     stage.innerHTML = `
-      <div class="p-6 rounded-2xl bg-slate-950/35 border border-white/15 text-center space-y-3">
+      <div class="fc-tone fc-empty p-6 rounded-2xl text-center space-y-3">
         <p class="text-sm font-bold text-amber-200 text-crisp">Chưa có thẻ từ vựng nào.</p>
         <button type="button" id="fc-empty-go-lib" class="px-5 py-2 rounded-full text-xs font-extrabold bg-sky-200 text-slate-950">← Quay lại Từ của tuii</button>
       </div>
@@ -127,7 +128,7 @@ export function renderFlashcardMode() {
   const counts = [0, 0, 0];
   fcDeck.forEach(it => { counts[Math.max(0, Math.min(2, it.mastery || 0))] += 1; });
   const viewTabsHtml = VIEW_META.map(v => `
-    <button type="button" data-fc-view="${v.lvl}" class="py-2 px-2 rounded-2xl text-xs font-bold border transition ${fcView === v.lvl ? v.on : 'bg-white/[0.05] border-white/15 text-white/75 hover:bg-white/10'}">
+    <button type="button" data-fc-view="${v.lvl}" aria-pressed="${fcView === v.lvl}" class="fc-view-tab py-2 px-2 rounded-2xl text-xs font-bold border transition ${fcView === v.lvl ? 'is-active ' + v.on : ''}">
       ${v.icon} ${v.label} (${counts[v.lvl]})
     </button>`).join('');
 
@@ -195,9 +196,9 @@ export function renderFlashcardMode() {
   if (viewDeck.length === 0) {
     const nextView = VIEW_META.find(v => v.lvl !== fcView && counts[v.lvl] > 0);
     stage.innerHTML = `
-      <div class="space-y-3 max-w-2xl mx-auto">
+      <div class="fc-tone space-y-3 max-w-2xl mx-auto">
         ${headerHtml}
-        <div class="p-6 rounded-2xl bg-slate-950/35 border border-white/15 text-center space-y-3">
+        <div class="fc-tone fc-empty p-6 rounded-2xl text-center space-y-3">
           <p class="text-sm font-bold text-amber-200 text-crisp">${fcView === 0 ? '🎉 Đã học hết các từ chưa học trong mục này!' : 'Chưa có từ nào ở mục này.'}</p>
           ${nextView ? `<button type="button" id="fc-goto-next-view" class="px-5 py-2 rounded-full text-xs font-extrabold bg-sky-200 text-slate-950">Chuyển sang ${nextView.label} (${counts[nextView.lvl]}) →</button>` : ''}
         </div>
@@ -221,63 +222,63 @@ export function renderFlashcardMode() {
   const masteryLvl = card.mastery || 0;
 
   const innerTransform = fcFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
-  const faceBaseStyle = 'position:absolute;inset:0;width:100%;height:100%;overflow-y:auto;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:24px;background:linear-gradient(145deg,rgba(15,23,42,0.58),rgba(30,41,59,0.42));border:1px solid rgba(255,255,255,0.36);box-shadow:0 18px 36px -10px rgba(0,0,0,0.42),inset 0 1px 1px rgba(255,255,255,0.5);';
+  const faceBaseStyle = 'position:absolute;inset:0;width:100%;height:100%;overflow-y:auto;backface-visibility:hidden;-webkit-backface-visibility:hidden;';
   const backFaceStyle = `${faceBaseStyle}transform:rotateY(180deg);`;
 
   stage.innerHTML = `
-    <div class="space-y-3 max-w-2xl mx-auto">
+    <div class="fc-tone space-y-3 max-w-2xl mx-auto">
       ${headerHtml}
 
-      <div class="flex items-center gap-2.5">
-        <div class="flex-1 h-2 rounded-full bg-white/10 overflow-hidden">
-          <div class="h-full rounded-full bg-gradient-to-r from-sky-300 via-teal-200 to-emerald-300 transition-all duration-300" style="width: ${pct}%"></div>
+      <div class="fc-progress-row flex items-center gap-2.5">
+        <div class="fc-progress flex-1" role="progressbar" aria-valuemin="1" aria-valuemax="${viewDeck.length}" aria-valuenow="${fcIndex + 1}" aria-label="${fcIndex + 1} / ${viewDeck.length}">
+          <div class="fc-progress-bar" style="width: ${pct}%"></div>
         </div>
-        <span class="text-[11px] font-bold text-white/70 shrink-0">${fcIndex + 1} / ${viewDeck.length}</span>
+        <span class="fc-progress-count text-[11px] font-bold shrink-0">${fcIndex + 1} / ${viewDeck.length}</span>
       </div>
 
-      <div id="fc-card-stage" class="fc-scene relative cursor-pointer select-none" style="perspective:1200px;height:340px;width:100%;">
-        <div id="fc-card-inner" class="fc-card-inner ${fcFlipped ? 'is-flipped' : ''}" style="position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 0.85s cubic-bezier(0.22,1,0.36,1);will-change:transform;transform:${innerTransform};">
+      <div id="fc-card-stage" class="fc-scene relative cursor-pointer select-none" role="button" tabindex="0" aria-label="Lật thẻ" aria-pressed="${fcFlipped}">
+        <div id="fc-card-inner" class="fc-card-inner ${fcFlipped ? 'is-flipped' : ''}" style="position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform ${FLIP_MS}ms cubic-bezier(0.22,1,0.36,1);transform:${innerTransform};">
           <div class="fc-face p-5 sm:p-6 flex flex-col justify-between" style="${faceBaseStyle}">
-            <div class="flex items-center justify-between gap-2 text-xs text-white/65">
+            <div class="fc-face-head flex items-center justify-between gap-2 text-xs">
               <span>MẶT TRƯỚC • THUẬT NGỮ</span>
-              <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao">${isStarred ? '★' : '☆'}</button>
+              <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao" aria-pressed="${isStarred}">${isStarred ? '★' : '☆'}</button>
             </div>
             <div class="my-auto text-center space-y-2 py-2">
-              <div class="text-xl sm:text-2xl font-extrabold text-white text-crisp fc-math-target">${escapeHtml(card.front)}</div>
-              ${card.ipa ? `<div class="text-xs sm:text-sm font-semibold text-sky-200/90">${escapeHtml(card.ipa)}</div>` : ''}
-              ${card.imageUrl ? `<img src="${escapeHtml(card.imageUrl)}" alt="Card" class="max-h-24 mx-auto rounded-2xl object-contain border border-white/15 mt-1.5">` : ''}
+              <div class="fc-term font-extrabold fc-math-target">${escapeHtml(card.front)}</div>
+              ${card.ipa ? `<div class="fc-ipa text-xs sm:text-sm font-semibold">${escapeHtml(card.ipa)}</div>` : ''}
+              ${card.imageUrl ? `<img src="${escapeHtml(card.imageUrl)}" alt="Card" class="fc-card-img max-h-24 mx-auto rounded-2xl object-contain mt-1.5">` : ''}
             </div>
           </div>
 
           <div class="fc-face fc-face-back p-5 sm:p-6 flex flex-col justify-between" style="${backFaceStyle}">
-            <div class="flex items-center justify-between gap-2 text-xs text-amber-200/85">
+            <div class="fc-face-head fc-face-head-back flex items-center justify-between gap-2 text-xs">
               <span>MẶT SAU • NGHĨA & GIẢI THÍCH</span>
-              <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao">${isStarred ? '★' : '☆'}</button>
+              <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao" aria-pressed="${isStarred}">${isStarred ? '★' : '☆'}</button>
             </div>
             <div class="my-auto text-center space-y-2.5 py-2">
-              <div class="text-lg sm:text-xl font-extrabold text-amber-200 text-crisp fc-math-target">${escapeHtml(card.back).replace(/\n/g, '<br>')}</div>
-              ${card.explanation ? `<div class="text-xs sm:text-sm text-white/85 bg-white/[0.06] border border-white/15 rounded-2xl p-3 fc-math-target">${escapeHtml(card.explanation)}</div>` : ''}
+              <div class="fc-answer font-extrabold fc-math-target">${escapeHtml(card.back).replace(/\n/g, '<br>')}</div>
+              ${card.explanation ? `<div class="fc-explain text-xs sm:text-sm rounded-2xl p-3 fc-math-target">${escapeHtml(card.explanation)}</div>` : ''}
             </div>
           </div>
         </div>
       </div>
 
       <div class="grid grid-cols-3 gap-2">
-        <button type="button" id="fc-rate-0" class="py-2 px-3 rounded-2xl text-xs font-bold border transition ${masteryLvl === 0 ? 'bg-rose-400/25 border-rose-300 text-rose-200' : 'bg-white/[0.05] border-white/15 text-white/75 hover:bg-white/10'}">
+        <button type="button" id="fc-rate-0" data-fc-rate="0" aria-pressed="${masteryLvl === 0}" class="fc-rate py-2 px-3 rounded-2xl text-xs font-bold border transition ${masteryLvl === 0 ? 'bg-rose-400/25 border-rose-300 text-rose-200' : 'bg-white/[0.05] border-white/15 text-white/75 hover:bg-white/10'}">
           ★ Chưa học
         </button>
-        <button type="button" id="fc-rate-1" class="py-2 px-3 rounded-2xl text-xs font-bold border transition ${masteryLvl === 1 ? 'bg-amber-300/25 border-amber-200 text-amber-200' : 'bg-white/[0.05] border-white/15 text-white/75 hover:bg-white/10'}">
+        <button type="button" id="fc-rate-1" data-fc-rate="1" aria-pressed="${masteryLvl === 1}" class="fc-rate py-2 px-3 rounded-2xl text-xs font-bold border transition ${masteryLvl === 1 ? 'bg-amber-300/25 border-amber-200 text-amber-200' : 'bg-white/[0.05] border-white/15 text-white/75 hover:bg-white/10'}">
           ◐ Đang nhớ
         </button>
-        <button type="button" id="fc-rate-2" class="py-2 px-3 rounded-2xl text-xs font-bold border transition ${masteryLvl === 2 ? 'bg-emerald-300/25 border-emerald-200 text-emerald-200' : 'bg-white/[0.05] border-white/15 text-white/75 hover:bg-white/10'}">
+        <button type="button" id="fc-rate-2" data-fc-rate="2" aria-pressed="${masteryLvl === 2}" class="fc-rate py-2 px-3 rounded-2xl text-xs font-bold border transition ${masteryLvl === 2 ? 'bg-emerald-300/25 border-emerald-200 text-emerald-200' : 'bg-white/[0.05] border-white/15 text-white/75 hover:bg-white/10'}">
           ✓ Đã thuộc
         </button>
       </div>
 
-      <p class="text-center text-[11px] text-white/65 text-crisp">Bấm vào thẻ hoặc phím Space để lật • ←/→ chuyển thẻ • 1/2/3 chấm mức • S phát âm</p>
+      <p class="fc-hint text-center text-[11px]">Bấm/vuốt ngang hoặc phím Space để lật • ←/→ chuyển thẻ • 1/2/3 chấm mức • S phát âm</p>
       <div class="flex items-center justify-between gap-3 pt-1">
-        <button type="button" id="fc-prev-btn" class="liquid-pill px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white text-crisp">← Thẻ trước</button>
-        <button type="button" id="fc-next-btn" class="liquid-pill px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white text-crisp">Thẻ sau →</button>
+        <button type="button" id="fc-prev-btn" class="fc-nav-btn liquid-pill px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white text-crisp">← Thẻ trước</button>
+        <button type="button" id="fc-next-btn" class="fc-nav-btn fc-nav-next liquid-pill px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white text-crisp">Thẻ sau →</button>
       </div>
     </div>
   `;
@@ -291,10 +292,11 @@ export function renderFlashcardMode() {
     setFcFlipped(nextFlipped);
     const innerEl = document.getElementById('fc-card-inner');
     if (innerEl) {
-      innerEl.style.transition = 'transform 0.85s cubic-bezier(0.22,1,0.36,1)';
+      innerEl.style.transition = `transform ${FLIP_MS}ms cubic-bezier(0.22,1,0.36,1)`;
       innerEl.classList.toggle('is-flipped', nextFlipped);
       innerEl.style.transform = nextFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
     }
+    document.getElementById('fc-card-stage')?.setAttribute('aria-pressed', String(nextFlipped));
   };
 
   const renderCardFacesInPlace = (targetIndex) => {
@@ -322,9 +324,11 @@ export function renderFlashcardMode() {
     const nextPct = Math.round(((normalizedIdx + 1) / list.length) * 100);
     const wrapper = cardStageEl.parentElement;
     if (wrapper) {
-      const bar = wrapper.querySelector('div.h-full.rounded-full');
-      const counter = wrapper.querySelector('span.shrink-0');
+      const bar = wrapper.querySelector('.fc-progress-bar');
+      const track = wrapper.querySelector('.fc-progress');
+      const counter = wrapper.querySelector('.fc-progress-count');
       if (bar) bar.style.width = `${nextPct}%`;
+      if (track) { track.setAttribute('aria-valuenow', String(normalizedIdx + 1)); track.setAttribute('aria-label', `${normalizedIdx + 1} / ${list.length}`); }
       if (counter) counter.textContent = `${normalizedIdx + 1} / ${list.length}`;
     }
 
@@ -334,15 +338,16 @@ export function renderFlashcardMode() {
       const sBtn = faces[0].querySelector('.fc-star-btn');
       if (sBtn) {
         sBtn.textContent = starredNow ? '★' : '☆';
-        sBtn.className = `fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${starredNow ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp`;
+        sBtn.className = `fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${starredNow ? 'is-starred' : ''}`;
+        sBtn.setAttribute('aria-pressed', String(starredNow));
         sBtn.onclick = (e) => { e.stopPropagation(); toggleStarItem(cur.id); };
       }
       const center0 = faces[0].querySelector('.my-auto');
       if (center0) {
         center0.innerHTML = `
-          <div class="text-xl sm:text-2xl font-extrabold text-white text-crisp fc-math-target">${escapeHtml(cur.front)}</div>
-          ${cur.ipa ? `<div class="text-xs sm:text-sm font-semibold text-sky-200/90">${escapeHtml(cur.ipa)}</div>` : ''}
-          ${cur.imageUrl ? `<img src="${escapeHtml(cur.imageUrl)}" alt="Card" class="max-h-24 mx-auto rounded-2xl object-contain border border-white/15 mt-1.5">` : ''}
+          <div class="fc-term font-extrabold fc-math-target">${escapeHtml(cur.front)}</div>
+          ${cur.ipa ? `<div class="fc-ipa text-xs sm:text-sm font-semibold">${escapeHtml(cur.ipa)}</div>` : ''}
+          ${cur.imageUrl ? `<img src="${escapeHtml(cur.imageUrl)}" alt="Card" class="fc-card-img max-h-24 mx-auto rounded-2xl object-contain mt-1.5">` : ''}
         `;
       }
     }
@@ -350,17 +355,25 @@ export function renderFlashcardMode() {
       const sBtn = faces[1].querySelector('.fc-star-btn');
       if (sBtn) {
         sBtn.textContent = starredNow ? '★' : '☆';
-        sBtn.className = `fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${starredNow ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp`;
+        sBtn.className = `fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${starredNow ? 'is-starred' : ''}`;
+        sBtn.setAttribute('aria-pressed', String(starredNow));
         sBtn.onclick = (e) => { e.stopPropagation(); toggleStarItem(cur.id); };
       }
       const center1 = faces[1].querySelector('.my-auto');
       if (center1) {
         center1.innerHTML = `
-          <div class="text-lg sm:text-xl font-extrabold text-amber-200 text-crisp fc-math-target">${escapeHtml(cur.back).replace(/\n/g, '<br>')}</div>
-          ${cur.explanation ? `<div class="text-xs sm:text-sm text-white/85 bg-white/[0.06] border border-white/15 rounded-2xl p-3 fc-math-target">${escapeHtml(cur.explanation)}</div>` : ''}
+          <div class="fc-answer font-extrabold fc-math-target">${escapeHtml(cur.back).replace(/\n/g, '<br>')}</div>
+          ${cur.explanation ? `<div class="fc-explain text-xs sm:text-sm rounded-2xl p-3 fc-math-target">${escapeHtml(cur.explanation)}</div>` : ''}
         `;
       }
     }
+
+    cardStageEl.setAttribute('aria-pressed', 'false');
+    document.querySelectorAll('[data-fc-rate]').forEach(btn => {
+      const active = parseInt(btn.dataset.fcRate, 10) === (cur.mastery || 0);
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
 
     if (window.renderMathInElement) {
       innerEl.querySelectorAll('.fc-math-target').forEach((el) => {
@@ -372,7 +385,7 @@ export function renderFlashcardMode() {
     }
 
     requestAnimationFrame(() => {
-      innerEl.style.transition = 'transform 0.85s cubic-bezier(0.22,1,0.36,1)';
+      innerEl.style.transition = `transform ${FLIP_MS}ms cubic-bezier(0.22,1,0.36,1)`;
     });
   };
 
@@ -385,7 +398,28 @@ export function renderFlashcardMode() {
   };
 
   bindHeader();
-  document.getElementById('fc-card-stage').onclick = flipCard;
+  const cardStage = document.getElementById('fc-card-stage');
+  let swipeStart = null;
+  let suppressFlipUntil = 0;
+  cardStage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.fc-star-btn')) return;
+    swipeStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  cardStage.addEventListener('pointerup', (e) => {
+    if (!swipeStart || swipeStart.id !== e.pointerId) return;
+    const dx = e.clientX - swipeStart.x;
+    const dy = e.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      suppressFlipUntil = Date.now() + 350;
+      if (dx < 0) goNext(); else goPrev();
+    }
+  });
+  cardStage.addEventListener('pointercancel', () => { swipeStart = null; });
+  cardStage.onclick = () => { if (Date.now() >= suppressFlipUntil) flipCard(); };
+  cardStage.onkeydown = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); flipCard(); }
+  };
   document.getElementById('fc-prev-btn').onclick = goPrev;
   document.getElementById('fc-next-btn').onclick = goNext;
 
