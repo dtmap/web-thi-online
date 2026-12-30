@@ -51,7 +51,7 @@ import {
 import {
   startFlashcardMode,
   renderFlashcardMode
-} from './flashcard.js?v=3';
+} from './flashcard.js?v=4';
 
 import {
   startLearnMode,
@@ -863,6 +863,16 @@ export function switchQuizSubTab(tabName) {
   if (!tabName) return;
   if (tabName === 'learn' || tabName === 'spell' || tabName === 'match' || tabName === 'game' || tabName === 'random' || tabName === 'blast') {
     openPlayModePicker(tabName);
+    return;
+  }
+  if (tabName === 'flashcard') {
+    closePlayMenu();
+    playPickerConfig.mode = null;
+    playPickerConfig.errorMsg = '';
+    setActiveSessionCardIds(null);
+    setRandomGameState(null);
+    startFlashcardMode();
+    syncQuizSubTabs();
     return;
   }
   stopAllQuizTimers();

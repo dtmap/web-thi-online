@@ -1,6 +1,7 @@
 import { getDueReviews } from '../../study-core.js';
 import {
   quizItems,
+  customFolders,
   activeUnitFolder,
   fcDeck,
   setFcDeck,
@@ -33,12 +34,13 @@ import { toggleStarItem } from './library.js';
 
 // Unit đang học ('ALL' hoặc tên unit). Không lọc/chấm mức trên màn thẻ:
 // mastery cũ vẫn giữ nguyên, chỉ tự nâng 0 -> 1 khi đã lật xem đáp án rồi chuyển thẻ.
-let fcUnit = 'ALL';
+let fcPath = [];
+let fcView = 'picker'; // picker | study
 let fcSessionSize = 20; // 10 | 20 | 0 = tất cả
 let fcSessionIds = null;
 
-function pickSessionDeck(unit) {
-  const all = buildUnitDeck(unit);
+function pickSessionDeck(path = fcPath) {
+  const all = buildPathDeck(path);
   if (!fcSessionSize || all.length <= fcSessionSize) { fcSessionIds = null; return all; }
   const dueIds = new Set(getDueReviews('word').map(e => String(e.id).replace(/^word:/, '')));
   const sorted = [...all].sort((a, b) => {
@@ -51,32 +53,155 @@ function pickSessionDeck(unit) {
 }
 
 const FLIP_MS = 580;
-function unitOf(it) {
-  return String(it.topic || 'Unit 1').trim() || 'Unit 1';
+function parseTopicPath(topic) {
+  return String(topic || 'Unit 1').split(/\s*(?:·|\/|>|»|\|)\s*/).map(x => x.trim()).filter(Boolean);
 }
-
-function buildUnitDeck(unit) {
-  return quizItems.filter(it => unit === 'ALL' || unitOf(it) === unit);
+function pathKey(path) { return path.join('\u001f'); }
+function pathLabel(path) { return path.length ? path.join(' · ') : 'Tất cả thẻ'; }
+function cardPath(it) { return parseTopicPath(it.topic); }
+function isUnderPath(it, path) {
+  const cp = cardPath(it);
+  return path.every((seg, i) => cp[i] === seg);
 }
-
-function getViewDeck() {
-  return fcDeck;
+function buildPathDeck(path = []) {
+  return quizItems.filter(it => isUnderPath(it, path));
+}
+function allFolderPaths() {
+  const paths = [];
+  const seen = new Set();
+  const add = topic => {
+    const parts = parseTopicPath(topic);
+    for (let i = 1; i <= parts.length; i++) {
+      const p = parts.slice(0, i), k = pathKey(p);
+      if (!seen.has(k)) { seen.add(k); paths.push(p); }
+    }
+  };
+  (customFolders || []).forEach(add);
+  quizItems.forEach(it => add(it.topic));
+  return paths;
+}
+function childFolders(path = []) {
+  const map = new Map();
+  allFolderPaths().forEach(p => {
+    if (p.length !== path.length + 1) return;
+    if (!path.every((seg, i) => p[i] === seg)) return;
+    const cards = buildPathDeck(p);
+    map.set(pathKey(p), { path: p, name: p[p.length - 1], count: cards.length, image: cards.find(c => c.imageUrl)?.imageUrl || '' });
+  });
+  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+}
+function rootFolders() { return childFolders([]); }
+function siblingFolders(path = fcPath) {
+  if (!path.length) return rootFolders();
+  return childFolders(path.slice(0, -1));
+}
+function getViewDeck() { return fcDeck; }
+function beginStudy(path, focusCardId = null) {
+  fcPath = [...path];
+  fcView = 'study';
+  setFcDeck(pickSessionDeck(fcPath));
+  setFcIndex(0);
+  if (focusCardId) {
+    const i = fcDeck.findIndex(it => it.id === focusCardId);
+    if (i >= 0) setFcIndex(i);
+  }
+  setFcFlipped(false);
+  triggerQuizRender();
 }
 
 export function startFlashcardMode(focusCardId = null) {
   stopAllQuizTimers();
   setCurrentQuizTab('flashcard');
   resetInteractiveModes();
-  fcUnit = activeUnitFolder;
-  setFcDeck(pickSessionDeck(fcUnit));
-  setFcIndex(0);
   if (focusCardId) {
-    const focusIndex = fcDeck.findIndex(it => it.id === focusCardId);
-    if (focusIndex >= 0) setFcIndex(focusIndex);
+    const card = quizItems.find(it => it.id === focusCardId);
+    beginStudy(card ? cardPath(card) : [], focusCardId);
+  } else {
+    fcView = 'picker';
+    fcPath = activeUnitFolder && activeUnitFolder !== 'ALL' ? parseTopicPath(activeUnitFolder) : [];
+    // Nếu folder đang chọn ở thư viện không còn tồn tại thì về gốc.
+    if (fcPath.length && !allFolderPaths().some(p => pathKey(p) === pathKey(fcPath))) fcPath = [];
+    setFcFlipped(false);
+    triggerQuizRender();
   }
-  setFcFlipped(false);
   triggerSubTabSync();
-  triggerQuizRender();
+}
+
+
+function renderFolderPicker(stage, statusEl) {
+  if (statusEl) statusEl.innerText = '';
+  const roots = rootFolders();
+  const children = childFolders(fcPath);
+  const cards = buildPathDeck(fcPath);
+  const dueIds = new Set(getDueReviews('word').map(e => String(e.id).replace(/^word:/, '')));
+  const due = cards.filter(it => dueIds.has(it.id)).length;
+  const starred = cards.filter(it => starredIds.has(it.id)).length;
+  const crumbs = [`<button type="button" class="fc-crumb ${fcPath.length ? '' : 'is-current'}" data-fc-crumb="-1">Flashcard</button>`]
+    .concat(fcPath.map((seg, i) => `<span aria-hidden="true">›</span><button type="button" class="fc-crumb ${i === fcPath.length - 1 ? 'is-current' : ''}" data-fc-crumb="${i}">${escapeHtml(seg)}</button>`)).join('');
+  const rootHtml = [`<button type="button" class="fc-rail-btn ${fcPath.length ? '' : 'is-active'}" data-fc-root="-1"><span>✦</span>Tất cả</button>`]
+    .concat(roots.map((r, i) => `<button type="button" class="fc-rail-btn ${fcPath[0] === r.name ? 'is-active' : ''}" data-fc-root="${i}"><span>${String(i + 1).padStart(2, '0')}</span>${escapeHtml(r.name)}</button>`)).join('');
+  const folderHtml = children.length ? children.map((f, i) => `
+    <article class="fc-folder-card">
+      <button type="button" class="fc-folder-open" data-fc-open="${i}" aria-label="Mở ${escapeHtml(f.name)}">
+        <span class="fc-folder-art">${f.image ? `<img src="${escapeHtml(f.image)}" alt="" loading="lazy">` : `<span class="fc-folder-moon">☾</span><span class="fc-folder-initial">${escapeHtml(f.name.slice(0, 1).toUpperCase())}</span>`}</span>
+        <span class="fc-folder-index">${String(i + 1).padStart(2, '0')}</span>
+        <span class="fc-folder-name">${escapeHtml(f.name)}</span>
+        <span class="fc-folder-count">${f.count} thẻ</span>
+      </button>
+      <button type="button" class="fc-folder-learn" data-fc-learn="${i}" ${f.count ? '' : 'disabled'}>Học bộ này →</button>
+    </article>`).join('')
+    : `<div class="fc-folder-empty"><div class="fc-folder-moon">☾</div><p>${cards.length ? 'Folder này không có folder con.' : 'Chưa có thẻ trong folder này.'}</p><span>Thêm hoặc sửa thẻ ở danh sách Quiz, đặt chủ đề theo dạng Vùng · Chủ đề · Folder con.</span></div>`;
+
+  stage.innerHTML = `
+  <div class="fc-ghibli fc-picker">
+    <aside class="fc-rail" aria-label="Vùng học">${rootHtml}</aside>
+    <section class="fc-picker-main">
+      <div class="fc-banner">
+        <div class="fc-banner-copy">
+          <div class="fc-breadcrumb">${crumbs}</div>
+          <h3>${escapeHtml(fcPath.length ? fcPath[fcPath.length - 1] : 'Flashcard')}</h3>
+          <p>${escapeHtml(pathLabel(fcPath))}</p>
+          <div class="fc-stats"><span><b>${cards.length}</b> thẻ</span><span><b>${due}</b> đến hạn</span><span><b>${starred}</b> đã lưu</span></div>
+        </div>
+        <div class="fc-banner-art" aria-hidden="true"><span class="fc-lantern">✦</span><span class="fc-hill"></span><span class="fc-cat">●</span></div>
+        <div class="fc-banner-actions">
+          <select id="fc-session-size" aria-label="Số thẻ mỗi phiên">
+            <option value="10" ${fcSessionSize === 10 ? 'selected' : ''}>10 thẻ</option>
+            <option value="20" ${fcSessionSize === 20 ? 'selected' : ''}>20 thẻ</option>
+            <option value="0" ${fcSessionSize === 0 ? 'selected' : ''}>Tất cả</option>
+          </select>
+          <button type="button" id="fc-learn-all" ${cards.length ? '' : 'disabled'}>Học toàn bộ →</button>
+          <button type="button" id="fc-exit-card" aria-label="Thoát flashcard">✕</button>
+        </div>
+      </div>
+      <div class="fc-folder-grid">${folderHtml}</div>
+    </section>
+  </div>`;
+
+  stage.querySelectorAll('[data-fc-root]').forEach(btn => btn.onclick = () => {
+    const i = Number(btn.dataset.fcRoot);
+    fcPath = i < 0 ? [] : [...roots[i].path];
+    triggerQuizRender();
+  });
+  stage.querySelectorAll('[data-fc-crumb]').forEach(btn => btn.onclick = () => {
+    const i = Number(btn.dataset.fcCrumb);
+    fcPath = i < 0 ? [] : fcPath.slice(0, i + 1);
+    triggerQuizRender();
+  });
+  stage.querySelectorAll('[data-fc-open]').forEach(btn => btn.onclick = () => {
+    const f = children[Number(btn.dataset.fcOpen)];
+    if (!f) return;
+    if (childFolders(f.path).length) { fcPath = [...f.path]; triggerQuizRender(); }
+    else if (f.count) beginStudy(f.path);
+    else { fcPath = [...f.path]; triggerQuizRender(); }
+  });
+  stage.querySelectorAll('[data-fc-learn]').forEach(btn => btn.onclick = () => {
+    const f = children[Number(btn.dataset.fcLearn)];
+    if (f?.count) beginStudy(f.path);
+  });
+  document.getElementById('fc-session-size').onchange = e => { fcSessionSize = parseInt(e.target.value, 10) || 0; };
+  document.getElementById('fc-learn-all').onclick = () => { if (cards.length) beginStudy(fcPath); };
+  document.getElementById('fc-exit-card').onclick = () => returnToLibrary();
 }
 
 export function renderFlashcardMode() {
@@ -84,8 +209,9 @@ export function renderFlashcardMode() {
   const statusEl = document.getElementById('quiz-status-text');
   if (!stage) return;
 
-  // Đồng bộ lại deck nếu số thẻ trong unit đã đổi (thêm/xóa từ)
-  const freshAll = buildUnitDeck(fcUnit);
+  if (fcView === 'picker') { renderFolderPicker(stage, statusEl); return; }
+  // Đồng bộ lại deck nếu số thẻ trong folder đã đổi (thêm/xóa từ)
+  const freshAll = buildPathDeck(fcPath);
   const fresh = fcSessionIds ? freshAll.filter(it => fcSessionIds.has(it.id)) : freshAll;
   if (fcDeck.length !== fresh.length || fcDeck.some(it => !quizItems.includes(it))) {
     const order = new Map(fcDeck.map((it, i) => [it.id, i]));
@@ -105,64 +231,48 @@ export function renderFlashcardMode() {
     return;
   }
 
-  // Thanh chọn Unit + 3 mục
-  const unitNames = [];
-  quizItems.forEach(it => { const u = unitOf(it); if (!unitNames.includes(u)) unitNames.push(u); });
-  if (fcUnit !== 'ALL' && !unitNames.includes(fcUnit)) fcUnit = 'ALL';
-  const unitOptions = [`<option value="ALL" ${fcUnit === 'ALL' ? 'selected' : ''}>Tất cả Unit (${quizItems.length})</option>`]
-    .concat(unitNames.map(u => {
-      const n = quizItems.filter(it => unitOf(it) === u).length;
-      return `<option value="${escapeHtml(u)}" ${u === fcUnit ? 'selected' : ''}>${escapeHtml(u)} (${n})</option>`;
-    })).join('');
-
   const viewDeck = getViewDeck();
+  const siblings = siblingFolders(fcPath);
+  const sideNamesHtml = siblings.map((f, i) => `<button type="button" class="fc-side-name ${pathKey(f.path) === pathKey(fcPath) ? 'is-active' : ''}" data-fc-side="${i}">${escapeHtml(f.name)}</button>`).join('');
   const headerHtml = `
-      <div class="fc-toolbar flex items-center gap-1.5">
-        <select id="fc-unit-select" aria-label="Unit" class="liquid-input min-w-0 flex-1 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-900/90 border border-white/35 outline-none cursor-pointer">${unitOptions}</select>
-        <select id="fc-session-size" aria-label="Số thẻ mỗi phiên" class="liquid-input px-2 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-900/90 border border-white/35 outline-none cursor-pointer">
+      <div class="fc-study-head">
+        <button type="button" id="fc-back-folders" class="fc-head-btn">← Folder</button>
+        <div class="fc-study-title"><b>${escapeHtml(fcPath.length ? fcPath[fcPath.length - 1] : 'Tất cả thẻ')}</b><span>${escapeHtml(pathLabel(fcPath))}</span></div>
+        <select id="fc-session-size" aria-label="Số thẻ mỗi phiên">
           <option value="10" ${fcSessionSize === 10 ? 'selected' : ''}>10</option>
           <option value="20" ${fcSessionSize === 20 ? 'selected' : ''}>20</option>
           <option value="0" ${fcSessionSize === 0 ? 'selected' : ''}>Tất cả</option>
         </select>
-        <button type="button" id="fc-shuffle-btn" title="Trộn thẻ" aria-label="Trộn thẻ" class="fc-icon-btn liquid-pill">🔀</button>
-        <button type="button" id="fc-exit-card" title="Thoát flashcard" aria-label="Thoát flashcard" class="fc-icon-btn liquid-pill">✕</button>
+        <button type="button" id="fc-shuffle-btn" title="Trộn thẻ" aria-label="Trộn thẻ" class="fc-icon-btn">🔀</button>
+        <button type="button" id="fc-exit-card" title="Thoát flashcard" aria-label="Thoát flashcard" class="fc-icon-btn">✕</button>
       </div>`;
 
   const bindHeader = () => {
     document.getElementById('fc-session-size').onchange = (e) => {
       fcSessionSize = parseInt(e.target.value, 10) || 0;
-      setFcDeck(pickSessionDeck(fcUnit));
-      setFcIndex(0);
-      setFcFlipped(false);
-      triggerQuizRender();
+      setFcDeck(pickSessionDeck(fcPath));
+      setFcIndex(0); setFcFlipped(false); triggerQuizRender();
     };
-    document.getElementById('fc-unit-select').onchange = (e) => {
-      fcUnit = e.target.value;
-      setFcDeck(pickSessionDeck(fcUnit));
-      setFcIndex(0);
-      setFcFlipped(false);
-      triggerQuizRender();
-    };
+    document.getElementById('fc-back-folders').onclick = () => { fcView = 'picker'; setFcFlipped(false); triggerQuizRender(); };
     document.getElementById('fc-exit-card').onclick = () => returnToLibrary();
     document.getElementById('fc-shuffle-btn').onclick = () => {
       const copy = [...fcDeck];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      setFcDeck(copy);
-      setFcIndex(0);
-      setFcFlipped(false);
-      triggerQuizRender();
+      for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; }
+      setFcDeck(copy); setFcIndex(0); setFcFlipped(false); triggerQuizRender();
     };
+    document.querySelectorAll('[data-fc-side]').forEach(btn => btn.onclick = () => {
+      const f = siblings[Number(btn.dataset.fcSide)];
+      if (f?.count) beginStudy(f.path);
+      else if (f) { fcPath = [...f.path]; fcView = 'picker'; triggerQuizRender(); }
+    });
   };
 
   if (viewDeck.length === 0) {
     stage.innerHTML = `
-      <div class="fc-tone fc-focus-wrap">
+      <div class="fc-ghibli fc-study">
         ${headerHtml}
-        <div class="fc-tone fc-empty p-6 rounded-2xl text-center">
-          <p class="text-sm font-bold text-crisp">Chưa có thẻ trong unit này.</p>
+        <div class="fc-empty p-6 rounded-2xl text-center">
+          <p class="text-sm font-bold text-crisp">Chưa có thẻ trong folder này.</p>
         </div>
       </div>
     `;
@@ -180,8 +290,9 @@ export function renderFlashcardMode() {
   const backFaceStyle = `${faceBaseStyle}transform:rotateY(180deg);`;
 
   stage.innerHTML = `
-    <div class="fc-tone fc-focus-wrap">
+    <div class="fc-ghibli fc-study">
       ${headerHtml}
+      <div class="fc-study-layout"><div class="fc-study-main">
 
       <div class="fc-progress-row flex items-center gap-2.5">
         <div class="fc-progress flex-1" role="progressbar" aria-valuemin="1" aria-valuemax="${viewDeck.length}" aria-valuenow="${fcIndex + 1}" aria-label="${fcIndex + 1} / ${viewDeck.length}">
@@ -194,7 +305,7 @@ export function renderFlashcardMode() {
         <div id="fc-card-inner" class="fc-card-inner ${fcFlipped ? 'is-flipped' : ''}" style="position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform ${FLIP_MS}ms cubic-bezier(0.22,1,0.36,1);transform:${innerTransform};">
           <div class="fc-face p-5 sm:p-6 flex flex-col justify-between" style="${faceBaseStyle}">
             <div class="fc-face-head flex items-center justify-between gap-2 text-xs">
-              <span>THUẬT NGỮ</span>
+              <span>? Câu hỏi · ${escapeHtml(pathLabel(cardPath(card)))}</span>
               <span class="fc-card-actions">
                 <button type="button" class="fc-speak-btn liquid-pill" title="Phát âm (phím S)" aria-label="Phát âm thẻ hiện tại">🔊</button>
                 <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao" aria-pressed="${isStarred}">${isStarred ? '★' : '☆'}</button>
@@ -203,13 +314,13 @@ export function renderFlashcardMode() {
             <div class="my-auto text-center space-y-2 py-2">
               <div class="fc-term font-extrabold fc-math-target">${escapeHtml(card.front)}</div>
               ${card.ipa ? `<div class="fc-ipa text-xs sm:text-sm font-semibold">${escapeHtml(card.ipa)}</div>` : ''}
-              ${card.imageUrl ? `<img src="${escapeHtml(card.imageUrl)}" alt="Card" class="fc-card-img max-h-24 mx-auto rounded-2xl object-contain mt-1.5">` : ''}
+              ${card.imageUrl ? `<img src="${escapeHtml(card.imageUrl)}" alt="Card" class="fc-card-img">` : ''}
             </div>
           </div>
 
           <div class="fc-face fc-face-back p-5 sm:p-6 flex flex-col justify-between" style="${backFaceStyle}">
             <div class="fc-face-head fc-face-head-back flex items-center justify-between gap-2 text-xs">
-              <span>NGHĨA</span>
+              <span>Đáp án · ${escapeHtml(pathLabel(cardPath(card)))}</span>
               <span class="fc-card-actions">
                 <button type="button" class="fc-speak-btn liquid-pill" title="Phát âm (phím S)" aria-label="Phát âm thẻ hiện tại">🔊</button>
                 <button type="button" class="fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${isStarred ? 'text-amber-300 border-amber-300/70' : 'text-white/80'} text-crisp" aria-label="Đánh dấu sao" aria-pressed="${isStarred}">${isStarred ? '★' : '☆'}</button>
@@ -223,10 +334,11 @@ export function renderFlashcardMode() {
         </div>
       </div>
 
-      <div class="fc-nav-row flex items-center justify-between gap-3">
-        <button type="button" id="fc-prev-btn" class="fc-nav-btn liquid-pill px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white text-crisp">← Thẻ trước</button>
-        <button type="button" id="fc-next-btn" class="fc-nav-btn fc-nav-next liquid-pill px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white text-crisp">Thẻ sau →</button>
+      <div class="fc-nav-row">
+        <button type="button" id="fc-prev-btn" class="fc-nav-btn">← Thẻ trước</button>
+        <button type="button" id="fc-next-btn" class="fc-nav-btn fc-nav-next">Thẻ sau →</button>
       </div>
+      </div><aside class="fc-side-names" aria-label="Bộ phận">${sideNamesHtml}</aside></div>
     </div>
   `;
 
@@ -294,7 +406,7 @@ export function renderFlashcardMode() {
         center0.innerHTML = `
           <div class="fc-term font-extrabold fc-math-target">${escapeHtml(cur.front)}</div>
           ${cur.ipa ? `<div class="fc-ipa text-xs sm:text-sm font-semibold">${escapeHtml(cur.ipa)}</div>` : ''}
-          ${cur.imageUrl ? `<img src="${escapeHtml(cur.imageUrl)}" alt="Card" class="fc-card-img max-h-24 mx-auto rounded-2xl object-contain mt-1.5">` : ''}
+          ${cur.imageUrl ? `<img src="${escapeHtml(cur.imageUrl)}" alt="Card" class="fc-card-img">` : ''}
         `;
       }
     }

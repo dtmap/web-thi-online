@@ -190,3 +190,100 @@ html.theme-dark .fc-tone .fc-nav-next,.fc-tone .fc-nav-next *{color:#06231f!impo
 @media(prefers-reduced-motion:reduce){
   .fc-card-inner,.fc-progress-bar{transition:none!important}
 }
+
+/* Flashcard folder: đêm Ghibli riêng dtgetSinh, folder chỉ chọn học. */
+body:has(.fc-ghibli)::before,body:has(.fc-ghibli)::after,body:has(.fc-ghibli) #sakura-petals-layer{display:none!important;animation:none!important}
+.fc-ghibli{--fc-bg:#05090f;--fc-panel:#0a1420;--fc-panel2:#0e1c2b;--fc-cream:#fff3d6;--fc-muted:#a9b8c6;--fc-lamp:#f4c95d;--fc-peach:#f2a49a;--fc-teal:#63d6c5;--fc-line:rgba(255,243,214,.16);color:var(--fc-cream);background:radial-gradient(circle at 82% 0,rgba(244,201,93,.16),transparent 28%),radial-gradient(circle at 8% 100%,rgba(99,214,197,.13),transparent 32%),linear-gradient(145deg,#05090f,#08111d 58%,#05080d);border:1px solid var(--fc-line);border-radius:28px;padding:18px;box-shadow:0 28px 70px rgba(0,0,0,.42);overflow:hidden}
+.fc-ghibli button,.fc-ghibli select{font:inherit;color:var(--fc-cream)}
+.fc-ghibli button{cursor:pointer}
+.fc-ghibli button:disabled{opacity:.45;cursor:not-allowed}
+.fc-picker{display:grid;grid-template-columns:168px minmax(0,1fr);gap:18px}
+.fc-rail{display:flex;flex-direction:column;gap:8px;padding:8px;border-right:1px solid var(--fc-line)}
+.fc-rail-btn{display:flex;gap:10px;align-items:center;text-align:left;padding:11px 12px;border:1px solid transparent;border-radius:16px;background:transparent;color:var(--fc-muted);font-weight:750}
+.fc-rail-btn span{color:var(--fc-lamp);font-size:11px;letter-spacing:.08em}
+.fc-rail-btn:hover,.fc-rail-btn.is-active{background:rgba(255,243,214,.08);border-color:var(--fc-line);color:var(--fc-cream)}
+.fc-picker-main{min-width:0}
+.fc-banner{position:relative;display:flex;justify-content:space-between;gap:18px;min-height:178px;padding:24px;border-radius:24px;background:linear-gradient(120deg,rgba(99,214,197,.16),rgba(242,164,154,.10) 52%,rgba(244,201,93,.16)),#0a1624;border:1px solid var(--fc-line);overflow:hidden}
+.fc-banner-copy{position:relative;z-index:2;min-width:0}
+.fc-breadcrumb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--fc-muted);font-size:12px;font-weight:750}
+.fc-crumb{border:0;background:transparent;padding:2px;color:var(--fc-muted);font-weight:800}
+.fc-crumb.is-current,.fc-crumb:hover{color:var(--fc-lamp)}
+.fc-banner h3{margin:10px 0 4px;font-size:clamp(2rem,5vw,3.6rem);line-height:1.02;letter-spacing:-.035em;color:var(--fc-cream)}
+.fc-banner p{margin:0;color:var(--fc-muted);font-weight:650}
+.fc-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.fc-stats span{padding:7px 11px;border-radius:999px;background:rgba(5,9,15,.48);border:1px solid var(--fc-line);color:var(--fc-muted);font-size:12px;font-weight:750}
+.fc-stats b{color:var(--fc-cream)}
+.fc-banner-art{position:absolute;right:22px;bottom:0;width:220px;height:150px;pointer-events:none}
+.fc-lantern{position:absolute;right:52px;top:8px;color:var(--fc-lamp);font-size:34px;text-shadow:0 0 28px rgba(244,201,93,.9)}
+.fc-hill{position:absolute;right:-70px;bottom:-92px;width:270px;height:170px;border-radius:50%;background:linear-gradient(160deg,#173b35,#07131d)}
+.fc-cat{position:absolute;right:86px;bottom:42px;color:#02070c;font-size:42px;text-shadow:18px 8px 0 #02070c}
+.fc-banner-actions{position:relative;z-index:2;display:flex;align-items:flex-start;gap:8px}
+.fc-banner-actions select,.fc-study-head select{background:#07111d;border:1px solid var(--fc-line);border-radius:14px;padding:10px;font-weight:800}
+#fc-learn-all{background:var(--fc-lamp);color:#201503;border:0;border-radius:999px;padding:11px 17px;font-weight:900;white-space:nowrap}
+#fc-exit-card{background:rgba(255,243,214,.08);border:1px solid var(--fc-line);border-radius:14px}
+.fc-folder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-top:16px}
+.fc-folder-card{display:flex;flex-direction:column;background:linear-gradient(165deg,var(--fc-panel2),#060c14);border:1px solid var(--fc-line);border-radius:24px;overflow:hidden;transition:transform .18s ease,border-color .18s ease}
+.fc-folder-card:hover{transform:translateY(-3px);border-color:rgba(244,201,93,.55)}
+.fc-folder-open{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:12px;border:0;background:transparent;text-align:left}
+.fc-folder-art{position:relative;display:grid;place-items:center;height:138px;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 78% 18%,rgba(244,201,93,.55),transparent 24%),linear-gradient(150deg,#173653,#0b2c2c 58%,#17111f)}
+.fc-folder-art img{width:100%;height:100%;object-fit:cover}
+.fc-folder-moon{position:absolute;right:16px;top:10px;color:var(--fc-lamp);font-size:28px}
+.fc-folder-initial{font-size:58px;font-weight:950;color:rgba(255,243,214,.92);text-shadow:0 12px 30px rgba(0,0,0,.45)}
+.fc-folder-index{color:var(--fc-peach);font-size:11px;font-weight:900;letter-spacing:.14em}
+.fc-folder-name{font-size:18px;line-height:1.25;font-weight:900;color:var(--fc-cream)}
+.fc-folder-count{color:var(--fc-muted);font-size:12px;font-weight:750}
+.fc-folder-learn{margin:auto 12px 12px;padding:10px;border-radius:999px;border:1px solid rgba(99,214,197,.45);background:rgba(99,214,197,.12);color:#b9fff2;font-weight:900}
+.fc-folder-empty{grid-column:1/-1;text-align:center;padding:42px 20px;border:1px dashed var(--fc-line);border-radius:24px;color:var(--fc-muted)}
+.fc-folder-empty p{color:var(--fc-cream);font-weight:900}
+.fc-study-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.fc-head-btn{border:1px solid var(--fc-line);background:rgba(255,243,214,.07);border-radius:999px;padding:10px 14px;font-weight:900}
+.fc-study-title{display:flex;flex-direction:column;min-width:0;margin-right:auto}
+.fc-study-title b{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-study-title span{color:var(--fc-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-study-layout{display:grid;grid-template-columns:minmax(0,1fr) 178px;gap:16px;align-items:start}
+.fc-study-main{min-width:0}
+.fc-ghibli .fc-progress-row{max-width:none;margin:0 0 10px}
+.fc-ghibli .fc-progress{background:rgba(255,243,214,.12)}
+.fc-ghibli .fc-progress-bar{background:linear-gradient(90deg,var(--fc-teal),var(--fc-lamp))}
+.fc-ghibli .fc-progress-count{color:var(--fc-muted)!important}
+.fc-ghibli #fc-card-stage{height:min(520px,62dvh);min-height:390px}
+.fc-ghibli .fc-face{border:1px solid var(--fc-line)!important;border-radius:28px!important;background:radial-gradient(circle at 88% 8%,rgba(244,201,93,.13),transparent 26%),linear-gradient(150deg,#07111d,#02060b)!important;box-shadow:0 26px 55px rgba(0,0,0,.5)!important;color:var(--fc-cream)!important}
+.fc-ghibli .fc-face::before{content:"";position:absolute;inset:0 0 auto;height:7px;background:linear-gradient(90deg,var(--fc-teal),var(--fc-lamp),var(--fc-peach))}
+.fc-ghibli .fc-face::after{content:"Chạm để lật";position:absolute;left:0;right:0;bottom:18px;text-align:center;color:rgba(255,243,214,.42);font-size:12px;font-weight:800;pointer-events:none}
+.fc-ghibli .fc-face-back{background:radial-gradient(circle at 12% 8%,rgba(242,164,154,.16),transparent 28%),linear-gradient(150deg,#11101d,#05080d)!important}
+.fc-ghibli .fc-face-head{color:var(--fc-lamp)!important}
+.fc-ghibli .fc-term,.fc-ghibli .fc-answer{color:var(--fc-cream)!important}
+.fc-ghibli .fc-ipa{color:var(--fc-teal)!important}
+.fc-ghibli .fc-explain{background:rgba(255,243,214,.07)!important;border:1px solid var(--fc-line)!important;color:var(--fc-cream)!important}
+.fc-ghibli .fc-card-img{max-height:230px;max-width:min(92%,560px);margin:12px auto 0;border-radius:20px;object-fit:contain;background:rgba(255,243,214,.94);padding:6px}
+.fc-ghibli .fc-speak-btn,.fc-ghibli .fc-star-btn{background:rgba(255,243,214,.08)!important;border:1px solid var(--fc-line)!important;color:var(--fc-cream)!important}
+.fc-ghibli .fc-star-btn[aria-pressed="true"]{color:var(--fc-lamp)!important;border-color:var(--fc-lamp)!important}
+.fc-ghibli .fc-nav-row{max-width:none;margin-top:12px;display:flex;justify-content:space-between;gap:12px}
+.fc-ghibli .fc-nav-btn{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--fc-line);background:rgba(255,243,214,.07);font-weight:900}
+.fc-ghibli .fc-nav-next{background:linear-gradient(90deg,#bfe9ff,var(--fc-lamp));color:#07111d!important;border:0}
+.fc-side-names{display:flex;flex-direction:column;gap:7px;max-height:620px;overflow:auto;padding:4px;scrollbar-width:thin}
+.fc-side-name{padding:11px 12px;border-radius:15px;border:1px solid transparent;background:transparent;text-align:left;color:var(--fc-muted);font-weight:800;line-height:1.3}
+.fc-side-name:hover,.fc-side-name.is-active{background:rgba(255,243,214,.08);border-color:var(--fc-line);color:var(--fc-cream)}
+.fc-side-name.is-active{box-shadow:inset 3px 0 0 var(--fc-lamp)}
+@media(max-width:820px){
+ .fc-ghibli{padding:12px;border-radius:22px}
+ .fc-picker{grid-template-columns:1fr;gap:12px}
+ .fc-rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--fc-line);padding:0 0 10px}
+ .fc-rail-btn{white-space:nowrap}
+ .fc-banner{min-height:0;padding:18px;flex-direction:column}
+ .fc-banner-actions{width:100%}
+ #fc-learn-all{flex:1}
+ .fc-folder-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+ .fc-study-layout{grid-template-columns:1fr;gap:10px}
+ .fc-side-names{order:-1;flex-direction:row;overflow-x:auto;max-height:none;padding:0 0 4px}
+ .fc-side-name{white-space:nowrap}
+ .fc-ghibli #fc-card-stage{height:min(470px,58dvh);min-height:360px}
+ .fc-study-head{flex-wrap:wrap}
+ .fc-study-title{order:-1;flex-basis:calc(100% - 110px)}
+}
+@media(prefers-reduced-motion:reduce){.fc-folder-card{transition:none}.fc-folder-card:hover{transform:none}}
+.fc-ghibli .fc-face{display:flex;flex-direction:column;padding:28px;box-sizing:border-box}
+.fc-ghibli .fc-face-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fc-ghibli .fc-face .my-auto{margin:auto;text-align:center;width:100%}
+.fc-ghibli .fc-term,.fc-ghibli .fc-answer{font-weight:900}
+@media(max-width:820px){.fc-ghibli .fc-face{padding:22px}}
