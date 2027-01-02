@@ -14,6 +14,10 @@ import {
   stopAllQuizTimers,
   resetInteractiveModes,
   setCardMastery,
+  scopedStorageKey,
+  readJsonStorage,
+  writeJsonStorage,
+  showLibraryToast,
   speakText,
   renderMathIfReady,
   escapeHtml,
@@ -56,7 +60,7 @@ function renderSummary(stage) {
         <button type="button" id="fc-finish-folders">Chọn bộ thẻ</button>
       </section>
     </div>`;
-  document.getElementById('fc-restart').onclick = () => beginStudy(fcPath);
+  document.getElementById('fc-restart').onclick = () => beginStudy(fcPath, null, true);
   document.getElementById('fc-finish-folders').onclick = () => {
     fcView = 'picker';
     triggerQuizRender();
@@ -109,17 +113,59 @@ function siblingFolders(path = fcPath) {
   return childFolders(path.slice(0, -1));
 }
 function getViewDeck() { return fcDeck; }
-function beginStudy(path, focusCardId = null) {
+// Phiên học chỉ lưu ID và kết quả, không sao chép nội dung hoặc ảnh.
+function sessionKey(path) {
+  return scopedStorageKey('dtgetsinh_fc_round_v1_' + JSON.stringify(path));
+}
+
+function saveRound() {
+  if (!fcDeck[fcIndex]) return;
+  const saved = writeJsonStorage(sessionKey(fcPath), {
+    order: fcDeck.map(card => card.id), current: fcDeck[fcIndex].id,
+    pending, ratings: [...ratings], updatedAt: Date.now()
+  });
+  if (!saved) showLibraryToast('Không lưu được vị trí học trên máy. Hãy kiểm tra dung lượng.', 6000);
+}
+
+function restoreRound(path, cards) {
+  const raw = readJsonStorage(sessionKey(path), null);
+  if (!Array.isArray(raw?.order) || !Array.isArray(raw.pending) || !Array.isArray(raw.ratings)) return null;
+  const byId = new Map(cards.map(card => [card.id, card]));
+  const order = new Set(raw.order.filter(id => byId.has(id)));
+  if (!order.size) return null;
+  const marks = new Map(raw.ratings.filter(pair =>
+    Array.isArray(pair) && order.has(pair[0]) && typeof pair[1] === 'boolean'));
+  const waiting = new Set(raw.pending.filter(id => order.has(id) && marks.get(id) !== true));
+  // Thẻ mới nối ở cuối, thẻ đã xóa hoặc chuyển ra ngoài thư mục không còn trong hàng chờ.
+  for (const id of byId.keys()) {
+    order.add(id);
+    if (!marks.has(id)) waiting.add(id);
+  }
+  if (!waiting.size) return null;
+  const deck = [...order].map(id => byId.get(id));
+  const current = byId.has(raw.current) ? raw.current : waiting.values().next().value;
+  return { deck, marks, waiting: [...waiting], index: deck.findIndex(card => card.id === current) };
+}
+
+function beginStudy(path, focusCardId = null, restart = false) {
   fcPath = [...path];
   fcView = 'study';
-  setFcDeck(buildPathDeck(fcPath));
-  setFcIndex(0);
+  const cards = buildPathDeck(fcPath);
+  const saved = restart ? null : restoreRound(fcPath, cards);
+  setFcDeck(saved?.deck ?? cards);
+  setFcIndex(saved?.index ?? 0);
   if (focusCardId) {
     const i = fcDeck.findIndex(it => it.id === focusCardId);
     if (i >= 0) setFcIndex(i);
   }
   setFcFlipped(false);
-  resetRound();
+  if (saved) {
+    ratings = saved.marks;
+    pending = saved.waiting;
+  } else {
+    resetRound();
+  }
+  saveRound();
   triggerQuizRender();
 }
 
@@ -147,6 +193,7 @@ function renderFolderPicker(stage, statusEl) {
   if (statusEl) statusEl.innerText = '';
   const children = childFolders(fcPath);
   const cards = buildPathDeck(fcPath);
+  const saved = restoreRound(fcPath, cards);
   const crumbs = [`<button type="button" class="fc-crumb ${fcPath.length ? '' : 'is-current'}" data-fc-crumb="-1">Flashcard</button>`]
     .concat(fcPath.map((seg, i) => `<span aria-hidden="true">›</span><button type="button" class="fc-crumb ${i === fcPath.length - 1 ? 'is-current' : ''}" data-fc-crumb="${i}">${escapeHtml(seg)}</button>`)).join('');
   const folderHtml = children.length ? children.map((f, i) => `
@@ -169,10 +216,14 @@ function renderFolderPicker(stage, statusEl) {
           ${fcPath.length>1?`<p>${escapeHtml(fcPath.slice(0,-1).join(' · '))}</p>`:fcPath.length?'':'<p>Tất cả thẻ</p>'}
         </div>
         <div class="fc-banner-actions">
-          <button type="button" id="fc-learn-all" ${cards.length ? '' : 'disabled'}>Học toàn bộ →</button>
+          <button type="button" id="fc-learn-all" ${cards.length ? '' : 'disabled'}>${saved ? 'Học lại từ đầu' : 'Học toàn bộ →'}</button>
           <button type="button" id="fc-exit-card" aria-label="Thoát flashcard">✕</button>
         </div>
       </div>
+      ${saved ? `<button type="button" id="fc-resume">
+        <strong>Tiếp tục học</strong>
+        <span>Thẻ ${saved.index + 1}/${saved.deck.length} · Đã chấm ${saved.marks.size} · Chờ ôn lại ${saved.waiting.filter(id => saved.marks.has(id)).length}</span>
+      </button>` : ''}
       <div class="fc-folder-grid${children.length && children.length <= 4 ? ' fc-grid-few' : ''}">${folderHtml}</div>
     </section>
   </div>`;
@@ -188,7 +239,8 @@ function renderFolderPicker(stage, statusEl) {
     fcPath = [...f.path]; triggerQuizRender();
   });
   stage.querySelectorAll('[data-fc-card]').forEach(btn => btn.onclick = () => beginStudy(fcPath, btn.dataset.fcCard));
-  document.getElementById('fc-learn-all').onclick = () => { if (cards.length) beginStudy(fcPath); };
+  if (saved) document.getElementById('fc-resume').onclick = () => beginStudy(fcPath);
+  document.getElementById('fc-learn-all').onclick = () => { if (cards.length) beginStudy(fcPath, null, true); };
   document.getElementById('fc-exit-card').onclick = () => returnToLibrary();
 }
 
@@ -283,6 +335,7 @@ export function renderFlashcardMode() {
       pending = copy.map(card => card.id).filter(id => waiting.has(id));
       setFcIndex(Math.max(0, copy.findIndex(card => card.id === pending[0])));
       setFcFlipped(false);
+      saveRound();
       triggerQuizRender();
     };
     document.querySelectorAll('[data-fc-side]').forEach(btn => btn.onclick = () => {
@@ -418,6 +471,7 @@ export function renderFlashcardMode() {
     setFcIndex(normalizedIdx);
     setFcFlipped(false);
 
+    saveRound();
     const cur = list[normalizedIdx];
     const cardStageEl = document.getElementById('fc-card-stage');
     const innerEl = document.getElementById('fc-card-inner');
@@ -474,6 +528,9 @@ export function renderFlashcardMode() {
   const grade = known => {
     if (!rateCard(known)) return;
     if (!pending.length) {
+      try { localStorage.removeItem(sessionKey(fcPath)); } catch (_) {
+        showLibraryToast('Không xóa được vị trí của phiên đã hoàn thành.');
+      }
       renderSummary(stage);
       return;
     }
