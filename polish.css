@@ -720,11 +720,11 @@ html body #quiz-mode-container:has(.fc-ghibli) #quiz-workspace,
 .fc-ghibli .fc-progress-row,.fc-ghibli .fc-nav-row{width:min(980px,100%)}
 .fc-ghibli #fc-card-stage{
   flex:0 1 auto;width:min(980px,100%);height:min(560px,68dvh)!important;
-  min-height:400px!important;margin:auto 0;
+  min-height:0!important;margin:auto 0;
 }
 .fc-ghibli .fc-face::after{content:none!important;display:none!important}
 @media(max-width:820px){
-  .fc-ghibli #fc-card-stage{width:100%;height:min(520px,62dvh)!important;min-height:360px!important}
+  .fc-ghibli #fc-card-stage{width:100%;height:min(520px,62dvh)!important;min-height:0!important}
 }
 
 
@@ -757,7 +757,26 @@ html body #quiz-mode-container:has(.fc-ghibli) #quiz-workspace,
 .fc-head-btn,#fc-learn-all,.fc-side-name{font-family:var(--fc-font-body);font-style:normal}
 .fc-banner p,.fc-card-row span:last-child{line-height:1.55}
 .fc-ghibli .fc-explain{font-weight:400;line-height:1.68}
-.fc-ghibli .fc-nav-btn{font-size:17px;font-weight:700}
+#fc-rated { font-size: 13px; color: #f8efdb; }
+.fc-ghibli .fc-nav-btn { font-size: 22px; font-weight: 700; min-width: 44px; min-height: 48px; }
+.fc-ghibli .fc-action, .fc-finish button {
+  background: #f6ead0; color: #302d27; border-radius: 12px; font-size: 16px;
+  font-weight: 700; min-height: 48px; padding: 8px 12px;
+}
+.fc-ghibli .fc-action { flex: 1; max-width: 320px; }
+.fc-ghibli .fc-action[hidden] { display: none !important; }
+#fc-known { background: #23764d; color: white; }
+#fc-again { background: #a63737; color: white; }
+.fc-ghibli.fc-finish { display: grid; place-items: center; background: #05090f; color: #f8efdb; overflow: auto; }
+.fc-finish section { text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.fc-finish h3 { font-size: 24px; font-weight: 700; }
+.fc-finish p { margin: 12px 0; }
+.fc-finish button { margin: 6px; }
+.fc-ghibli .fc-nav-row { padding-bottom: env(safe-area-inset-bottom, 0px); }
+@media(max-height: 480px) {
+  .fc-ghibli.fc-study { overflow-y: auto; }
+  .fc-ghibli .fc-study-layout { min-height: 340px; }
+}
 .fc-face-kicker{font-size:14px;font-weight:600;letter-spacing:0}
 .fc-ghibli .fc-progress-count{font-size:14px;font-weight:600}
 .fc-side-name{font-weight:600}

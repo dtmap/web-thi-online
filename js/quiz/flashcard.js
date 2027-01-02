@@ -9,21 +9,14 @@ import {
   fcFlipped,
   setFcFlipped,
   fcVoiceLang,
-  setFcVoiceLang,
   fcSpeechRate,
-  setFcSpeechRate,
-  fcAutoPlayTimer,
-  setFcAutoPlayTimer,
   starredIds,
-  clearTimerRef,
   stopAllQuizTimers,
   resetInteractiveModes,
   setCardMastery,
   speakText,
   renderMathIfReady,
   escapeHtml,
-  getFilteredSourceList,
-  getMasteryLabelText,
   returnToLibrary,
   setCurrentQuizTab,
   triggerQuizRender,
@@ -31,8 +24,45 @@ import {
 } from './state.js';
 import { toggleStarItem } from './library.js?v=study-03';
 
-// Unit đang học ('ALL' hoặc tên unit). Không lọc/chấm mức trên màn thẻ:
-// mastery cũ vẫn giữ nguyên, chỉ tự nâng 0 -> 1 khi đã lật xem đáp án rồi chuyển thẻ.
+// Giữ thứ tự xem riêng với hàng chờ tự chấm. Vuốt thẻ không thay đổi lịch ôn.
+let pending = [];
+let ratings = new Map();
+function resetRound() {
+  ratings = new Map();
+  pending = [...fcDeck.slice(fcIndex), ...fcDeck.slice(0, fcIndex)].map(card => card.id);
+}
+
+function rateCard(known) {
+  const card = fcDeck[fcIndex];
+  if (!fcFlipped || !card || !pending.includes(card.id)) return false;
+  setFcFlipped(false);
+  pending.splice(pending.indexOf(card.id), 1);
+  // Mỗi thẻ quên được thử lại một lần trong phiên, không lặp vô hạn với bộ ít thẻ.
+  if (!known && !ratings.has(card.id)) pending.splice(3, 0, card.id);
+  ratings.set(card.id, known);
+  setCardMastery(card.id, known ? 2 : 1);
+  return true;
+}
+
+function renderSummary(stage) {
+  const missed = [...ratings.values()].filter(value => !value).length;
+  stage.innerHTML = `
+    <div class="fc-ghibli fc-finish">
+      <section>
+        <h3>Đã ôn xong</h3>
+        <p>${escapeHtml(pathLabel(fcPath))}</p>
+        <p>Nhớ ${ratings.size - missed} · Còn quên ${missed}</p>
+        <button type="button" id="fc-restart">Học lại từ đầu</button>
+        <button type="button" id="fc-finish-folders">Chọn bộ thẻ</button>
+      </section>
+    </div>`;
+  document.getElementById('fc-restart').onclick = () => beginStudy(fcPath);
+  document.getElementById('fc-finish-folders').onclick = () => {
+    fcView = 'picker';
+    triggerQuizRender();
+  };
+}
+
 let fcPath = [];
 let fcView = 'picker'; // picker | study
 const FLIP_MS = 320;
@@ -89,6 +119,7 @@ function beginStudy(path, focusCardId = null) {
     if (i >= 0) setFcIndex(i);
   }
   setFcFlipped(false);
+  resetRound();
   triggerQuizRender();
 }
 
@@ -114,7 +145,6 @@ export function startFlashcardMode(focusCardId = null) {
 
 function renderFolderPicker(stage, statusEl) {
   if (statusEl) statusEl.innerText = '';
-  const roots = rootFolders();
   const children = childFolders(fcPath);
   const cards = buildPathDeck(fcPath);
   const crumbs = [`<button type="button" class="fc-crumb ${fcPath.length ? '' : 'is-current'}" data-fc-crumb="-1">Flashcard</button>`]
@@ -193,7 +223,8 @@ function bindCardImage(stage) {
       dialog.showModal();
     };
   }
-  const next = fcDeck[fcIndex + 1]?.imageUrl;
+  const nextId = pending[0] === fcDeck[fcIndex]?.id ? pending[1] : pending[0];
+  const next = fcDeck.find(card => card.id === nextId)?.imageUrl;
   if (next && !next.startsWith('data:') && !navigator.connection?.saveData) {
     const preview = new Image();
     preview.fetchPriority = 'low';
@@ -214,6 +245,7 @@ export function renderFlashcardMode() {
   if (fcDeck.length !== fresh.length || fcDeck.some(it => !quizItems.includes(it))) {
     const order = new Map(fcDeck.map((it, i) => [it.id, i]));
     setFcDeck([...fresh].sort((x, y) => (order.get(x.id) ?? 1e9) - (order.get(y.id) ?? 1e9)));
+    resetRound();
   }
 
   if (statusEl) statusEl.innerText = '';
@@ -246,7 +278,12 @@ export function renderFlashcardMode() {
     document.getElementById('fc-shuffle-btn').onclick = () => {
       const copy = [...fcDeck];
       for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; }
-      setFcDeck(copy); setFcIndex(0); setFcFlipped(false); triggerQuizRender();
+      setFcDeck(copy);
+      const waiting = new Set(pending);
+      pending = copy.map(card => card.id).filter(id => waiting.has(id));
+      setFcIndex(Math.max(0, copy.findIndex(card => card.id === pending[0])));
+      setFcFlipped(false);
+      triggerQuizRender();
     };
     document.querySelectorAll('[data-fc-side]').forEach(btn => btn.onclick = () => {
       const f = siblings[Number(btn.dataset.fcSide)];
@@ -283,6 +320,7 @@ export function renderFlashcardMode() {
       <div class="fc-study-layout"><div class="fc-study-main">
 
       <div class="fc-progress-row flex items-center gap-2.5">
+        <span id="fc-rated" aria-live="polite"></span>
         <div class="fc-progress flex-1" role="progressbar" aria-valuemin="1" aria-valuemax="${viewDeck.length}" aria-valuenow="${fcIndex + 1}" aria-label="${fcIndex + 1} / ${viewDeck.length}">
           <div class="fc-progress-bar" style="width: ${pct}%"></div>
         </div>
@@ -320,8 +358,11 @@ export function renderFlashcardMode() {
       </div>
 
       <div class="fc-nav-row">
-        <button type="button" id="fc-prev-btn" class="fc-nav-btn">← trước</button>
-        <button type="button" id="fc-next-btn" class="fc-nav-btn fc-nav-next">tiếp →</button>
+        <button type="button" id="fc-prev-btn" class="fc-nav-btn" aria-label="Thẻ trước">←</button>
+        <button type="button" id="fc-reveal" class="fc-action">Lật thẻ</button>
+        <button type="button" id="fc-again" class="fc-action" hidden>Quên</button>
+        <button type="button" id="fc-known" class="fc-action" hidden>Nhớ</button>
+        <button type="button" id="fc-next-btn" class="fc-nav-btn fc-nav-next" aria-label="Thẻ tiếp">→</button>
       </div>
       </div><aside class="fc-side-names" aria-label="Bộ phận">${sideNamesHtml}</aside></div>
       <dialog class="fc-photo-dialog" aria-label="Ảnh thẻ phóng to">
@@ -336,6 +377,24 @@ export function renderFlashcardMode() {
   }
 
   bindCardImage(stage);
+  const updateControls = () => {
+    const id = fcDeck[fcIndex].id;
+    const graded = ratings.has(id);
+    const canRate = pending.includes(id);
+    const reveal = document.getElementById('fc-reveal');
+    reveal.hidden = fcFlipped && canRate;
+    reveal.textContent = fcFlipped ? 'Xem câu hỏi' : 'Lật thẻ';
+    for (const btn of [document.getElementById('fc-again'), document.getElementById('fc-known')]) {
+      btn.hidden = !fcFlipped || !canRate;
+    }
+    const label = graded ? (canRate ? 'Ôn lại' : ratings.get(id) ? 'Đã nhớ' : 'Còn quên') : '';
+    document.getElementById('fc-rated').textContent =
+      [label, `Đã chấm ${ratings.size}/${fcDeck.length}`].filter(Boolean).join(' · ');
+    document.getElementById('fc-card-inner').querySelectorAll('.fc-face').forEach((face, i) => {
+      face.inert = (i === 1) !== fcFlipped;
+    });
+  };
+  updateControls();
   const flipCard = () => {
     const nextFlipped = !fcFlipped;
     setFcFlipped(nextFlipped);
@@ -346,6 +405,7 @@ export function renderFlashcardMode() {
       innerEl.style.transform = nextFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
     }
     document.getElementById('fc-card-stage')?.setAttribute('aria-pressed', String(nextFlipped));
+    updateControls();
   };
 
   const renderCardFacesInPlace = (targetIndex) => {
@@ -394,6 +454,7 @@ export function renderFlashcardMode() {
     bindCardImage(stage);
 
     cardStageEl.setAttribute('aria-pressed', 'false');
+    updateControls();
     if (window.renderMathInElement) {
       innerEl.querySelectorAll('.fc-math-target').forEach((el) => {
         const raw = el.textContent || '';
@@ -408,20 +469,19 @@ export function renderFlashcardMode() {
     });
   };
 
-  const markSeenIfFlipped = () => {
-    const cur = getViewDeck()[fcIndex];
-    if (fcFlipped && cur && (cur.mastery || 0) === 0) setCardMastery(cur.id, 1);
+  const goPrev = () => renderCardFacesInPlace(fcIndex - 1);
+  const goNext = () => renderCardFacesInPlace(fcIndex + 1);
+  const grade = known => {
+    if (!rateCard(known)) return;
+    if (!pending.length) {
+      renderSummary(stage);
+      return;
+    }
+    renderCardFacesInPlace(fcDeck.findIndex(card => card.id === pending[0]));
   };
-
-  const goPrev = () => {
-    markSeenIfFlipped();
-    renderCardFacesInPlace(fcIndex - 1);
-  };
-
-  const goNext = () => {
-    markSeenIfFlipped();
-    renderCardFacesInPlace(fcIndex + 1);
-  };
+  document.getElementById('fc-reveal').onclick = flipCard;
+  document.getElementById('fc-known').onclick = () => grade(true);
+  document.getElementById('fc-again').onclick = () => grade(false);
 
   bindHeader();
   const cardStage = document.getElementById('fc-card-stage');

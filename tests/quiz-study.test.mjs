@@ -20,6 +20,14 @@ globalThis.localStorage = {
 };
 globalThis.window = { dispatchEvent: noop, addEventListener: noop, removeEventListener: noop, scrollTo: noop };
 globalThis.requestAnimationFrame = fn => fn();
+globalThis.Image = class {};
+// DOM is inert. Ignore only the auto-dismiss timer used for notices.
+const schedule = globalThis.setTimeout;
+globalThis.setTimeout = (fn, ms, ...args) => {
+  const timer = schedule(fn, ms, ...args);
+  if (ms >= 2400) timer.unref();
+  return timer;
+};
 globalThis.document = {
   documentElement: el('html'), body: el('body'), getElementById: el, createElement: el,
   querySelector: () => null, querySelectorAll: k => k === '[data-learn-opt]' ? answers : [],
@@ -114,3 +122,34 @@ assert.equal(el('front.fc-face-kicker').textContent, 'Group2');
 assert.match(el('front.my-auto').innerHTML, /QC/);
 assert.match(el('back.my-auto').innerHTML, /RC/);
 console.log('ok - image, label and answers track the active card');
+
+function startCards() {
+  quiz.startFlashcardMode();
+  el('fc-learn-all').onclick();
+}
+function rate(known) {
+  el('fc-reveal').onclick();
+  el(known ? 'fc-known' : 'fc-again').onclick();
+}
+const active = () => state.fcDeck[state.fcIndex].id;
+startCards();
+const count = () => core.getStudyStats().todayActions;
+const baseline = count();
+el('fc-known').onclick(); // no grade without flipping
+el('fc-reveal').onclick();
+el('fc-next-btn').onclick();
+assert.equal(count(), baseline);
+el('fc-prev-btn').onclick();
+rate(false);
+assert.equal(state.quizItems[0].mastery, 1);
+el('fc-again').onclick(); // accidental second tap
+assert.equal(count(), baseline + 1);
+for (const id of ['B','C','D']) {
+  assert.equal(active(), id);
+  rate(true);
+}
+assert.equal(active(), 'A');
+rate(false);
+assert.match(stage.innerHTML, /Nhớ 3 · Còn quên 1/);
+assert.equal(count(), baseline + 5);
+console.log('ok - explicit grading, review after three cards and bounded retries');
