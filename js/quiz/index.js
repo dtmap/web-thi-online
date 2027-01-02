@@ -56,7 +56,7 @@ import {
 import {
   startLearnMode,
   renderLearnMode
-} from './modes/learn.js';
+} from './modes/learn.js?v=study-02';
 
 import {
   startSpellMode,

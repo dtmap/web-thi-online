@@ -655,13 +655,13 @@ export function getAllUnits() {
   return counts;
 }
 
-export function setCardMastery(id, level) {
+export function setCardMastery(id, level, { source = 'quiz', exp = 0 } = {}) {
   const idx = quizItems.findIndex(it => it.id === id);
   if (idx < 0) return;
   const lvl = Math.max(0, Math.min(2, level));
   quizItems[idx].mastery = lvl;
   saveQuizDeck();
-  recordDailyActivity();
+  recordStudyActivity({ exp, actions: 1, source });
   // SRS cho từ khó: chưa học/đang nhớ -> mai ôn lại; đã thuộc -> giãn dần.
   scheduleReview(`word:${id}`, { type: 'word', correct: lvl === 2, title: quizItems[idx].front });
 }

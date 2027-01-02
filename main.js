@@ -232,7 +232,7 @@ function loadQuizBridge() {
   if (__quizBridgePromise) return __quizBridgePromise;
   __quizBridgePromise = (async () => {
   try {
-    const mod = await import('./js/quiz/index.js?v=20261230f15');
+    const mod = await import('./js/quiz/index.js?v=study-02');
     initQuizSectionFn = mod.initQuizSection || null;
     stopQuizTimersFn = mod.stopAllQuizTimers || null;
     configureQuizCloudBridgeFn = mod.configureQuizCloudBridge || null;

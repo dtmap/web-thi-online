@@ -1,4 +1,4 @@
-import { getExp, recordStudyActivity, scheduleReview } from '../../../study-core.js';
+import { getExp } from '../../../study-core.js';
 import {
   learnState,
   setLearnState,
@@ -85,10 +85,6 @@ const EXP_RETRY = 5;
 function getTotalExp() {
   return getExp();
 }
-function addTotalExp(n) {
-  recordStudyActivity({ exp: n, actions: 1, source: 'learn' });
-}
-
 function logAnswer(card, isRight) {
   const log = learnState.log;
   const row = log[card.id] || (log[card.id] = { card, wrongs: 0, correct: false, exp: 0 });
@@ -97,12 +93,11 @@ function logAnswer(card, isRight) {
     row.correct = true;
     row.exp = gain;
     learnState.sessionExp += gain;
-    addTotalExp(gain);
   } else {
     row.wrongs += 1;
-    scheduleReview(`word:${card.id}`, { type: 'word', correct: false, title: card.front });
   }
-  if (isRight) scheduleReview(`word:${card.id}`, { type: 'word', correct: row.wrongs === 0, title: card.front });
+  // Một lựa chọn chỉ cập nhật nhật ký và lịch ôn một lần, kể cả khi làm lại.
+  setCardMastery(card.id, isRight ? 2 : 1, { source: 'learn', exp: isRight ? row.exp : 0 });
 }
 
 // Tổng kết: danh sách từ đúng / từ sai + EXP cho các id đã chọn
@@ -513,13 +508,11 @@ export function renderLearnMode() {
         learnState.bestStreak = Math.max(learnState.bestStreak || 0, learnState.streak);
         learnState.learnedIds.add(card.id);
         logAnswer(card, true);
-        setCardMastery(card.id, Math.max(card.mastery || 0, 2));
       } else {
         learnState.wrongCount += 1;
         learnState.streak = 0;
         learnState.groupWrong += 1;
         logAnswer(card, false);
-        setCardMastery(card.id, 1);
         // Chế độ cụm: câu sai xếp lại cuối cụm, làm tới khi đúng
         if (learnState.mode === 'group') learnState.queue.push(card);
       }
