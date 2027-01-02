@@ -16,7 +16,9 @@ import {
   resetInteractiveModes,
   escapeHtml,
   getFilteredSourceList,
-  triggerQuizRender
+  triggerQuizRender,
+  showLibraryToast,
+  getStorageUid
 } from './state.js';
 
 let cloudBridge = {
@@ -33,8 +35,9 @@ export function configureQuizCloudBridge(bridge) {
 }
 
 export async function syncQuizDataToCloud() {
+  const uid = getStorageUid();
+  if (!uid || !cloudBridge.isLoggedIn() || cloudBridge.getUid() !== uid) return;
   try {
-    if (!cloudBridge.isLoggedIn() || !cloudBridge.getUid()) return;
     let streakSnapshot = null;
     try {
       const st = await import('./state.js');
@@ -46,15 +49,22 @@ export async function syncQuizDataToCloud() {
       }
     } catch (_) {}
 
-    await cloudBridge.saveDeckToCloud({
+    if (uid !== getStorageUid() || uid !== cloudBridge.getUid()) return;
+    const saved = await cloudBridge.saveDeckToCloud({
       items: quizItems,
       starred: [...starredIds],
       folders: normalizeFolders(customFolders, quizItems),
       streakMeta: streakSnapshot,
       updatedAt: Date.now()
     });
+    if (saved === false) throw new Error('Quiz cloud not ready');
+    return true;
   } catch (err) {
+    if (uid === getStorageUid()) {
+      showLibraryToast('Chưa đồng bộ được bộ thẻ. Hãy kiểm tra mạng, dung lượng ảnh và sao lưu trước khi đổi máy.', 8000);
+    }
     console.warn('Quiz cloud sync failed:', err);
+    return false;
   }
 }
 

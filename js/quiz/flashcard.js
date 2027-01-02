@@ -29,7 +29,7 @@ import {
   triggerQuizRender,
   triggerSubTabSync
 } from './state.js';
-import { toggleStarItem } from './library.js?v=20261230f15';
+import { toggleStarItem } from './library.js?v=study-03';
 
 // Unit đang học ('ALL' hoặc tên unit). Không lọc/chấm mức trên màn thẻ:
 // mastery cũ vẫn giữ nguyên, chỉ tự nâng 0 -> 1 khi đã lật xem đáp án rồi chuyển thẻ.

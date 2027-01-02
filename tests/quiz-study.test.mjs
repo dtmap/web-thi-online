@@ -60,3 +60,37 @@ assert.equal(retried.reps, 1);
 assert.equal(core.getStudyStats().todayActions, 5);
 assert.equal(core.getStudyStats().todayExp, 35);
 console.log('ok - Learn records each attempt once and preserves retry EXP');
+
+const library = await import('../js/quiz/library.js?v=study-03');
+const cloud = await import('../js/quiz/share-cloud.js');
+const write = localStorage.setItem;
+const before = state.loadQuizDeck();
+localStorage.setItem = (key, value) => {
+  if (key.includes('quiz_deck')) throw new Error('QuotaExceededError');
+  write(key, value);
+};
+state.setEditorMode('create');
+assert.equal(library.saveEditorCard('New', 'Back', '', 'Other', ''), false);
+assert.equal(state.quizItems.length, 4);
+assert.ok(!state.customFolders.includes('Other'));
+state.setEditorMode('edit');
+state.setEditingCardId('A');
+assert.equal(library.saveEditorCard('Changed', 'Back', '', 'Group1', ''), false);
+assert.equal(state.quizItems[0].front, 'QA');
+assert.deepEqual(state.loadQuizDeck(), before);
+localStorage.setItem = write;
+assert.equal(library.saveEditorCard('Changed', 'Back', '', 'Group1', 'data:image/png;base64,' + 'a'.repeat(1048576)), false);
+assert.deepEqual(state.loadQuizDeck(), before);
+assert.equal(library.saveEditorCard('Changed', 'Back', '', 'Group1', 'https://example.invalid/image.png'), true);
+assert.equal(state.loadQuizDeck()[0].id, 'A');
+assert.equal(state.loadQuizDeck()[0].front, 'Changed');
+assert.equal(state.loadQuizDeck()[0].mastery, before[0].mastery);
+cloud.configureQuizCloudBridge({ isLoggedIn: () => true, getUid: () => 'sample', saveDeckToCloud: async () => false });
+const warn = console.warn;
+try {
+  console.warn = noop;
+  assert.equal(await cloud.syncQuizDataToCloud(), false);
+} finally { console.warn = warn; }
+cloud.configureQuizCloudBridge({ saveDeckToCloud: async () => true });
+assert.equal(await cloud.syncQuizDataToCloud(), true);
+console.log('ok - quota, oversized images, editor recovery and cloud failure');

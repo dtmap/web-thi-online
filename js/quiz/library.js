@@ -58,6 +58,7 @@ import {
   normalizeFolders,
   getDailyStreak,
   saveQuizDeck,
+  showLibraryToast,
   saveStarred,
   saveCustomFolders,
   stopAllQuizTimers,
@@ -311,6 +312,8 @@ export function closeEditorForm() {
   triggerQuizRender();
 }
 
+// Kiểm tra ảnh mới trước khi ghi. Kích thước JSON chỉ là ước lượng cho Firestore.
+const MAX_DECK_BYTES = 1024 * 1024;
 export function saveEditorCard(front, back, explanation, topic, imageUrlInput, ipaInput = '') {
   const f = String(front || '').trim();
   const b = String(back || '').trim();
@@ -318,56 +321,47 @@ export function saveEditorCard(front, back, explanation, topic, imageUrlInput, i
   const finalImg = String(imageUrlInput || draftImageData || '').trim();
   if (!f || !b) return false;
 
-  let folderChanged = false;
-  if (!customFolders.includes(finalUnit)) {
-    customFolders.push(finalUnit);
-    folderChanged = true;
+  const editing = editorMode === 'edit' && editingCardId;
+  const idx = editing ? quizItems.findIndex(it => it.id === editingCardId) : -1;
+  if (editing && idx < 0) {
+    showLibraryToast('Không tìm thấy thẻ cần sửa. Hãy kiểm tra lại bộ thẻ.');
+    return false;
   }
-
-  if (editorMode === 'edit' && editingCardId) {
-    captureEditDropdownScroll();
-    const idx = quizItems.findIndex(it => it.id === editingCardId);
-    if (idx >= 0) {
-      quizItems[idx] = {
-        ...quizItems[idx],
-        front: f,
-        back: b,
-        ipa: String(ipaInput ?? '').trim(),
-        explanation: String(explanation || '').trim(),
-        topic: finalUnit,
-        imageUrl: finalImg,
-        deckKind: finalUnit.startsWith('Giải phẫu · ') ? 'anatomy' : (quizItems[idx].deckKind || ''),
-        anatomyRegion: finalUnit.startsWith('Giải phẫu · ') ? finalUnit.slice('Giải phẫu · '.length) : (quizItems[idx].anatomyRegion || '')
-      };
-      setDraftImageData(finalImg);
-      if (folderChanged) saveCustomFolders(false);
-      saveQuizDeck();
-      setActiveUnitFolder(finalUnit);
-      setEditUnitFilter(finalUnit);
-      setSelectedDetailCardId(null);
-      resetInteractiveModes();
-      return true;
+  const old = quizItems[idx];
+  const anatomy = finalUnit.startsWith('Giải phẫu · ');
+  const card = {
+    ...(old || { id: nextCardId(), mastery: 0, sourceLabel: anatomy ? 'Flashcard Giải phẫu' : 'Được thêm thủ công' }),
+    front: f, back: b, ipa: String(ipaInput ?? '').trim(),
+    explanation: String(explanation || '').trim(), topic: finalUnit, imageUrl: finalImg,
+    deckKind: anatomy ? 'anatomy' : (old?.deckKind || ''),
+    anatomyRegion: anatomy ? finalUnit.slice('Giải phẫu · '.length) : (old?.anatomyRegion || '')
+  };
+  const previous = quizItems;
+  const next = [...previous];
+  next[old ? idx : next.length] = card;
+  if (finalImg.startsWith('data:') && finalImg.length > (old?.imageUrl?.length || 0)) {
+    const payload = { items: next, folders: normalizeFolders(customFolders, next), starred: [...starredIds] };
+    if (new TextEncoder().encode(JSON.stringify(payload)).length >= MAX_DECK_BYTES) {
+      showLibraryToast('Ảnh làm bộ thẻ vượt dung lượng đồng bộ. Hãy dùng ảnh nhỏ hơn hoặc dán liên kết ảnh.', 7000);
+      return false;
     }
   }
 
-  const newId = nextCardId();
-  quizItems.push({
-    id: newId,
-    front: f,
-    back: b,
-    ipa: String(ipaInput || '').trim(),
-    explanation: String(explanation || '').trim(),
-    sourceLabel: finalUnit.startsWith('Giải phẫu · ') ? 'Flashcard Giải phẫu' : 'Được thêm thủ công',
-    topic: finalUnit,
-    imageUrl: finalImg,
-    deckKind: finalUnit.startsWith('Giải phẫu · ') ? 'anatomy' : '',
-    anatomyRegion: finalUnit.startsWith('Giải phẫu · ') ? finalUnit.slice('Giải phẫu · '.length) : '',
-    mastery: 0
-  });
-  if (folderChanged) saveCustomFolders(false);
-  saveQuizDeck();
+  setQuizItems(next);
+  if (!saveQuizDeck(false)) {
+    setQuizItems(previous);
+    return false;
+  }
+  // Chỉ cập nhật thư mục và xếp lịch đồng bộ sau khi ghi được bộ thẻ.
+  saveCustomFolders(true);
   setActiveUnitFolder(finalUnit);
   setSelectedDetailCardId(null);
+  if (old) {
+    setEditUnitFilter(finalUnit);
+    setDraftImageData(finalImg);
+    resetInteractiveModes();
+    return true;
+  }
   setDraftImageData('');
   resetInteractiveModes();
   return true;
@@ -1571,10 +1565,23 @@ export function bindLibraryEvents(detailCard, list, baseList) {
     fileInput.onchange = (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
+      if (Math.ceil(file.size / 3) * 4 >= MAX_DECK_BYTES) {
+        fileInput.value = '';
+        showLibraryToast('Ảnh quá lớn để đồng bộ. Hãy dùng ảnh nhỏ hơn hoặc dán liên kết ảnh.', 7000);
+        return;
+      }
+      const save = document.getElementById('fc-save-editor');
       const reader = new FileReader();
+      if (save) save.disabled = true;
+      fileInput.disabled = true;
       reader.onload = () => {
-        const res = typeof reader.result === 'string' ? reader.result : '';
-        syncImagePreviewInPlace(res);
+        if (fileInput.isConnected && typeof reader.result === 'string') syncImagePreviewInPlace(reader.result);
+      };
+      reader.onerror = () => showLibraryToast('Không đọc được ảnh. Hãy chọn lại ảnh.');
+      reader.onloadend = () => {
+        if (save) save.disabled = false;
+        fileInput.disabled = false;
+        fileInput.value = '';
       };
       reader.readAsDataURL(file);
     };
@@ -1620,7 +1627,7 @@ export function bindLibraryEvents(detailCard, list, baseList) {
         restoreLibraryScroll(true);
         const fb = document.getElementById('fc-save-feedback');
         if (fb) {
-          fb.textContent = wasCreate ? '✓ Đã thêm từ mới!' : '✓ Đã lưu thay đổi!';
+          fb.textContent = wasCreate ? 'Đã thêm thẻ trên máy.' : 'Đã lưu thay đổi trên máy.';
           fb.classList.remove('hidden');
           setTimeout(() => fb.classList.add('hidden'), 1800);
         }

@@ -87,7 +87,10 @@ export function readJsonStorage(key, fallback) {
 export function writeJsonStorage(key, value) {
   try {
     localStorage.setItem(resolveStorageKey(key), JSON.stringify(value));
-  } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 export function clearLegacySharedQuizStorage() {
@@ -594,8 +597,10 @@ export function scheduleCloudSync(delayMs = 250) {
 }
 
 export function saveQuizDeck(sync = true) {
-  writeJsonStorage(DECK_STORAGE_KEY, quizItems);
+  const saved = writeJsonStorage(DECK_STORAGE_KEY, quizItems);
+  if (!saved) showLibraryToast('Không lưu được bộ thẻ trên máy. Hãy kiểm tra dung lượng hoặc sao lưu dữ liệu.', 7000);
   if (sync) scheduleCloudSync();
+  return saved;
 }
 
 export function saveStarred(sync = true) {
@@ -734,18 +739,20 @@ export function getSearchedLibraryList(sourceList) {
   });
 }
 
-export function showLibraryToast(msg) {
+export function showLibraryToast(msg, duration = 2400) {
   if (!msg) return;
   const existing = document.getElementById('fc-library-toast');
   if (existing) existing.remove();
   const toast = document.createElement('div');
   toast.id = 'fc-library-toast';
+  toast.setAttribute('role', 'status');
   toast.className = 'fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-sky-300/45 text-xs font-bold text-white shadow-2xl';
+  toast.style.cssText = 'z-index:1001;max-width:min(26rem,90vw);background:#253833;color:#fff;font-size:14px';
   toast.textContent = msg;
   document.body.appendChild(toast);
   setTimeout(() => {
     toast.remove();
-  }, 2400);
+  }, duration);
 }
 
 export function getActivePlayPool() {
