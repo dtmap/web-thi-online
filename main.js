@@ -7,7 +7,7 @@ import {
 } from './firebase.js';
 import { currentLang, I18N, initThemeAndLang, showGlassModal, renderMathIn } from './ui.js?v=20261230f15';
 import { xuLyFileTaiLen } from './parser.js?v=2';
-import { moChonCheDoVaTronDe, initExamRoomEvents, vaoPhongThiThang, isListeningQuestion, stripAnswerMarker, hasAnswerMarker } from './exam-room.js?v=3';
+import { moChonCheDoVaTronDe, initExamRoomEvents, vaoPhongThiThang, isListeningQuestion, stripAnswerMarker, hasAnswerMarker } from './exam-room.js?v=4';
 import { initWrongNotebook, renderWrongNotebook, setWrongNotebookAccount } from './wrong-notebook.js';
 import { setStudyAccount, getExamDraft, clearExamDraft, refreshStudyStats } from './study-core.js';
 import { renderResultReview, bindResultReviewFilters, escapeHtml as escHtml } from './result-review.js';

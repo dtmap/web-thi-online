@@ -341,7 +341,7 @@ function renderRoomQuestions() {
     }
 
     qBox.innerHTML = `
-      <div class="flex items-start justify-between gap-3">
+      <div class="room-prompt flex items-start justify-between gap-3">
         <div class="text-sm font-semibold text-white text-crisp leading-relaxed flex-1">
           <span class="text-sky-300">Câu ${qIdx + 1}:</span> ${formattedText}
           ${mediaHtml}

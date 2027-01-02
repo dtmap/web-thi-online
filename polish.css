@@ -110,7 +110,51 @@ body:has(#exam-room-container:not(.hidden))::after {
   animation-play-state: paused;
   will-change: auto;
 }
-@media (max-width: 820px) { #room-questions-area > div { contain-intrinsic-size: auto 320px; } }
+/* Phòng thi trên điện thoại: câu hỏi và ảnh dùng trọn hàng. */
+@media (max-width: 820px) {
+  #exam-room-container {
+    --room-ink: #302d27;
+    --room-paper: #faf7ef;
+    --room-right: #206547;
+    --room-wrong: #a13333;
+    padding: 12px !important;
+    margin-top: 0;
+  }
+  html.theme-dark #exam-room-container {
+    --room-ink: #fff8e9;
+    --room-paper: #272e38;
+    --room-right: #85e0b1;
+    --room-wrong: #ffaaa2;
+  }
+  #room-question-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 8px; }
+  #room-questions-area { min-width: 0; overscroll-behavior-y: auto; }
+  #room-questions-area > div { padding: 12px; contain-intrinsic-size: auto 400px; }
+  #room-questions-area .room-prompt { flex-direction: column; align-items: stretch; gap: 8px; }
+  #room-questions-area .room-prompt > div {
+    flex: none; min-width: 0; font-size: 16px; line-height: 1.55; overflow-wrap: anywhere;
+  }
+  #room-questions-area .room-prompt > span { justify-content: flex-end; flex-wrap: wrap; }
+  #room-questions-area .room-prompt button { min-height: 44px; font-size: 13px; }
+  #room-questions-area .opt-btn {
+    min-width: 0; min-height: 48px; gap: 8px; font-size: 15px;
+    line-height: 1.45; white-space: normal; overflow-wrap: anywhere;
+  }
+  #room-questions-area .opt-btn:disabled { opacity: 1 !important; filter: none; }
+  #room-questions-area .opt-btn > span:nth-child(3) { font-size: 13px; }
+  #room-questions-area .options-grid + div {
+    font-size: 15px; line-height: 1.6; overflow-wrap: anywhere;
+    background: var(--room-paper) !important; color: var(--room-ink) !important;
+  }
+  #room-questions-area .options-grid + div .text-amber-300 { color: inherit !important; }
+  #room-questions-area :is(.opt-btn, .options-grid + div) .text-emerald-300 { color: var(--room-right) !important; }
+  #room-questions-area :is(.opt-btn, .options-grid + div) .text-rose-300 { color: var(--room-wrong) !important; }
+  #question-navigation { padding: 12px; }
+  #question-navigation > :not([hidden]) ~ :not([hidden]) { margin-top: 8px; }
+  #question-navigation > p { display: none; }
+  #question-palette { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; max-height: 144px; }
+  html:fullscreen #question-navigation { overflow-y: auto; }
+  html:fullscreen #question-palette { flex: none; }
+}
 
 /* Quiz Flashcard tập trung vào thẻ: ngọc lam mặt trước, vàng ấm mặt sau.
    Không hàng lọc/chấm mức, không hoa rơi, điều khiển thu tối thiểu. */
