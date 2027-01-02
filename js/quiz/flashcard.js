@@ -162,6 +162,46 @@ function renderFolderPicker(stage, statusEl) {
   document.getElementById('fc-exit-card').onclick = () => returnToLibrary();
 }
 
+function cardContent(card, back) {
+  if (back) return `
+    <div class="fc-answer font-extrabold fc-math-target">${escapeHtml(card.back).replace(/\n/g, '<br>')}</div>
+    ${card.explanation ? `<div class="fc-explain text-xs sm:text-sm rounded-2xl p-3 fc-math-target">${escapeHtml(card.explanation)}</div>` : ''}`;
+  return `
+    ${card.imageUrl ? `<button type="button" class="fc-zoom" aria-label="Phóng to ảnh thẻ">
+      <img class="fc-card-img" alt="Hình minh họa" decoding="async" referrerpolicy="no-referrer" src="${escapeHtml(card.imageUrl)}">
+    </button>` : ''}
+    <div class="fc-term font-extrabold fc-math-target">${escapeHtml(card.front)}</div>
+    ${card.ipa ? `<div class="fc-ipa text-xs sm:text-sm font-semibold">${escapeHtml(card.ipa)}</div>` : ''}`;
+}
+
+function bindCardImage(stage) {
+  const button = stage.querySelector('.fc-zoom');
+  if (button) {
+    const image = button.querySelector('img');
+    const failed = () => {
+      button.textContent = 'Không tải được ảnh';
+      button.disabled = true;
+      button.removeAttribute('aria-label');
+    };
+    image.onerror = failed;
+    if (image.complete && !image.naturalWidth) failed();
+    button.onclick = () => {
+      const dialog = stage.querySelector('.fc-photo-dialog');
+      const photo = dialog.querySelector('img');
+      photo.src = image.src;
+      dialog.onclose = () => photo.removeAttribute('src');
+      dialog.showModal();
+    };
+  }
+  const next = fcDeck[fcIndex + 1]?.imageUrl;
+  if (next && !next.startsWith('data:') && !navigator.connection?.saveData) {
+    const preview = new Image();
+    preview.fetchPriority = 'low';
+    preview.referrerPolicy = 'no-referrer';
+    preview.src = next;
+  }
+}
+
 export function renderFlashcardMode() {
   const stage = document.getElementById('quiz-stage');
   const statusEl = document.getElementById('quiz-status-text');
@@ -260,8 +300,7 @@ export function renderFlashcardMode() {
               </span>
             </div>
             <div class="my-auto text-center space-y-2 py-2">
-              <div class="fc-term font-extrabold fc-math-target">${escapeHtml(card.front)}</div>
-              ${card.ipa ? `<div class="fc-ipa text-xs sm:text-sm font-semibold">${escapeHtml(card.ipa)}</div>` : ''}
+              ${cardContent(card, false)}
             </div>
           </div>
 
@@ -274,8 +313,7 @@ export function renderFlashcardMode() {
               </span>
             </div>
             <div class="my-auto text-center space-y-2.5 py-2">
-              <div class="fc-answer font-extrabold fc-math-target">${escapeHtml(card.back).replace(/\n/g, '<br>')}</div>
-              ${card.explanation ? `<div class="fc-explain text-xs sm:text-sm rounded-2xl p-3 fc-math-target">${escapeHtml(card.explanation)}</div>` : ''}
+              ${cardContent(card, true)}
             </div>
           </div>
         </div>
@@ -286,6 +324,10 @@ export function renderFlashcardMode() {
         <button type="button" id="fc-next-btn" class="fc-nav-btn fc-nav-next">tiếp →</button>
       </div>
       </div><aside class="fc-side-names" aria-label="Bộ phận">${sideNamesHtml}</aside></div>
+      <dialog class="fc-photo-dialog" aria-label="Ảnh thẻ phóng to">
+        <form method="dialog"><button type="submit" autofocus>Đóng ảnh</button></form>
+        <img alt="Hình minh họa phóng to" referrerpolicy="no-referrer">
+      </dialog>
     </div>
   `;
 
@@ -293,6 +335,7 @@ export function renderFlashcardMode() {
     renderMathIfReady(stage);
   }
 
+  bindCardImage(stage);
   const flipCard = () => {
     const nextFlipped = !fcFlipped;
     setFcFlipped(nextFlipped);
@@ -339,39 +382,16 @@ export function renderFlashcardMode() {
     }
 
     const starredNow = starredIds.has(cur.id);
-    const faces = innerEl.querySelectorAll('.fc-face');
-    if (faces[0]) {
-      const sBtn = faces[0].querySelector('.fc-star-btn');
-      if (sBtn) {
-        sBtn.textContent = starredNow ? '★' : '☆';
-        sBtn.className = `fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${starredNow ? 'is-starred' : ''}`;
-        sBtn.setAttribute('aria-pressed', String(starredNow));
-        sBtn.onclick = (e) => { e.stopPropagation(); toggleStarItem(cur.id); };
-      }
-      const center0 = faces[0].querySelector('.my-auto');
-      if (center0) {
-        center0.innerHTML = `
-          <div class="fc-term font-extrabold fc-math-target">${escapeHtml(cur.front)}</div>
-          ${cur.ipa ? `<div class="fc-ipa text-xs sm:text-sm font-semibold">${escapeHtml(cur.ipa)}</div>` : ''}
-        `;
-      }
-    }
-    if (faces[1]) {
-      const sBtn = faces[1].querySelector('.fc-star-btn');
-      if (sBtn) {
-        sBtn.textContent = starredNow ? '★' : '☆';
-        sBtn.className = `fc-star-btn liquid-pill px-3 py-1 rounded-xl text-sm font-bold ${starredNow ? 'is-starred' : ''}`;
-        sBtn.setAttribute('aria-pressed', String(starredNow));
-        sBtn.onclick = (e) => { e.stopPropagation(); toggleStarItem(cur.id); };
-      }
-      const center1 = faces[1].querySelector('.my-auto');
-      if (center1) {
-        center1.innerHTML = `
-          <div class="fc-answer font-extrabold fc-math-target">${escapeHtml(cur.back).replace(/\n/g, '<br>')}</div>
-          ${cur.explanation ? `<div class="fc-explain text-xs sm:text-sm rounded-2xl p-3 fc-math-target">${escapeHtml(cur.explanation)}</div>` : ''}
-        `;
-      }
-    }
+    innerEl.querySelectorAll('.fc-face').forEach((face, i) => {
+      face.scrollTop = 0;
+      if (!i) face.querySelector('.fc-face-kicker').textContent = pathLabel(cardPath(cur));
+      const star = face.querySelector('.fc-star-btn');
+      star.textContent = starredNow ? '★' : '☆';
+      star.classList.toggle('is-starred', starredNow);
+      star.setAttribute('aria-pressed', String(starredNow));
+      face.querySelector('.my-auto').innerHTML = cardContent(cur, i === 1);
+    });
+    bindCardImage(stage);
 
     cardStageEl.setAttribute('aria-pressed', 'false');
     if (window.renderMathInElement) {
@@ -408,7 +428,7 @@ export function renderFlashcardMode() {
   let swipeStart = null;
   let suppressFlipUntil = 0;
   cardStage.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.fc-star-btn, .fc-speak-btn')) return;
+    if (e.target.closest('button')) return;
     swipeStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
   });
   cardStage.addEventListener('pointerup', (e) => {
@@ -423,11 +443,11 @@ export function renderFlashcardMode() {
   });
   cardStage.addEventListener('pointercancel', () => { swipeStart = null; });
   cardStage.onclick = (e) => {
-    if (e.target.closest('.fc-star-btn, .fc-speak-btn')) return;
+    if (e.target.closest('button')) return;
     if (Date.now() >= suppressFlipUntil) flipCard();
   };
   cardStage.onkeydown = (e) => {
-    if (e.target.closest('.fc-star-btn, .fc-speak-btn')) return;
+    if (e.target.closest('button')) return;
     if (e.key === 'Enter') { e.preventDefault(); flipCard(); }
   };
   document.getElementById('fc-prev-btn').onclick = goPrev;
@@ -436,7 +456,7 @@ export function renderFlashcardMode() {
   document.querySelectorAll('.fc-star-btn').forEach(btn => {
     btn.onclick = (e) => {
       e.stopPropagation();
-      toggleStarItem(card.id);
+      toggleStarItem(getViewDeck()[fcIndex].id);
     };
   });
   document.querySelectorAll('.fc-speak-btn').forEach(btn => {

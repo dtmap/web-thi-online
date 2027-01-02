@@ -94,3 +94,23 @@ try {
 cloud.configureQuizCloudBridge({ saveDeckToCloud: async () => true });
 assert.equal(await cloud.syncQuizDataToCloud(), true);
 console.log('ok - quota, oversized images, editor recovery and cloud failure');
+
+state.setActiveUnitFolder('ALL');
+quiz.startFlashcardMode();
+el('fc-learn-all').onclick();
+const stage = el('quiz-stage');
+assert.match(stage.innerHTML, /class="fc-card-img"/);
+assert.match(stage.innerHTML, /example\.invalid\/image\.png/);
+const faces = ['front', 'back'].map(id => {
+  const face = el(id);
+  face.querySelector = key => el(id + key);
+  return face;
+});
+el('fc-card-inner').querySelectorAll = key => key === '.fc-face' ? faces : [];
+el('fc-next-btn').onclick();
+assert.doesNotMatch(el('front.my-auto').innerHTML, /fc-card-img/);
+el('fc-next-btn').onclick();
+assert.equal(el('front.fc-face-kicker').textContent, 'Group2');
+assert.match(el('front.my-auto').innerHTML, /QC/);
+assert.match(el('back.my-auto').innerHTML, /RC/);
+console.log('ok - image, label and answers track the active card');

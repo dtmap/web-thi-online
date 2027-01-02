@@ -950,7 +950,8 @@ export function initQuizSection() {
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
 
       if (currentQuizTab === 'flashcard') {
-        if (e.code === 'Space') {
+        if (quizSec.querySelector('.fc-photo-dialog[open]')) return;
+        if (e.code === 'Space' && tag !== 'button') {
           e.preventDefault();
           document.getElementById('fc-card-stage')?.click();
         } else if (e.key === 'ArrowRight') {

@@ -698,7 +698,21 @@ html body #quiz-mode-container:has(.fc-ghibli) #quiz-workspace,
 .fc-folder-card:nth-child(3) .fc-folder-art{background:repeating-linear-gradient(90deg,rgba(246,234,208,.05) 0 1px,transparent 1px 34px),linear-gradient(150deg,#123b35,#0a2233 64%,#17111f)}
 .fc-folder-card:nth-child(4) .fc-folder-art{background:repeating-linear-gradient(90deg,rgba(246,234,208,.05) 0 1px,transparent 1px 34px),linear-gradient(150deg,#3a2b22,#142838 64%,#07131d)}
 .fc-folder-card:nth-child(5) .fc-folder-art{background:repeating-linear-gradient(90deg,rgba(246,234,208,.05) 0 1px,transparent 1px 34px),linear-gradient(150deg,#102f4a,#12332e 64%,#0a1420)}
-.fc-folder-art img,.fc-ghibli .fc-card-img{display:none!important}
+.fc-folder-art img{display:none!important}
+.fc-face-kicker { min-width: 0; overflow-wrap: anywhere; }
+.fc-ghibli .fc-zoom { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.fc-ghibli .fc-zoom .fc-card-img {
+  display: block; width: 100%; max-width: 100%; height: min(27dvh, 240px);
+  max-height: none; object-fit: contain; margin: 0 auto 12px; transform: none; box-shadow: none;
+}
+.fc-photo-dialog {
+  margin: auto; width: min(96vw, 1200px); max-height: 96dvh; overflow: auto;
+  border-radius: 12px; padding: 12px; color: #242824; background: #fff;
+}
+.fc-photo-dialog::backdrop { background: rgba(0,0,0,.78); }
+.fc-photo-dialog form { text-align: right; }
+.fc-photo-dialog button { min-height: 44px; padding: 0 12px; font-weight: 700; }
+.fc-photo-dialog img { width: 100%; height: 78dvh; object-fit: contain; }
 
 
 /* Thẻ học nhỏ vừa mắt để lật nhẹ máy; nền vẫn full màn hình. */
